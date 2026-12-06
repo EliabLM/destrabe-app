@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app';
+import { configFlagStore, setFeatureFlagStore } from '../src/lib/featureFlags';
 
 /**
  * #17 — GET /api/operator/services (REQ-OS-001..005).
@@ -25,6 +26,24 @@ vi.mock('../src/lib/prisma', () => ({
 const PATH = '/api/operator/services';
 const as = (id: string, role = 'OPERATOR') =>
   session.mockResolvedValue({ user: { id, role } });
+
+describe('GET /api/operator/services — flag serviciosOperador (REQ-OS-006)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    profile.mockResolvedValue({ id: 'op-a' });
+    findMany.mockResolvedValue([]);
+  });
+
+  it('responde 404 al operador con el flag apagado, sin consultar la base', async () => {
+    setFeatureFlagStore(configFlagStore({}));
+    as('op-user-a');
+    const res = await request(createApp()).get(PATH);
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NOT_FOUND');
+    expect(profile).not.toHaveBeenCalled();
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});
 
 describe('GET /api/operator/services — acceso', () => {
   beforeEach(() => {
