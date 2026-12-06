@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@destrabe/shared';
 import {
   afterAll,
   afterEach,
@@ -218,12 +219,20 @@ describe('OTP por SMS — límites persistentes (DCC-05)', () => {
     for (let i = 0; i < 3; i++) {
       const res = await request(app)
         .post('/api/auth/phone-number/verify')
-        .send({ phoneNumber: phone(1), code: wrong });
+        .send({
+          acceptedTermsVersion: TERMS_VERSION,
+          phoneNumber: phone(1),
+          code: wrong,
+        });
       expect(res.status).toBe(400);
     }
     const late = await request(app)
       .post('/api/auth/phone-number/verify')
-      .send({ phoneNumber: phone(1), code });
+      .send({
+        acceptedTermsVersion: TERMS_VERSION,
+        phoneNumber: phone(1),
+        code,
+      });
     expect(late.status).toBeGreaterThanOrEqual(400);
     expect(late.headers['set-cookie']).toBeUndefined();
   });
@@ -240,7 +249,11 @@ describe('OTP por SMS — límites persistentes (DCC-05)', () => {
     expect(await db.smsSendLog.count()).toBe(0);
     const verified = await request(app)
       .post('/api/auth/phone-number/verify')
-      .send({ phoneNumber: phone(1), code: '246810' });
+      .send({
+        acceptedTermsVersion: TERMS_VERSION,
+        phoneNumber: phone(1),
+        code: '246810',
+      });
     expect(verified.status).toBe(200);
     expect(verified.body.user.phoneNumber).toBe(phone(1));
   });
