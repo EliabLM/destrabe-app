@@ -128,6 +128,7 @@ PENDING ──system──▶ QUOTED ──CLIENT──▶ ACTIVE ──OPERATOR
 - `QUOTED → ACTIVE`: CLIENT (requiere `acceptedQuoteId`; inalcanzable hasta quotes — cambio-005).
 - `ACTIVE → COMPLETED`: OPERATOR.
 - Cualquier transición fuera de la tabla → `ConflictError` 409.
+- **Escrituras atómicas (#23)**: cada transición escribe con `updateMany` condicionado al estado de origen y comprueba `count`; si otra petición o el barrido cambió el servicio entre la lectura y la escritura → 409 `INVALID_TRANSITION`. Completar exige además el pago `CONFIRMED` en la misma condición; cancelar un `ACTIVE` pasa el pago a `FAILED` antes que el servicio, para que una confirmación concurrente no lo deje `CANCELLED` con pago `CONFIRMED`.
 
 > Expiración (DCC-07/DCC-19, sin Redis): `expireOverdueServices()` (`backend/src/jobs/serviceExpiry.job.ts`) cancela con un solo `UPDATE` los `PENDING`/`QUOTED` con `expiresAt` vencido y notifica al cliente (log stub en demo). Corre al arrancar el servidor y cada `SERVICE_EXPIRY_SWEEP_SECONDS` (60 por defecto), con `pg_try_advisory_xact_lock` para que varias réplicas no trabajen a la vez. Es idempotente: repetirlo no duplica notificaciones. Entre el vencimiento y el siguiente barrido el servicio ya no aparece en `/nearby` ni en la vista previa del operador, porque esas consultas filtran por `expiresAt`.
 
@@ -149,6 +150,7 @@ Flujo de cotizaciones que cierra el ciclo Demo core: el operador cotiza sobre un
 - **Operador disponible**: solo cotiza un operador con `available = true` (409 `OPERATOR_NOT_AVAILABLE`).
 - **Importe (DCC-08)**: pesos COP enteros entre `QUOTE_AMOUNT_MIN_COP` (10.000) y `QUOTE_AMOUNT_MAX_COP` (2.000.000), definidos en `shared/src/schemas/inputBounds.schema.ts`. Un decimal o un valor fuera de rango → 400.
 - **Una cotización por operador y servicio**: `@@unique([serviceId, operatorProfileId])`. Si el operador vuelve a cotizar mientras el servicio está `PENDING`/`QUOTED`, la nueva reemplaza la anterior (mismo `id`, responde 200). La fila del servicio se bloquea (`FOR UPDATE`) para que una aceptación simultánea no cobre un importe distinto del guardado.
+- **Servicio vencido sin barrer (#23)**: cotizar y aceptar exigen `expiresAt` en el futuro dentro de la transacción; si venció aunque siga `PENDING`/`QUOTED` → 409 `SERVICE_EXPIRED`.
 - **Múltiples operadores** pueden cotizar sobre un servicio `QUOTED` (la primera cotización transiciona `PENDING → QUOTED`; las siguientes no transicionan).
 - **Doble-accept protegido**: `acceptedQuoteId @unique` a DB-level + check `status === ACTIVE` → 409 `ALREADY_ACCEPTED`. Race condition en `prisma.$transaction` captura `P2002`.
 - **Payment y comisión (DCC-08)**: al aceptar se crea el `Payment` `PENDING` con `amount = quote.amount`, `commission = round(amount × PAYMENT_COMMISSION_RATE / 100)` y `operatorAmount = amount − commission` (`backend/src/services/commission.ts`, tasa 10 % por defecto). Es el único sitio donde se calcula: `init` y el webhook usan los importes guardados.
