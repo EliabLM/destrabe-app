@@ -11,6 +11,11 @@ import {
 } from 'vitest';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
+import { captured } from '../helpers/mockLogger';
+
+vi.mock('../../src/lib/logger', async (orig) =>
+  (await import('../helpers/mockLogger')).withCapturedLogger(await orig()),
+);
 
 /**
  * DCC-22 — OTP de la demo en el log para los números de `OTP_LOG_NUMBERS`.
@@ -76,22 +81,15 @@ function verify(
     .send({ acceptedTermsVersion: TERMS_VERSION, phoneNumber, code });
 }
 
-/** Todo lo que salió por consola, en una sola cadena. */
-function logged(spies: ReturnType<typeof vi.spyOn>[]): string {
-  return spies
-    .flatMap((spy) => spy.mock.calls.map((call) => JSON.stringify(call)))
-    .join('\n');
-}
-
-let consoleSpies: ReturnType<typeof vi.spyOn>[] = [];
-
-/** Código que quedó en la línea `[otp-demo]` del log. */
+/** Código que quedó en la línea `[otp-demo]` del log JSON. */
 function codeFromLog(): string {
-  const match = /\[otp-demo\] OTP for \+57\*+0001: (\d{6})/.exec(
-    logged(consoleSpies),
-  );
-  expect(match).not.toBeNull();
-  return match![1]!;
+  const entry = captured
+    .entries()
+    .find((e) => String(e.msg).startsWith('[otp-demo]'));
+  expect(entry).toBeDefined();
+  expect(entry!.phoneMasked).toMatch(/^\+57\*+0001$/);
+  expect(entry!.demoCode).toMatch(/^\d{6}$/);
+  return String(entry!.demoCode);
 }
 
 beforeAll(async () => {
@@ -102,9 +100,7 @@ beforeEach(async () => {
   await truncate();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
-  consoleSpies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
-    vi.spyOn(console, m).mockImplementation(() => {}),
-  );
+  captured.clear();
 });
 
 afterEach(() => {
@@ -127,7 +123,7 @@ describe('OTP de la demo en el log (DCC-22)', () => {
     expect((await sendOtp(app, DEMO_PHONE)).status).toBe(200);
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(logged(consoleSpies)).not.toContain(DEMO_PHONE);
+    expect(captured.text()).not.toContain(DEMO_PHONE);
     expect(await db.smsSendLog.count()).toBe(1);
 
     const res = await verify(app, DEMO_PHONE, codeFromLog());
@@ -173,7 +169,8 @@ describe('OTP de la demo en el log (DCC-22)', () => {
       message: 'Por ahora el ingreso está limitado a cuentas de prueba.',
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(logged(consoleSpies)).not.toContain('OTP for');
+    expect(captured.text()).not.toContain('otp-demo');
+    expect(captured.text()).not.toContain('demoCode');
     expect(await db.verification.count()).toBe(0);
     expect(await db.smsSendLog.count()).toBe(0);
 
