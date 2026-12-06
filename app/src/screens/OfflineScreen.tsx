@@ -17,6 +17,12 @@ export default function OfflineScreen() {
       >
         <Text style={styles.buttonText}>Reintentar</Text>
       </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.link}
+        onPress={() => void authStore.getState().logout()}
+      >
+        <Text style={styles.linkText}>Cerrar sesión</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -36,5 +42,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
   },
+  link: { marginTop: 16, alignItems: 'center', padding: 8 },
+  linkText: { color: '#1a73e8', fontSize: 16 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

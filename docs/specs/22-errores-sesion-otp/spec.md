@@ -21,9 +21,9 @@ Escenario: sin red
   Entonces el mensaje empieza por "Sin conexión"
 ```
 
-## REQ-ES-002: la sesión solo se borra ante 401
+## REQ-ES-002: la sesión se conserva solo sin red o con 5xx
 
-`authStore.hydrate`: con 401 de `/api/me` borra token y estado. Con cualquier otro fallo (red, 5xx) conserva el token, deja `user` en `null` y marca `sessionError: 'unreachable'`. Reintentar vuelve a llamar a `hydrate`.
+`authStore.hydrate`: con 401 de `/api/me` borra token y estado, igual que cualquier 4xx (p. ej. 404). Con red caída o 5xx conserva el token, deja `user` en `null` y marca `sessionError: 'unreachable'`. Reintentar vuelve a llamar a `hydrate`.
 
 ```gherkin
 Escenario: sin red al abrir
@@ -36,7 +36,7 @@ Escenario: 401
 
 ## REQ-ES-003: cerrar sesión
 
-Cuenta (cliente y operador) muestra "Cerrar sesión", que ejecuta `authStore.logout()` (revoca en el servidor y limpia local aunque la revocación falle).
+Cuenta (cliente y operador) y la pantalla Sin conexión muestran "Cerrar sesión", que ejecuta `authStore.logout()`: revoca en el servidor y limpia lo local sin lanzar error si la revocación falla (p. ej. sin red).
 
 ## REQ-ES-004: reenviar el código
 

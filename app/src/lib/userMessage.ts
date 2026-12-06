@@ -28,6 +28,10 @@ const CODE_MESSAGES: Record<string, string> = {
   NOT_FOUND: 'No encontramos lo que buscas.',
   FORBIDDEN: 'No tienes permiso para hacer esto.',
   UNAUTHORIZED: 'Tu sesión expiró. Inicia sesión de nuevo.',
+  PAYMENT_PENDING: 'El pago debe confirmarse antes de completar el servicio.',
+  ALREADY_PROCESSED: 'Este pago ya fue procesado.',
+  MERCADOPAGO_ERROR:
+    'No pudimos comunicarnos con MercadoPago. Inténtalo en unos minutos.',
   INTERNAL_ERROR: 'Error del servidor. Inténtalo más tarde.',
 };
 

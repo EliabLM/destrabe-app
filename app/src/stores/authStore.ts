@@ -42,6 +42,8 @@ export const authStore = create<AuthState>((set, get) => ({
   logout: async () => {
     try {
       if (get().token) await otpSignOut();
+    } catch {
+      // Sin red no se puede revocar en el servidor; la sesión local se cierra igual.
     } finally {
       await get().clearLocalSession();
     }
@@ -80,10 +82,11 @@ export const authStore = create<AuthState>((set, get) => ({
         // Solo un 401 invalida la sesión; sin red se conserva y se reintenta.
         const status = (err as { response?: { status?: number } })?.response
           ?.status;
-        if (status === 401) {
-          await get().clearLocalSession();
-        } else {
+        // Sin respuesta o 5xx: se conserva. Cualquier otro 4xx invalida.
+        if (status === undefined || status >= 500) {
           set({ sessionError: 'unreachable' });
+        } else {
+          await get().clearLocalSession();
         }
       }
       set({ hydrated: true });

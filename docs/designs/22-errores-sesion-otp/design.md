@@ -8,7 +8,7 @@ Función pura, sin importar Axios (detecta `isAxiosError` por propiedad). Orden:
 
 ## D2 — Sesión
 
-`authStore` añade `sessionError: 'unreachable' | null`. `hydrate` lo limpia al empezar; en el `catch` distingue `response?.status === 401`. `RootStack`: token sin usuario y con `sessionError` → `OfflineScreen` ("Sin conexión", "Reintentar" → `hydrate`).
+`authStore` añade `sessionError: 'unreachable' | null`. `hydrate` lo limpia al empezar; en el `catch` conserva la sesión si no hay respuesta o es 5xx y la borra con cualquier otro estado. `RootStack`: token sin usuario y con `sessionError` → `OfflineScreen` ("Sin conexión", "Reintentar" → `hydrate`).
 
 ## D3 — Cuenta y ADMIN
 
