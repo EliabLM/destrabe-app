@@ -8,7 +8,11 @@ import { z } from 'zod';
  * cada flag (apagado, solo allowlist, todos) NO vive aquí: se configura en el
  * backend con la variable `FEATURE_FLAGS` (ver docs/runbooks/feature-flags.md).
  */
-export const FEATURE_FLAGS = ['pagoSimulado', 'ubicacionGps'] as const;
+export const FEATURE_FLAGS = [
+  'pagoSimulado',
+  'ubicacionGps',
+  'reintentoPago',
+] as const;
 
 export type FeatureFlag = (typeof FEATURE_FLAGS)[number];
 

@@ -38,7 +38,7 @@ export class ConflictError extends Error {
  *   QUOTED  → ACTIVE        : CLIENT
  *   QUOTED  → CANCELLED     : CLIENT, system (expiración, DCC-07)
  *   ACTIVE  → COMPLETED     : OPERATOR
- *   ACTIVE  → CANCELLED     : (not permitted — absent from table)
+ *   ACTIVE  → CANCELLED     : CLIENT, OPERATOR (#81; sin pago CONFIRMED)
  *
  * Quoted/Active transitions are covered here (unit); they may be unreachable
  * at runtime until quotes are implemented (cambio-005).
@@ -57,6 +57,8 @@ const TRANSITIONS: Record<
   },
   [ServiceStatus.ACTIVE]: {
     [ServiceStatus.COMPLETED]: ['OPERATOR'],
+    // #81: solo sin pago CONFIRMED (lo comprueba la ruta, con flag).
+    [ServiceStatus.CANCELLED]: ['CLIENT', 'OPERATOR'],
   },
   [ServiceStatus.COMPLETED]: {},
   [ServiceStatus.CANCELLED]: {},

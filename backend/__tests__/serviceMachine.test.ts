@@ -75,6 +75,19 @@ const LEGAL: TransitionCase[] = [
     actor: 'OPERATOR',
     expected: true,
   },
+  // ACTIVE → CANCELLED: CLIENT, OPERATOR (#81)
+  {
+    from: ServiceStatus.ACTIVE,
+    to: ServiceStatus.CANCELLED,
+    actor: 'CLIENT',
+    expected: true,
+  },
+  {
+    from: ServiceStatus.ACTIVE,
+    to: ServiceStatus.CANCELLED,
+    actor: 'OPERATOR',
+    expected: true,
+  },
 ];
 
 // ─── AssertTransition should throw for any case where canTransition is false ──
@@ -124,7 +137,7 @@ describe('assertTransition (REQ-001)', () => {
       ServiceStatus.CANCELLED,
     ];
 
-    // ACTIVE → CANCELLED is explicitly not permitted per REQ-001
+    // ACTIVE → CANCELLED solo CLIENT y OPERATOR (#81, REQ-RP-002)
     const EXPLICITLY_ILLEGAL: {
       from: ServiceStatus;
       to: ServiceStatus;
@@ -133,7 +146,7 @@ describe('assertTransition (REQ-001)', () => {
       {
         from: ServiceStatus.ACTIVE,
         to: ServiceStatus.CANCELLED,
-        actor: 'CLIENT',
+        actor: 'ADMIN',
       },
       {
         from: ServiceStatus.ACTIVE,
@@ -149,7 +162,7 @@ describe('assertTransition (REQ-001)', () => {
           ALL_ACTORS.map((actor) => ({ from, to, actor })),
         ),
       ),
-      // ACTIVE → CANCELLED (explicitly illegal)
+      // ACTIVE → CANCELLED por ADMIN o system
       ...EXPLICITLY_ILLEGAL,
     ])('$from → $to by $actor throws ConflictError', ({ from, to, actor }) => {
       expect(() => assertTransition(from, to, actor)).toThrow(ConflictError);

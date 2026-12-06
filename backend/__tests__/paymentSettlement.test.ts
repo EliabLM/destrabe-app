@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { settlePendingPayment } from '../src/services/paymentSettlement';
+import {
+  reopenFailedPayment,
+  settlePendingPayment,
+} from '../src/services/paymentSettlement';
 
 /**
  * #16 — Transición PENDING → CONFIRMED/FAILED compartida por el webhook y
@@ -43,5 +46,27 @@ describe('settlePendingPayment', () => {
     await expect(settlePendingPayment('pay-1', 'CONFIRMED')).resolves.toBe(
       false,
     );
+  });
+});
+
+describe('reopenFailedPayment (#81)', () => {
+  it('reabre un pago FAILED, sin tocar importes, y devuelve true', async () => {
+    updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(reopenFailedPayment('pay-1')).resolves.toBe(true);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'pay-1',
+        status: 'FAILED',
+        service: { status: 'ACTIVE' },
+      },
+      data: { status: 'PENDING', mpPaymentId: null },
+    });
+  });
+
+  it('devuelve false si el pago ya no estaba FAILED', async () => {
+    updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(reopenFailedPayment('pay-1')).resolves.toBe(false);
   });
 });
