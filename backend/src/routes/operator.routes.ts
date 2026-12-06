@@ -6,6 +6,7 @@ import type {
   UpdateLocationInput,
 } from '@destrabe/shared';
 import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
+import { requireFeature } from '../middleware/requireFeature';
 import { validate } from '../middleware/validate';
 import type { ValidatedRequest } from '../middleware/validate';
 import {
@@ -126,6 +127,7 @@ operatorRouter.patch(
 operatorRouter.get(
   '/services',
   requireRole(UserRole.OPERATOR),
+  requireFeature('serviciosOperador'),
   validate(listOperatorServicesQuerySchema, 'query'),
   async (req, res, next) => {
     try {

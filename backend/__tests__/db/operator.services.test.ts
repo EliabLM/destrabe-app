@@ -2,6 +2,10 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { prisma, resetDb } from './helpers';
 import { createApp } from '../../src/app';
+import {
+  configFlagStore,
+  setFeatureFlagStore,
+} from '../../src/lib/featureFlags';
 
 /**
  * #17 — GET /api/operator/services sobre Postgres real: aislamiento entre
@@ -37,9 +41,11 @@ const ids = (body: { items: { id: string }[] }) =>
   body.items.map((item) => item.id);
 
 beforeEach(async () => {
+  setFeatureFlagStore(configFlagStore({ serviciosOperador: { mode: 'all' } }));
   await resetDb();
 });
 afterAll(async () => {
+  setFeatureFlagStore(configFlagStore({}));
   await resetDb();
   await prisma.$disconnect();
 });

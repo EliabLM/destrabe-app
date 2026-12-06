@@ -48,6 +48,9 @@ describe('GET /api/operator/services — flag serviciosOperador (REQ-OS-006)', (
 describe('GET /api/operator/services — acceso', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    setFeatureFlagStore(
+      configFlagStore({ serviciosOperador: { mode: 'all' } }),
+    );
     profile.mockResolvedValue({ id: 'op-a' });
     findMany.mockResolvedValue([]);
   });
@@ -120,6 +123,9 @@ const row = (id: string, createdAt = '2026-11-15T12:00:00.000Z') => ({
 describe('GET /api/operator/services — lista', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    setFeatureFlagStore(
+      configFlagStore({ serviciosOperador: { mode: 'all' } }),
+    );
     as('op-user-a');
     profile.mockResolvedValue({ id: 'op-a' });
   });

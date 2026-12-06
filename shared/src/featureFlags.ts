@@ -12,6 +12,7 @@ export const FEATURE_FLAGS = [
   'pagoSimulado',
   'ubicacionGps',
   'reintentoPago',
+  'serviciosOperador',
 ] as const;
 
 export type FeatureFlag = (typeof FEATURE_FLAGS)[number];
