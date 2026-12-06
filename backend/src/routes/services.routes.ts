@@ -14,7 +14,8 @@ import {
 } from '@destrabe/shared';
 import { prisma } from '../lib/prisma';
 import { env } from '../lib/env';
-import { assertTransition } from '../services/serviceMachine';
+import { assertTransition, ConflictError } from '../services/serviceMachine';
+import { isFeatureEnabled } from '../lib/featureFlags';
 import { PaymentPendingError } from '../services/paymentGateway';
 import { isOpenForQuotes, toOperatorPreview } from '../services/serviceAccess';
 
@@ -383,13 +384,25 @@ servicesRouter.patch(
       const fromStatus = service.status as ServiceStatusEnum;
       const isOwner = service.client.userId === user.id;
 
+      // #81: cancelar un servicio ACTIVE (pago rechazado o sin confirmar),
+      // detrás del flag `reintentoPago`.
+      const isActiveCancel =
+        fromStatus === ServiceStatus.ACTIVE &&
+        targetStatus === ServiceStatus.CANCELLED;
+      const activeCancelEnabled =
+        isActiveCancel && (await isFeatureEnabled('reintentoPago', user));
+
       // REQ-005: Ownership checks based on target transition
       if (user.role === UserRole.CLIENT) {
         // CLIENT can only cancel own services (PENDING→CANCELLED)
         if (!isOwner) {
           return res
-            .status(403)
-            .json({ error: 'Forbidden', code: 'FORBIDDEN' });
+            .status(activeCancelEnabled ? 404 : 403)
+            .json(
+              activeCancelEnabled
+                ? { error: 'Not Found', code: 'NOT_FOUND' }
+                : { error: 'Forbidden', code: 'FORBIDDEN' },
+            );
         }
       } else if (user.role === UserRole.OPERATOR) {
         // DCC-02: solo el operador asignado actúa sobre el servicio; para
@@ -404,7 +417,7 @@ servicesRouter.patch(
             .json({ error: 'Not Found', code: 'NOT_FOUND' });
         }
         // OPERATOR can only complete assigned services (ACTIVE→COMPLETED)
-        if (targetStatus !== ServiceStatus.COMPLETED) {
+        if (targetStatus !== ServiceStatus.COMPLETED && !activeCancelEnabled) {
           return res
             .status(403)
             .json({ error: 'Forbidden', code: 'FORBIDDEN' });
@@ -422,6 +435,38 @@ servicesRouter.patch(
 
       // REQ-005 / REQ-001: FSM assertTransition
       assertTransition(fromStatus, targetStatus, user.role);
+      if (isActiveCancel && !activeCancelEnabled) {
+        throw new ConflictError(
+          `Illegal transition: ${fromStatus} → ${targetStatus}`,
+        );
+      }
+
+      if (isActiveCancel) {
+        // #81: la escritura condiciona el estado de origen y que el pago no
+        // esté CONFIRMED (como settlePendingPayment).
+        const payment = await prisma.payment.findUnique({
+          where: { serviceId },
+        });
+        if (payment?.status === 'CONFIRMED') {
+          throw new ConflictError(
+            'Cannot cancel a service with a confirmed payment',
+          );
+        }
+        const { count } = await prisma.service.updateMany({
+          where: {
+            id: serviceId,
+            status: ServiceStatus.ACTIVE,
+            payment: { isNot: { status: 'CONFIRMED' } },
+          },
+          data: { status: ServiceStatus.CANCELLED },
+        });
+        if (count !== 1) {
+          throw new ConflictError('Service changed, try again');
+        }
+        return res.json(
+          await prisma.service.findUniqueOrThrow({ where: { id: serviceId } }),
+        );
+      }
 
       // REQ-005 / service-lifecycle: Guard de pago ACTIVE→COMPLETED
       if (
