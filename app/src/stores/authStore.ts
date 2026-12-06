@@ -12,6 +12,8 @@ export interface AuthState {
   hydrated: boolean;
   /** True when the user has the required profile for their role. */
   profileReady: boolean;
+  /** `unreachable`: hay token pero no se pudo validar (sin red o 5xx). */
+  sessionError: 'unreachable' | null;
   login: (token: string, user: AuthUser) => Promise<void>;
   logout: () => Promise<void>;
   clearLocalSession: () => Promise<void>;
@@ -26,6 +28,7 @@ export const authStore = create<AuthState>((set, get) => ({
   role: null,
   hydrated: false,
   profileReady: false,
+  sessionError: null,
 
   login: async (token: string, user: AuthUser) => {
     await secureStorage.setToken(token);
@@ -52,13 +55,14 @@ export const authStore = create<AuthState>((set, get) => ({
       role: null,
       hydrated: true,
       profileReady: false,
+      sessionError: null,
     });
   },
 
   hydrate: async () => {
     const token = await secureStorage.getToken();
     if (token) {
-      set({ token });
+      set({ token, sessionError: null });
       try {
         const { user, clientProfile, operatorProfile } = await getMe();
         const role = user.role as UserRole;
@@ -72,8 +76,15 @@ export const authStore = create<AuthState>((set, get) => ({
             (role === UserRole.ADMIN &&
               Boolean(clientProfile || operatorProfile)),
         });
-      } catch {
-        await get().clearLocalSession();
+      } catch (err: unknown) {
+        // Solo un 401 invalida la sesión; sin red se conserva y se reintenta.
+        const status = (err as { response?: { status?: number } })?.response
+          ?.status;
+        if (status === 401) {
+          await get().clearLocalSession();
+        } else {
+          set({ sessionError: 'unreachable' });
+        }
       }
       set({ hydrated: true });
     } else {
