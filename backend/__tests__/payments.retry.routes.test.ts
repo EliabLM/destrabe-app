@@ -72,7 +72,11 @@ describe('POST /payments/:id/retry (#81)', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ id: 'pay-1', status: 'PENDING' });
     expect(m.paymentUpdateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', status: 'FAILED' },
+      where: {
+        id: 'pay-1',
+        status: 'FAILED',
+        service: { status: 'ACTIVE' },
+      },
       data: { status: 'PENDING', mpPaymentId: null },
     });
   });
@@ -94,6 +98,18 @@ describe('POST /payments/:id/retry (#81)', () => {
   it('409 si otro proceso lo cambió entre la lectura y la escritura', async () => {
     as(OWNER);
     m.paymentUpdateMany.mockResolvedValue({ count: 0 });
+
+    const res = await retry();
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('ALREADY_PROCESSED');
+  });
+
+  it('409 si el servicio se canceló (la escritura exige ACTIVE)', async () => {
+    as(OWNER);
+    m.paymentUpdateMany.mockImplementation(async ({ where }) => ({
+      count: where.service?.status === 'ACTIVE' ? 0 : 1,
+    }));
 
     const res = await retry();
 
