@@ -55,7 +55,7 @@ Escenario: PAYMENT_GATEWAY=mercadopago → 404
 Escenario: pago ya CONFIRMED o FAILED → 409 ALREADY_PROCESSED
 ```
 
-**Estado tras un rechazo:** el pago `FAILED` es terminal (igual que con el webhook) y el servicio se queda `ACTIVE`, sin poder completarse. Reintentar el pago o cancelar el servicio activo queda para otro issue.
+**Estado tras un rechazo:** el pago `FAILED` es terminal (igual que con el webhook) y el servicio se queda `ACTIVE`, sin poder completarse. Reintentar el pago o cancelar el servicio activo se resolvió en #81 (`docs/specs/81-reintentar-pago/spec.md`, flag `reintentoPago`).
 
 ## REQ-PS-003: `init` con el stub indica pago simulado
 
