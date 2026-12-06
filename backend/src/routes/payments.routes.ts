@@ -10,7 +10,10 @@ import { validate, type ValidatedRequest } from '../middleware/validate';
 import { env } from '../lib/env';
 import { prisma } from '../lib/prisma';
 import { getPaymentGateway } from '../services/paymentFactory';
-import { settlePendingPayment } from '../services/paymentSettlement';
+import {
+  reopenFailedPayment,
+  settlePendingPayment,
+} from '../services/paymentSettlement';
 import {
   AlreadyProcessedError,
   PaymentPendingError,
@@ -25,6 +28,7 @@ import {
  *   POST /:id/init     — CLIENT dueño inicia pago (requireAuth + requireRole)
  *   POST /:id/simulate — demo (#16): el dueño aprueba o rechaza el pago; solo
  *                        con gateway stub y flag `pagoSimulado`
+ *   POST /:id/retry    — #81: el dueño reabre un pago FAILED (flag `reintentoPago`)
  *   POST /webhook      — público, valida X-Webhook-Token, idempotente
  */
 
@@ -84,6 +88,40 @@ paymentsRouter.post(
         redirectUrl: gatewayResult.redirectUrl,
         ...(gatewayResult.simulated ? { simulated: true } : {}),
       });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ─── POST /:id/retry — Reintentar un pago rechazado (#81) ────────────────────
+
+paymentsRouter.post(
+  '/:id/retry',
+  requireAuth,
+  requireFeature('reintentoPago'),
+  async (req, res, next) => {
+    try {
+      const payment = await prisma.payment.findUnique({
+        where: { id: req.params.id as string },
+        include: { service: { include: { client: true } } },
+      });
+      // Inexistente o de otro usuario: 404, sin revelar que existe.
+      if (
+        !payment ||
+        payment.service.client.userId !== (req as AuthedRequest).user!.id
+      ) {
+        return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
+      }
+
+      if (
+        payment.status !== 'FAILED' ||
+        !(await reopenFailedPayment(payment.id))
+      ) {
+        throw new AlreadyProcessedError();
+      }
+
+      res.json({ id: payment.id, status: 'PENDING' });
     } catch (err) {
       next(err);
     }
