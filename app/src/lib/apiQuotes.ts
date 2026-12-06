@@ -55,8 +55,32 @@ export async function createQuote(
  * POST /quotes/:id/accept
  * NOTE: Backend endpoint is /quotes/:id/accept, NOT /services/:id/quotes/:qid/accept.
  * Mapping per design D11.
+ * #62: `expectedAmount` es el importe que el cliente vio; si el operador lo
+ * cambió, el backend responde 409 QUOTE_CHANGED (ver `quoteChangedAmount`).
  */
-export async function acceptQuote(quoteId: string): Promise<unknown> {
-  const res = await api.post(`/quotes/${quoteId}/accept`, {});
+export async function acceptQuote(
+  quoteId: string,
+  expectedAmount: number,
+): Promise<unknown> {
+  const res = await api.post(`/quotes/${quoteId}/accept`, { expectedAmount });
   return res.data;
+}
+
+/**
+ * Importe actual si el error es un 409 QUOTE_CHANGED del accept (#62);
+ * `null` para cualquier otro error.
+ */
+export function quoteChangedAmount(err: unknown): number | null {
+  const response = (
+    err as { response?: { status?: number; data?: unknown } } | undefined
+  )?.response;
+  const data = response?.data as { code?: unknown; amount?: unknown } | null;
+  if (
+    response?.status === 409 &&
+    data?.code === 'QUOTE_CHANGED' &&
+    typeof data.amount === 'number'
+  ) {
+    return data.amount;
+  }
+  return null;
 }

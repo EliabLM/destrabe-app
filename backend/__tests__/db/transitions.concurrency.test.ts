@@ -183,7 +183,9 @@ async function quotedService(a: Actors) {
 /** Servicio ACTIVE con pago PENDING. */
 async function activeService(a: Actors) {
   const { serviceId, quoteId } = await quotedService(a);
-  const res = await a.client.post(`/quotes/${quoteId}/accept`).send({});
+  const res = await a.client
+    .post(`/quotes/${quoteId}/accept`)
+    .send({ expectedAmount: 50000 });
   expect(res.status).toBe(200);
   const payment = await prisma.payment.findUniqueOrThrow({
     where: { serviceId },
@@ -209,7 +211,9 @@ describe('#23: cambio de estado del servicio contra otras transiciones', () => {
         a.client
           .patch(`/services/${serviceId}/status`)
           .send({ status: ServiceStatus.CANCELLED }),
-        a.client.post(`/quotes/${quoteId}/accept`).send({}),
+        a.client
+          .post(`/quotes/${quoteId}/accept`)
+          .send({ expectedAmount: 50000 }),
       ]);
 
       expect(statuses([cancel, accept])).toEqual([200, 409]);
@@ -290,8 +294,12 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
       const quoteB = await quote(a.operatorB, serviceId, 60000);
 
       const [resA, resB] = await Promise.all([
-        a.client.post(`/quotes/${quoteA}/accept`).send({}),
-        a.client.post(`/quotes/${quoteB}/accept`).send({}),
+        a.client
+          .post(`/quotes/${quoteA}/accept`)
+          .send({ expectedAmount: 50000 }),
+        a.client
+          .post(`/quotes/${quoteB}/accept`)
+          .send({ expectedAmount: 60000 }),
       ]);
 
       expect(statuses([resA, resB])).toEqual([200, 409]);
@@ -307,6 +315,32 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
     }
   });
 
+  it('#62: reemplazar la cotización y aceptarla a la vez nunca cobra un importe no visto', async () => {
+    const a = await actors();
+    for (let round = 0; round < ROUNDS; round++) {
+      const { serviceId, quoteId } = await quotedService(a);
+
+      const [accept] = await Promise.all([
+        a.client
+          .post(`/quotes/${quoteId}/accept`)
+          .send({ expectedAmount: 50000 }),
+        a.operatorA
+          .post(`/services/${serviceId}/quotes`)
+          .send({ amount: 80000 }),
+      ]);
+
+      const payment = await prisma.payment.findUnique({ where: { serviceId } });
+      if (accept.status === 200) {
+        expect(payment?.amount).toBe(50000);
+      } else {
+        expect(accept.status).toBe(409);
+        expect(accept.body.code).toBe('QUOTE_CHANGED');
+        expect(accept.body.amount).toBe(80000);
+        expect(payment).toBeNull();
+      }
+    }
+  });
+
   it('expiración y aceptación simultáneas no dejan un CANCELLED con cotización aceptada', async () => {
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {
@@ -314,7 +348,9 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
       await expire(serviceId);
 
       const [accept] = await Promise.all([
-        a.client.post(`/quotes/${quoteId}/accept`).send({}),
+        a.client
+          .post(`/quotes/${quoteId}/accept`)
+          .send({ expectedAmount: 50000 }),
         expireOverdueServices(),
       ]);
 
@@ -334,7 +370,9 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
     const { serviceId, quoteId } = await quotedService(a);
     await expire(serviceId);
 
-    const res = await a.client.post(`/quotes/${quoteId}/accept`).send({});
+    const res = await a.client
+      .post(`/quotes/${quoteId}/accept`)
+      .send({ expectedAmount: 50000 });
 
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('SERVICE_EXPIRED');

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { ServiceStatus, UserRole } from '@destrabe/shared';
-import type { CreateQuoteInput } from '@destrabe/shared';
+import type { AcceptQuoteInput, CreateQuoteInput } from '@destrabe/shared';
 import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import type { ValidatedRequest } from '../middleware/validate';
@@ -53,6 +53,20 @@ export class ServiceExpiredError extends Error {
   constructor(message = 'Service expired') {
     super(message);
     this.name = 'ServiceExpiredError';
+  }
+}
+
+/**
+ * #62: el importe que el cliente vio ya no es el vigente (el operador
+ * reemplazó la cotización). Lleva el importe actual para que la app lo muestre.
+ */
+export class QuoteChangedError extends Error {
+  status = 409;
+  code = 'QUOTE_CHANGED' as const;
+
+  constructor(public amount: number) {
+    super('Quote amount changed');
+    this.name = 'QuoteChangedError';
   }
 }
 
@@ -264,6 +278,7 @@ quotesAcceptRouter.post(
       const sr = req as ServiceRequest;
       const user = sr.user!;
       const quoteId = req.params.id as string;
+      const { expectedAmount } = sr.validated!['body'] as AcceptQuoteInput;
 
       const quote = await prisma.quote.findUnique({
         where: { id: quoteId },
@@ -331,6 +346,11 @@ quotesAcceptRouter.post(
             where: { id: quote.id },
             select: { amount: true },
           });
+          // #62: el cliente solo paga el importe que vio. Al lanzar aquí se
+          // revierte el paso a ACTIVE y no se crea el pago.
+          if (current.amount !== expectedAmount) {
+            throw new QuoteChangedError(current.amount);
+          }
           const { commission, operatorAmount } = calculateCommission(
             current.amount,
             env.PAYMENT_COMMISSION_RATE,
@@ -349,6 +369,13 @@ quotesAcceptRouter.post(
         });
         res.json(updated);
       } catch (err) {
+        if (err instanceof QuoteChangedError) {
+          return res.status(409).json({
+            error: err.message,
+            code: err.code,
+            amount: err.amount,
+          });
+        }
         // REQ-003: P2002 @unique violation (race en acceptedQuoteId / payment.serviceId)
         if (
           err instanceof Prisma.PrismaClientKnownRequestError &&

@@ -178,7 +178,7 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
 
     const accept = await client
       .post(`/quotes/${quoteA.body.id}/accept`)
-      .send({});
+      .send({ expectedAmount: 50000 });
     expect(accept.status).toBe(200);
 
     const assigned = await prisma.service.findUniqueOrThrow({

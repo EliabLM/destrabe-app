@@ -239,7 +239,8 @@ describe('GET /services/:id/quotes', () => {
 });
 
 describe('POST /quotes/:id/accept', () => {
-  const accept = () => request(createApp()).post('/quotes/q-a/accept').send({});
+  const accept = (expectedAmount = 50000) =>
+    request(createApp()).post('/quotes/q-a/accept').send({ expectedAmount });
   const quote = (status = 'QUOTED') => ({
     id: 'q-a',
     operatorProfileId: 'op-a',
@@ -303,6 +304,25 @@ describe('POST /quotes/:id/accept', () => {
     const res = await accept();
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(m.paymentCreate).not.toHaveBeenCalled();
+  });
+
+  it('#62: 400 si falta expectedAmount', async () => {
+    as('client-user', 'CLIENT');
+    const res = await request(createApp()).post('/quotes/q-a/accept').send({});
+    expect(res.status).toBe(400);
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
+
+  it('#62: 409 QUOTE_CHANGED con el importe actual y sin pago', async () => {
+    as('client-user', 'CLIENT');
+    m.quoteFindUnique.mockResolvedValue(quote());
+    m.txServiceUpdateMany.mockResolvedValue({ count: 1 });
+    m.txQuoteFindUniqueOrThrow.mockResolvedValue({ amount: 80000 });
+    const res = await accept(50000);
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('QUOTE_CHANGED');
+    expect(res.body.amount).toBe(80000);
     expect(m.paymentCreate).not.toHaveBeenCalled();
   });
 

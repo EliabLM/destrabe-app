@@ -18,7 +18,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 import { getService } from '../../lib/apiServices';
-import { listQuotes, acceptQuote } from '../../lib/apiQuotes';
+import {
+  listQuotes,
+  acceptQuote,
+  quoteChangedAmount,
+} from '../../lib/apiQuotes';
 import type { QuoteItem } from '../../lib/apiQuotes';
 import type { ServiceItem } from '../../stores/servicesStore';
 import { formatCop, paymentTarget } from '../../lib/paymentFlow';
@@ -77,10 +81,10 @@ export default function ServiceDetailScreen() {
     };
   }, [shouldPoll, fetchServiceAndQuotes]);
 
-  const handleAccept = async (quoteId: string) => {
+  const handleAccept = async (quoteId: string, expectedAmount: number) => {
     setAcceptingId(quoteId);
     try {
-      await acceptQuote(quoteId);
+      await acceptQuote(quoteId, expectedAmount);
       // El pago se crea al aceptar: se lee el servicio para saber a dónde ir.
       const accepted = await getService(serviceId);
       const target = paymentTarget(accepted);
@@ -94,7 +98,15 @@ export default function ServiceDetailScreen() {
       }
     } catch (err: unknown) {
       const error = err as { response?: { status?: number }; message?: string };
-      if (error?.response?.status === 409) {
+      const changedTo = quoteChangedAmount(err);
+      if (changedTo !== null) {
+        // #62: el operador cambió el precio; se muestra el nuevo para decidir.
+        Alert.alert(
+          'El operador cambió el precio',
+          `La cotización ahora es de ${formatCop(changedTo)}. Revísala y vuelve a decidir.`,
+          [{ text: 'OK', onPress: () => fetchServiceAndQuotes() }],
+        );
+      } else if (error?.response?.status === 409) {
         Alert.alert(
           'Ya no disponible',
           'El servicio ya no está disponible para aceptar cotizaciones.',
@@ -203,7 +215,7 @@ export default function ServiceDetailScreen() {
             {service.status === 'QUOTED' && (
               <TouchableOpacity
                 style={styles.acceptBtn}
-                onPress={() => handleAccept(item.id)}
+                onPress={() => handleAccept(item.id, item.amount)}
                 disabled={acceptingId === item.id}
               >
                 {acceptingId === item.id ? (

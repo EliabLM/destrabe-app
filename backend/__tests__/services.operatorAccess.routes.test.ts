@@ -499,7 +499,9 @@ describe('POST /quotes/:id/accept — fija el operador asignado', () => {
         payment: { create: m.paymentCreate },
       }),
     );
-    const res = await request(createApp()).post('/quotes/q-a/accept').send({});
+    const res = await request(createApp())
+      .post('/quotes/q-a/accept')
+      .send({ expectedAmount: 50000 });
     expect(res.status).toBe(200);
     expect(updateMany).toHaveBeenCalledWith({
       where: {
