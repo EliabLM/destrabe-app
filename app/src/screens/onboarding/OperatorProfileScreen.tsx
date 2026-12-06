@@ -10,15 +10,17 @@ import {
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { createOperatorProfileSchema } from '@destrabe/shared';
 import { createOperatorProfile } from '../../lib/apiOnboarding';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
 import { authStore } from '../../stores/authStore';
 
 export default function OperatorProfileScreen() {
+  const headerHeight = useHeaderHeight();
   const [truckType, setTruckType] = useState('');
   const [licensePlate, setLicensePlate] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
@@ -57,7 +59,8 @@ export default function OperatorProfileScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={keyboardAvoidingBehavior()}
+        keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
           contentContainerStyle={styles.scroll}

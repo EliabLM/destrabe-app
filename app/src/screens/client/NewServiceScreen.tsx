@@ -9,14 +9,15 @@ import {
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { createServiceSchema } from '@destrabe/shared';
 import LocationPicker from '../../components/LocationPicker';
 import { createService } from '../../lib/apiServices';
+import { descriptionError, keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 
@@ -25,6 +26,7 @@ type Nav = NativeStackNavigationProp<ClientStackParamList, 'NewService'>;
 type ServiceType = 'BREAKDOWN' | 'TRANSFER';
 
 export default function NewServiceScreen() {
+  const headerHeight = useHeaderHeight();
   const nav = useNavigation<Nav>();
   const [type, setType] = useState<ServiceType>('BREAKDOWN');
   const [description, setDescription] = useState('');
@@ -35,7 +37,11 @@ export default function NewServiceScreen() {
   const [dest, setDest] = useState<{ lat: number; lng: number } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const canSubmit = origin != null && (type !== 'TRANSFER' || dest != null);
+  const descError = descriptionError(description);
+  const canSubmit =
+    origin != null &&
+    (type !== 'TRANSFER' || dest != null) &&
+    descError == null;
 
   const handleSubmit = async () => {
     if (!canSubmit || !origin) return;
@@ -68,7 +74,8 @@ export default function NewServiceScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={keyboardAvoidingBehavior()}
+        keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
           contentContainerStyle={styles.scroll}
@@ -142,13 +149,19 @@ export default function NewServiceScreen() {
 
           <Text style={styles.label}>Descripción</Text>
           <TextInput
-            style={[styles.input, styles.textArea]}
+            style={[
+              styles.input,
+              styles.textArea,
+              descError != null && styles.inputError,
+            ]}
             placeholder="Describe el problema..."
             value={description}
             onChangeText={setDescription}
             multiline
             numberOfLines={3}
+            scrollEnabled
           />
+          {descError != null && <Text style={styles.error}>{descError}</Text>}
 
           <Text style={styles.label}>Foto (URL)</Text>
           <TextInput
@@ -193,7 +206,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     backgroundColor: '#fafafa',
   },
-  textArea: { minHeight: 80, textAlignVertical: 'top' },
+  textArea: { height: 96, textAlignVertical: 'top' },
+  inputError: { borderColor: '#d93025', marginBottom: 4 },
+  error: { fontSize: 13, color: '#d93025', marginBottom: 16 },
   typeRow: { flexDirection: 'row', marginBottom: 20, gap: 12 },
   typeBtn: {
     flex: 1,

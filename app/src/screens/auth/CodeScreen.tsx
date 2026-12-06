@@ -6,9 +6,9 @@ import {
   Alert,
   StyleSheet,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { otpSend, otpVerify } from '../../lib/apiAuth';
 import { toUserMessage } from '../../lib/userMessage';
@@ -93,7 +93,7 @@ export default function CodeScreen({ route }: Props) {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={styles.inner}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={keyboardAvoidingBehavior()}
       >
         <Text style={styles.title}>Código de verificación</Text>
         <Text style={styles.subtitle}>
