@@ -8,7 +8,7 @@
 
 ## D2 — Ruta `retry`
 
-En `payments.routes.ts`: `requireAuth → requireRole(CLIENT) → requireFeature('reintentoPago')`, busca el pago con su cliente, 404 si no es del dueño, 409 si no está `FAILED`, luego `reopenFailedPayment` (409 si devuelve `false`).
+En `payments.routes.ts`: `requireAuth → requireFeature('reintentoPago')` (sin `requireRole`: el operador recibe 404 por la comprobación de dueño), busca el pago con su cliente, 404 si no es del dueño, 409 si no está `FAILED`, luego `reopenFailedPayment` (409 si devuelve `false`; exige también el servicio `ACTIVE` en la escritura). Al cancelar, el servicio y el pago `PENDING` (a `FAILED`) cambian en un `prisma.$transaction`.
 
 ## D3 — Cancelar un servicio ACTIVE
 
