@@ -238,9 +238,10 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
     status: 'PENDING',
     amount: 50000,
     commission: 5000,
+    operatorAmount: 45000,
   };
 
-  it('pide el pago con solo id, status, amount y commission', async () => {
+  it('pide el pago con solo id, status, importes y operatorAmount', async () => {
     as('client-user', 'CLIENT');
     m.serviceFindUnique.mockResolvedValue(svc({ payment: PAYMENT }));
     await request(createApp()).get('/services/svc-1');
@@ -249,7 +250,13 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
       include: {
         client: true,
         payment: {
-          select: { id: true, status: true, amount: true, commission: true },
+          select: {
+            id: true,
+            status: true,
+            amount: true,
+            commission: true,
+            operatorAmount: true,
+          },
         },
       },
     });

@@ -9,7 +9,11 @@ export interface PaymentInfo {
   id: string;
   status: string;
   amount: number;
+  commission: number;
+  operatorAmount: number;
 }
+
+export type SimulatedResult = 'approved' | 'rejected';
 
 /**
  * Initiate payment for a service.
@@ -25,13 +29,28 @@ export async function initPayment(
 }
 
 /**
- * Get payment info by service ID.
- * Uses GET /services/:id which includes payment info.
+ * Pago simulado de la demo (flag pagoSimulado, pasarela stub).
+ * POST /payments/:id/simulate
  */
-export async function getPaymentStatus(
+export async function simulatePayment(
+  paymentId: string,
+  result: SimulatedResult,
+): Promise<{ id: string; status: string }> {
+  const res = await api.post<{ id: string; status: string }>(
+    `/payments/${paymentId}/simulate`,
+    { result },
+  );
+  return res.data;
+}
+
+/**
+ * Pago del servicio, tal como lo calculó el backend (no se recalcula aquí).
+ * Usa GET /services/:id, que incluye `payment`.
+ */
+export async function getPayment(
   serviceId: string,
 ): Promise<PaymentInfo | null> {
-  const res = await api.get<{ payment?: PaymentInfo }>(
+  const res = await api.get<{ payment?: PaymentInfo | null }>(
     `/services/${serviceId}`,
   );
   return res.data?.payment ?? null;

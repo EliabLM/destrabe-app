@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import type { QuoteItem } from '../lib/apiQuotes';
+import { formatCop } from '../lib/paymentFlow';
 
 interface QuoteCardProps {
   quote: QuoteItem;
@@ -19,9 +20,7 @@ export default function QuoteCard({
   return (
     <View style={styles.card}>
       <View style={styles.row}>
-        <Text style={styles.amount}>
-          ${quote.amount.toLocaleString('es-CL')}
-        </Text>
+        <Text style={styles.amount}>{formatCop(quote.amount)}</Text>
         {quote.estimatedMinutes && (
           <Text style={styles.time}>~{quote.estimatedMinutes} min</Text>
         )}
