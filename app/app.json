@@ -8,7 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.destrabe.app"
+      "bundleIdentifier": "com.destrabe.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Destrabe usa tu ubicación mientras la app está abierta para ubicar tu servicio de grúa."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,6 +21,12 @@
     },
     "plugins": [
       "@rnmapbox/maps",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Destrabe usa tu ubicación mientras la app está abierta para ubicar tu servicio de grúa."
+        }
+      ],
       [
         "expo-splash-screen",
         {

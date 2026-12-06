@@ -8,25 +8,34 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import LocationPicker from '../../components/LocationPicker';
 import { updateLocation } from '../../lib/apiOnboarding';
+import { availabilityRequest } from '../../lib/location';
 
-/**
- * Demo: toggle available + send mock location.
- * Real GPS deferred to MVP (per design doc).
- */
+/** Disponibilidad del operador con la ubicación elegida en el mapa (GPS o pin). */
 export default function AvailableToggleScreen() {
   const [available, setAvailable] = useState(false);
+  const [position, setPosition] = useState<{ lat: number; lng: number } | null>(
+    null,
+  );
   const [toggling, setToggling] = useState(false);
 
-  const handleToggle = async (value: boolean) => {
+  const apply = async (
+    pos: { lat: number; lng: number } | null,
+    value: boolean,
+  ) => {
+    const req = availabilityRequest(pos, value);
+    if (req.kind === 'needs-location') {
+      Alert.alert('Ubicación', 'Elige tu ubicación en el mapa primero.');
+      return;
+    }
+    if (req.kind === 'local-only') {
+      setAvailable(value);
+      return;
+    }
     setToggling(true);
     try {
-      // Demo: mock lat/lng (Santiago centro)
-      await updateLocation({
-        lastLatitude: -33.4489,
-        lastLongitude: -70.6693,
-        available: value,
-      });
+      await updateLocation(req.payload);
       setAvailable(value);
     } catch (err: unknown) {
       const error = err as {
@@ -41,6 +50,15 @@ export default function AvailableToggleScreen() {
     } finally {
       setToggling(false);
     }
+  };
+
+  const handleToggle = (value: boolean) => apply(position, value);
+
+  // Si ya está disponible y mueve el pin, el servidor recibe el punto nuevo.
+  const handlePick = (lat: number, lng: number) => {
+    const next = { lat, lng };
+    setPosition(next);
+    if (available) apply(next, true);
   };
 
   return (
@@ -78,9 +96,13 @@ export default function AvailableToggleScreen() {
         </View>
 
         <Text style={styles.note}>
-          Demo: se usa una ubicación fija (Santiago centro). La geolocalización
-          real se implementará en MVP.
+          Mueve el pin si tu posición no es la correcta.
         </Text>
+        <LocationPicker
+          latitude={position?.lat ?? null}
+          longitude={position?.lng ?? null}
+          onPick={handlePick}
+        />
       </View>
     </SafeAreaView>
   );

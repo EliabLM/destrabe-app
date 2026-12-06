@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { createServiceSchema } from '@destrabe/shared';
+import LocationPicker from '../../components/LocationPicker';
 import { createService } from '../../lib/apiServices';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
@@ -28,26 +29,22 @@ export default function NewServiceScreen() {
   const [type, setType] = useState<ServiceType>('BREAKDOWN');
   const [description, setDescription] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
-  const [originLat, setOriginLat] = useState('');
-  const [originLng, setOriginLng] = useState('');
-  const [destLat, setDestLat] = useState('');
-  const [destLng, setDestLng] = useState('');
+  const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(
+    null,
+  );
+  const [dest, setDest] = useState<{ lat: number; lng: number } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const canSubmit =
-    originLat.trim().length > 0 &&
-    originLng.trim().length > 0 &&
-    (type !== 'TRANSFER' ||
-      (destLat.trim().length > 0 && destLng.trim().length > 0));
+  const canSubmit = origin != null && (type !== 'TRANSFER' || dest != null);
 
   const handleSubmit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || !origin) return;
     const input = {
       type,
-      originLat: parseFloat(originLat),
-      originLng: parseFloat(originLng),
-      destLat: type === 'TRANSFER' ? parseFloat(destLat) : undefined,
-      destLng: type === 'TRANSFER' ? parseFloat(destLng) : undefined,
+      originLat: origin.lat,
+      originLng: origin.lng,
+      destLat: type === 'TRANSFER' ? dest?.lat : undefined,
+      destLng: type === 'TRANSFER' ? dest?.lng : undefined,
       description: description.trim() || undefined,
       photoUrl: photoUrl.trim() || undefined,
     };
@@ -116,58 +113,30 @@ export default function NewServiceScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Origin — TextInput fallback (MapboxPicker in T13) */}
           <Text style={styles.label}>Origen *</Text>
           <Text style={styles.hint}>
-            Ingresa las coordenadas del lugar donde necesitas asistencia.
+            Mueve el pin al lugar donde necesitas asistencia.
           </Text>
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <TextInput
-                style={styles.input}
-                placeholder="Latitud"
-                value={originLat}
-                onChangeText={setOriginLat}
-                keyboardType="decimal-pad"
-              />
-            </View>
-            <View style={{ width: 12 }} />
-            <View style={{ flex: 1 }}>
-              <TextInput
-                style={styles.input}
-                placeholder="Longitud"
-                value={originLng}
-                onChangeText={setOriginLng}
-                keyboardType="decimal-pad"
-              />
-            </View>
-          </View>
+          <LocationPicker
+            latitude={origin?.lat ?? null}
+            longitude={origin?.lng ?? null}
+            onPick={(lat, lng) => setOrigin({ lat, lng })}
+          />
 
-          {/* Destination — only for TRANSFER */}
           {type === 'TRANSFER' && (
             <>
               <Text style={styles.label}>Destino *</Text>
-              <View style={styles.row}>
-                <View style={{ flex: 1 }}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Latitud"
-                    value={destLat}
-                    onChangeText={setDestLat}
-                    keyboardType="decimal-pad"
-                  />
-                </View>
-                <View style={{ width: 12 }} />
-                <View style={{ flex: 1 }}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Longitud"
-                    value={destLng}
-                    onChangeText={setDestLng}
-                    keyboardType="decimal-pad"
-                  />
-                </View>
-              </View>
+              <LocationPicker
+                latitude={dest?.lat ?? null}
+                longitude={dest?.lng ?? null}
+                onPick={(lat, lng) => setDest({ lat, lng })}
+                useGps={false}
+                fallbackCenter={
+                  origin
+                    ? { latitude: origin.lat, longitude: origin.lng }
+                    : undefined
+                }
+              />
             </>
           )}
 
@@ -225,7 +194,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fafafa',
   },
   textArea: { minHeight: 80, textAlignVertical: 'top' },
-  row: { flexDirection: 'row', marginBottom: 8 },
   typeRow: { flexDirection: 'row', marginBottom: 20, gap: 12 },
   typeBtn: {
     flex: 1,

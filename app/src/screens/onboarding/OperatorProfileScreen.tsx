@@ -23,8 +23,6 @@ export default function OperatorProfileScreen() {
   const [licensePlate, setLicensePlate] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [available, setAvailable] = useState(false);
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const canSubmit =
@@ -37,8 +35,6 @@ export default function OperatorProfileScreen() {
       licensePlate: licensePlate.trim(),
       photoUrl: photoUrl.trim() || undefined,
       available,
-      lastLatitude: latitude ? parseFloat(latitude) : undefined,
-      lastLongitude: longitude ? parseFloat(longitude) : undefined,
     };
     const invalid = validationMessage(createOperatorProfileSchema, input);
     if (invalid) {
@@ -108,36 +104,6 @@ export default function OperatorProfileScreen() {
               onValueChange={setAvailable}
               trackColor={{ false: '#ccc', true: '#4caf50' }}
             />
-          </View>
-
-          <Text style={styles.sectionTitle}>Ubicación (opcional)</Text>
-          <Text style={styles.hint}>
-            Ingresa tus coordenadas actuales para aparecer en servicios
-            cercanos.
-          </Text>
-
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.label}>Latitud</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="-33.456"
-                value={latitude}
-                onChangeText={setLatitude}
-                keyboardType="decimal-pad"
-              />
-            </View>
-            <View style={{ width: 12 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.label}>Longitud</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="-70.648"
-                value={longitude}
-                onChangeText={setLongitude}
-                keyboardType="decimal-pad"
-              />
-            </View>
           </View>
 
           <TouchableOpacity
