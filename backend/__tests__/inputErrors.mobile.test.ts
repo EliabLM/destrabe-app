@@ -34,13 +34,18 @@ describe('app — validación con los esquemas compartidos', () => {
     expect(msg).toContain('Latitud');
   });
 
-  it('apiErrorMessage lee `error` del backend', () => {
+  it('apiErrorMessage traduce por código y nunca muestra el texto de Axios', () => {
     expect(
       apiErrorMessage(
-        { response: { data: { error: 'Validation failed' } } },
+        { response: { status: 409, data: { code: 'INVALID_INVITATION' } } },
         'x',
       ),
-    ).toBe('Validation failed');
-    expect(apiErrorMessage({}, 'fallback')).toBe('fallback');
+    ).toMatch(/invitación/);
+    expect(
+      apiErrorMessage(
+        { message: 'Request failed with status code 409', response: {} },
+        'No se pudo crear',
+      ),
+    ).toBe('No se pudo crear');
   });
 });
