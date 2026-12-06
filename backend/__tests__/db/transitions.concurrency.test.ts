@@ -1,0 +1,257 @@
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterAll,
+} from 'vitest';
+import request from 'supertest';
+import { PrismaClient } from '@prisma/client';
+import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
+
+/**
+ * #23 (DCC-16) — transiciones de estado atómicas con BD real.
+ *
+ * Las peticiones se lanzan a la vez con `Promise.all`. El orden en que
+ * Postgres las serializa cambia de una ejecución a otra, así que cada prueba
+ * comprueba el invariante (nunca un estado incoherente) y no quién gana. Las
+ * carreras se repiten `ROUNDS` veces para que aparezcan los dos órdenes.
+ *
+ * Requiere Postgres+PostGIS (`npm run db:up`); en la CI corre en el job
+ * «Contratos DB».
+ */
+
+process.env.DATABASE_URL =
+  process.env.DATABASE_URL ||
+  'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
+
+const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
+  capturedSendOtps: [] as { phoneNumber: string; code: string }[],
+  sendOtpMock: vi.fn(async (phoneNumber: string, code: string) => {
+    capturedSendOtps.push({ phoneNumber, code });
+  }),
+}));
+vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
+vi.mock('../../src/lib/notifications', () => ({ notifyClient: vi.fn() }));
+
+const prisma = new PrismaClient();
+
+const TABLES = [
+  'SmsSendLog',
+  'Review',
+  'Payment',
+  'Message',
+  'Quote',
+  'Service',
+  'OperatorProfile',
+  'ClientProfile',
+  'Verification',
+  'Account',
+  'Session',
+  'User',
+] as const;
+
+async function truncateAll() {
+  const list = TABLES.map((t) => `"${t}"`).join(', ');
+  await prisma.$executeRawUnsafe(`TRUNCATE ${list} CASCADE;`);
+}
+
+import { createApp } from '../../src/app';
+import { env } from '../../src/lib/env';
+import {
+  configFlagStore,
+  setFeatureFlagStore,
+} from '../../src/lib/featureFlags';
+
+const originalGateway = env.PAYMENT_GATEWAY;
+
+beforeAll(async () => {
+  await prisma.$connect();
+  await truncateAll();
+});
+
+beforeEach(async () => {
+  await truncateAll();
+  capturedSendOtps.length = 0;
+  sendOtpMock.mockClear();
+  env.PAYMENT_GATEWAY = 'stub';
+  setFeatureFlagStore(
+    configFlagStore({
+      pagoSimulado: { mode: 'all' },
+      reintentoPago: { mode: 'all' },
+    }),
+  );
+});
+
+afterAll(async () => {
+  env.PAYMENT_GATEWAY = originalGateway;
+  setFeatureFlagStore(configFlagStore({}));
+  await truncateAll();
+  await prisma.$disconnect();
+});
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const ROUNDS = 5;
+
+type Agent = ReturnType<typeof request.agent>;
+
+async function authenticateAs(phoneNumber: string, role: UserRole) {
+  const agent = request.agent(createApp());
+  await agent.post('/api/auth/phone-number/send-otp').send({ phoneNumber });
+  const code = capturedSendOtps.at(-1)!.code;
+  const verifyRes = await agent
+    .post('/api/auth/phone-number/verify')
+    .send({ phoneNumber, code });
+  expect(verifyRes.status).toBeLessThan(300);
+  if (role !== UserRole.CLIENT) {
+    await prisma.user.update({ where: { phoneNumber }, data: { role } });
+  }
+  return agent;
+}
+
+async function authenticateOperator(phone: string, plate: string) {
+  const agent = await authenticateAs(phone, UserRole.OPERATOR);
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { phoneNumber: phone },
+  });
+  await prisma.operatorProfile.create({
+    data: {
+      userId: user.id,
+      truckType: 'Grua mediana',
+      licensePlate: plate,
+      available: true,
+    },
+  });
+  return agent;
+}
+
+interface Actors {
+  client: Agent;
+  operatorA: Agent;
+  operatorB: Agent;
+}
+
+/** Cliente y dos operadores con sesión, una vez por prueba. */
+async function actors(): Promise<Actors> {
+  return {
+    client: await authenticateAs('+573009230001', UserRole.CLIENT),
+    operatorA: await authenticateOperator('+573009230002', 'AAA111'),
+    operatorB: await authenticateOperator('+573009230003', 'BBB222'),
+  };
+}
+
+async function createService(client: Agent): Promise<string> {
+  const res = await client.post('/services').send({
+    type: ServiceType.BREAKDOWN,
+    originLat: 4.65,
+    originLng: -74.1,
+  });
+  expect(res.status).toBe(201);
+  return res.body.id as string;
+}
+
+async function quote(operator: Agent, serviceId: string, amount = 50000) {
+  const res = await operator
+    .post(`/services/${serviceId}/quotes`)
+    .send({ amount });
+  expect(res.status).toBe(201);
+  return res.body.id as string;
+}
+
+/** Servicio QUOTED con una cotización del operador A. */
+async function quotedService(a: Actors) {
+  const serviceId = await createService(a.client);
+  const quoteId = await quote(a.operatorA, serviceId);
+  return { serviceId, quoteId };
+}
+
+/** Servicio ACTIVE con pago PENDING. */
+async function activeService(a: Actors) {
+  const { serviceId, quoteId } = await quotedService(a);
+  const res = await a.client.post(`/quotes/${quoteId}/accept`).send({});
+  expect(res.status).toBe(200);
+  const payment = await prisma.payment.findUniqueOrThrow({
+    where: { serviceId },
+  });
+  return { serviceId, paymentId: payment.id };
+}
+
+const statuses = (responses: { status: number }[]) =>
+  responses.map((r) => r.status).sort();
+
+// ─── PATCH /services/:id/status ──────────────────────────────────────────────
+
+describe('#23: cambio de estado del servicio contra otras transiciones', () => {
+  it('cancelar y aceptar a la vez no deja CANCELLED con cotización aceptada', async () => {
+    const a = await actors();
+    for (let round = 0; round < ROUNDS; round++) {
+      const { serviceId, quoteId } = await quotedService(a);
+
+      const [cancel, accept] = await Promise.all([
+        a.client
+          .patch(`/services/${serviceId}/status`)
+          .send({ status: ServiceStatus.CANCELLED }),
+        a.client.post(`/quotes/${quoteId}/accept`).send({}),
+      ]);
+
+      expect(statuses([cancel, accept])).toEqual([200, 409]);
+      const service = await prisma.service.findUniqueOrThrow({
+        where: { id: serviceId },
+        include: { payment: true },
+      });
+      if (service.status === ServiceStatus.CANCELLED) {
+        expect(cancel.status).toBe(200);
+        expect(service.acceptedQuoteId).toBeNull();
+        expect(service.payment).toBeNull();
+      } else {
+        expect(service.status).toBe(ServiceStatus.ACTIVE);
+        expect(accept.status).toBe(200);
+        expect(service.payment?.status).toBe('PENDING');
+      }
+    }
+  });
+
+  it('cancelar un ACTIVE y aprobar su pago a la vez nunca deja CANCELLED con pago CONFIRMED', async () => {
+    const a = await actors();
+    for (let round = 0; round < ROUNDS; round++) {
+      const { serviceId, paymentId } = await activeService(a);
+
+      const [cancel, approve] = await Promise.all([
+        a.client
+          .patch(`/services/${serviceId}/status`)
+          .send({ status: ServiceStatus.CANCELLED }),
+        a.client
+          .post(`/payments/${paymentId}/simulate`)
+          .send({ result: 'approved' }),
+      ]);
+
+      expect(statuses([cancel, approve])).toEqual([200, 409]);
+      const service = await prisma.service.findUniqueOrThrow({
+        where: { id: serviceId },
+        include: { payment: true },
+      });
+      if (service.status === ServiceStatus.CANCELLED) {
+        expect(service.payment?.status).toBe('FAILED');
+      } else {
+        expect(service.status).toBe(ServiceStatus.ACTIVE);
+        expect(service.payment?.status).toBe('CONFIRMED');
+      }
+    }
+  });
+
+  it('dos cancelaciones simultáneas: una 200 y la otra 409', async () => {
+    const a = await actors();
+    const serviceId = await createService(a.client);
+    const cancel = () =>
+      a.client
+        .patch(`/services/${serviceId}/status`)
+        .send({ status: ServiceStatus.CANCELLED });
+
+    const results = await Promise.all([cancel(), cancel()]);
+
+    expect(statuses(results)).toEqual([200, 409]);
+  });
+});
