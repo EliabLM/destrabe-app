@@ -1,14 +1,18 @@
 /**
  * Notification stub (REQ-007 / design §D6).
  *
- * `notifyClient(service, event)` logs a structured event to console.
+ * `notifyClient(service, event)` logs a structured event with the JSON logger.
  * Log-only for MVP — no FCM installed. Interface stable for future
  * push notification integration without changing the worker.
  *
  * Usage:
  *   notifyClient(service, 'expired');
- *   // → console.log({ event: 'expired', serviceId: '...', userId: '...' })
+ *   // → {"level":30,"module":"notifications","event":"expired","serviceId":"...","userId":"..."}
  */
+
+import { logger } from './logger';
+
+const log = logger.child({ module: 'notifications' });
 
 interface ServiceInfo {
   id: string;
@@ -22,9 +26,12 @@ interface ServiceInfo {
  * @param event    - Event name (e.g. 'expired', 'status_change')
  */
 export function notifyClient(service: ServiceInfo, event: string): void {
-  console.log({
-    event,
-    serviceId: service.id,
-    userId: service.clientProfileId,
-  });
+  log.info(
+    {
+      event,
+      serviceId: service.id,
+      userId: service.clientProfileId,
+    },
+    'client notification',
+  );
 }
