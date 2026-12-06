@@ -502,7 +502,11 @@ describe('POST /quotes/:id/accept — fija el operador asignado', () => {
     const res = await request(createApp()).post('/quotes/q-a/accept').send({});
     expect(res.status).toBe(200);
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: 'svc-1', status: 'QUOTED' },
+      where: {
+        id: 'svc-1',
+        status: 'QUOTED',
+        expiresAt: { gt: expect.any(Date) },
+      },
       data: {
         status: 'ACTIVE',
         acceptedQuoteId: 'q-a',
