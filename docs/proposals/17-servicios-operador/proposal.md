@@ -19,7 +19,7 @@ La pantalla "Activo" del operador llama a `GET /services`, que es solo para clie
 
 ## Fuera de alcance
 
-La pantalla de la app (DCC-12). Sin migración ni flag: el endpoint es nuevo y solo lo usa la pantalla del operador.
+La pantalla de la app (DCC-12). Sin migración. El endpoint va detrás del flag `serviciosOperador` (`requireFeature`, 404 si está apagado), como los demás endpoints nuevos visibles para el usuario (`docs/runbooks/feature-flags.md`). DCC-12 usará `useFeature('serviciosOperador')` en la pantalla del operador.
 
 ## Rollback
 
