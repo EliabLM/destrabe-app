@@ -18,6 +18,8 @@ const m = vi.hoisted(() => ({
   serviceUpdate: vi.fn(),
   operatorFindUnique: vi.fn(),
   paymentFindUnique: vi.fn(),
+  paymentUpdateMany: vi.fn(),
+  transaction: vi.fn(),
 }));
 
 vi.mock('../src/lib/auth', () => ({
@@ -33,7 +35,11 @@ vi.mock('../src/lib/prisma', () => ({
       update: m.serviceUpdate,
     },
     operatorProfile: { findUnique: m.operatorFindUnique },
-    payment: { findUnique: m.paymentFindUnique },
+    payment: {
+      findUnique: m.paymentFindUnique,
+      updateMany: m.paymentUpdateMany,
+    },
+    $transaction: m.transaction,
   },
 }));
 vi.mock('../src/lib/notifications', () => ({ notifyClient: vi.fn() }));
@@ -63,6 +69,13 @@ beforeEach(() => {
   );
   m.serviceFindUnique.mockResolvedValue(active);
   m.serviceUpdateMany.mockResolvedValue({ count: 1 });
+  m.paymentUpdateMany.mockResolvedValue({ count: 0 });
+  m.transaction.mockImplementation(async (fn) =>
+    fn({
+      service: { updateMany: m.serviceUpdateMany },
+      payment: { updateMany: m.paymentUpdateMany },
+    }),
+  );
   m.serviceFindUniqueOrThrow.mockResolvedValue({
     id: 'svc-1',
     status: 'CANCELLED',
@@ -91,6 +104,29 @@ describe('cancelar un servicio ACTIVE (#81)', () => {
       },
       data: { status: 'CANCELLED' },
     });
+  });
+
+  it('el pago PENDING pasa a FAILED en la misma transacción', async () => {
+    as('client-user', 'CLIENT');
+    m.paymentFindUnique.mockResolvedValue({ status: 'PENDING' });
+
+    const res = await cancel();
+
+    expect(res.status).toBe(200);
+    expect(m.transaction).toHaveBeenCalledTimes(1);
+    expect(m.paymentUpdateMany).toHaveBeenCalledWith({
+      where: { serviceId: 'svc-1', status: 'PENDING' },
+      data: { status: 'FAILED' },
+    });
+  });
+
+  it('si la escritura del servicio falla (count 0) no toca el pago', async () => {
+    as('client-user', 'CLIENT');
+    m.paymentFindUnique.mockResolvedValue({ status: 'PENDING' });
+    m.serviceUpdateMany.mockResolvedValue({ count: 0 });
+
+    expect((await cancel()).status).toBe(409);
+    expect(m.paymentUpdateMany).not.toHaveBeenCalled();
   });
 
   it('el operador asignado cancela', async () => {
