@@ -33,3 +33,26 @@ export function locationFromPermission(
   }
   return { source: 'default', ...fallback };
 }
+
+/** Tiempo máximo para leer el GPS antes de caer en el centro por defecto. */
+export const GPS_TIMEOUT_MS = 8000;
+
+/** Espera `promise` hasta `ms`; si vence o falla, devuelve null. */
+export function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(null);
+      },
+    );
+  });
+}

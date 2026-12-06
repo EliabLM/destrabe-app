@@ -23,7 +23,7 @@ export default function LocationPicker({
   label,
   useGps = true,
 }: LocationPickerProps) {
-  const { location, loading } = useDeviceLocation();
+  const { location, loading } = useDeviceLocation(useGps);
   const empty = latitude == null || longitude == null;
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function LocationPicker({
         onPick={onPick}
         label={label}
       />
-      {location?.source === 'default' && empty && (
+      {useGps && location?.source === 'default' && empty && (
         <Text style={styles.text}>
           Sin ubicación del teléfono: elige el punto en el mapa.
         </Text>
