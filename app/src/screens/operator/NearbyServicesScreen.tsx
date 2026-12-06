@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LocationPicker from '../../components/LocationPicker';
 import { getNearbyServices } from '../../lib/apiServices';
+import { nearbyEmptyMessage } from '../../lib/location';
 import { createQuote } from '../../lib/apiQuotes';
 import type { ServiceItem } from '../../stores/servicesStore';
 
@@ -140,9 +141,7 @@ export default function NearbyServicesScreen() {
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyText}>
-                No hay servicios cercanos en este momento
-              </Text>
+              <Text style={styles.emptyText}>{nearbyEmptyMessage(origin)}</Text>
             </View>
           }
         />

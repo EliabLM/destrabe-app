@@ -10,6 +10,8 @@ export interface LocationPickerProps {
   label?: string;
   /** Si es false, no propone la posición GPS al abrir. */
   useGps?: boolean;
+  /** Dónde abre el mapa si aún no hay punto (por defecto, Cartagena). */
+  fallbackCenter?: { latitude: number; longitude: number };
 }
 
 /**
@@ -22,6 +24,7 @@ export default function LocationPicker({
   onPick,
   label,
   useGps = true,
+  fallbackCenter,
 }: LocationPickerProps) {
   const { location, loading } = useDeviceLocation(useGps);
   const empty = latitude == null || longitude == null;
@@ -49,6 +52,7 @@ export default function LocationPicker({
         longitude={longitude}
         onPick={onPick}
         label={label}
+        fallbackCenter={fallbackCenter}
       />
       {useGps && location?.source === 'default' && empty && (
         <Text style={styles.text}>

@@ -89,3 +89,12 @@ export function availabilityRequest(
     },
   };
 }
+
+/** Texto de la lista vacía de servicios cercanos. */
+export function nearbyEmptyMessage(
+  origin: { lat: number; lng: number } | null,
+): string {
+  return origin
+    ? 'No hay servicios cercanos en este momento'
+    : 'Elige un punto en el mapa para buscar servicios';
+}

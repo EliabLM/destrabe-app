@@ -131,6 +131,11 @@ export default function NewServiceScreen() {
                 longitude={dest?.lng ?? null}
                 onPick={(lat, lng) => setDest({ lat, lng })}
                 useGps={false}
+                fallbackCenter={
+                  origin
+                    ? { latitude: origin.lat, longitude: origin.lng }
+                    : undefined
+                }
               />
             </>
           )}

@@ -8,6 +8,8 @@ export interface MapboxPickerProps {
   longitude: number | null;
   onPick: (lat: number, lng: number) => void;
   label?: string;
+  /** Dónde abre el mapa si aún no hay punto elegido (por defecto, Cartagena). */
+  fallbackCenter?: { latitude: number; longitude: number };
 }
 
 /**
@@ -23,6 +25,7 @@ export default function MapboxPicker({
   longitude,
   onPick,
   label,
+  fallbackCenter,
 }: MapboxPickerProps) {
   const cameraRef = useRef<MapboxGL.Camera>(null);
   const [loaded, setLoaded] = useState(false);
@@ -30,7 +33,7 @@ export default function MapboxPicker({
 
   const center = initialPickerCenter(
     latitude != null && longitude != null ? { latitude, longitude } : null,
-    defaultCenter(),
+    fallbackCenter ?? defaultCenter(),
   );
   const centerCoordinate: [number, number] = [
     center.longitude,
