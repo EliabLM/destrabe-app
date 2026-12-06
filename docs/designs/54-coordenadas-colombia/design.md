@@ -12,4 +12,4 @@ En `inputBounds.schema.ts`: `COLOMBIA_LATITUDE_MIN/MAX`, `COLOMBIA_LONGITUDE_MIN
 
 ## Pruebas
 
-Vitest en `shared/__tests__/inputBounds.schema.test.ts` (esquemas) y una prueba de ruta en `backend/__tests__/` que verifica el 400 con el mensaje en `POST /services`. Las pruebas existentes con puntos fuera de Colombia se mueven a Cartagena.
+Vitest en `shared/__tests__/inputBounds.schema.test.ts` (esquemas) y una prueba de ruta en `backend/__tests__/` que verifica el 400 con el mensaje en `POST /services`. Las pruebas existentes con puntos fuera de Colombia (0,0 y extremos del mundo) pasan a Bogotá y a los bordes del rectángulo. El seed no usa coordenadas.
