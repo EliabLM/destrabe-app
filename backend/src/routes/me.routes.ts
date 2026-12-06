@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth, AuthedRequest } from '../middleware/auth';
 import { prisma } from '../lib/prisma';
 import { getEnabledFeatures } from '../lib/featureFlags';
+import { deleteAccount } from '../services/accountDeletion';
 
 /**
  * /me route — cambio-008 / D3 / REQ-AUTH-011.
@@ -25,6 +26,19 @@ meRouter.get('/features', async (req, res, next) => {
   try {
     const features = await getEnabledFeatures((req as AuthedRequest).user);
     res.json({ features });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * DELETE /api/me — borra (anonimiza) la cuenta de la sesión (DCC-14).
+ * 204; 409 ACTIVE_SERVICE si tiene un servicio activo.
+ */
+meRouter.delete('/', async (req, res, next) => {
+  try {
+    await deleteAccount((req as AuthedRequest).user!.id);
+    res.status(204).end();
   } catch (err) {
     next(err);
   }

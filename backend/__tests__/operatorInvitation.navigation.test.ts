@@ -24,6 +24,9 @@ vi.mock('@react-navigation/native-stack', () => ({
     Screen: () => null,
   }),
 }));
+vi.mock('../../app/src/screens/AccountScreen', () => ({
+  default: () => null,
+}));
 vi.mock('../../app/src/screens/client/ServicesListScreen', () => ({
   default: () => null,
 }));
@@ -81,7 +84,7 @@ describe('navegación del alta de operador', () => {
       options?: (context: {
         navigation: { navigate: (route: string) => void };
       }) => {
-        headerRight: () => ReactElement<{ onPress: () => void }>;
+        headerRight: () => ReactElement<{ children: ReactElement[] }>;
       };
     }>[];
     expect(
@@ -89,11 +92,17 @@ describe('navegación del alta de operador', () => {
     ).toBe(true);
     const list = screens.find((screen) => screen.props.name === 'ServicesList');
     const navigate = vi.fn();
-    const button = list!.props.options!({
+    const header = list!.props.options!({
       navigation: { navigate },
     }).headerRight();
-    button.props.onPress();
+    const buttons = Children.toArray(header.props.children) as ReactElement<{
+      title: string;
+      onPress: () => void;
+    }>[];
+    buttons.find((b) => b.props.title === 'Ser operador')!.props.onPress();
     expect(navigate).toHaveBeenCalledWith('OperatorInvitation');
+    buttons.find((b) => b.props.title === 'Cuenta')!.props.onPress();
+    expect(navigate).toHaveBeenCalledWith('Account');
   });
 
   it('mantiene onboarding tras reinicio mientras falta perfil operador', () => {

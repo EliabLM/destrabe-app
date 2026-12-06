@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@destrabe/shared';
 import {
   afterAll,
   afterEach,
@@ -72,7 +73,7 @@ function verify(
 ) {
   return request(app)
     .post('/api/auth/phone-number/verify')
-    .send({ phoneNumber, code });
+    .send({ acceptedTermsVersion: TERMS_VERSION, phoneNumber, code });
 }
 
 /** Todo lo que salió por consola, en una sola cadena. */
