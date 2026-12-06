@@ -22,7 +22,7 @@ Con el registro abierto la app trata el teléfono y la ubicación de terceros. L
 
 ## Fuera de alcance
 
-Revisión jurídica, registro de bases de datos ante la SIC, purga automática de ubicaciones antiguas (MVP). Los textos usan marcadores `[NOMBRE]` y `[CORREO]` hasta que Eliab los complete.
+Revisión jurídica, registro de bases de datos ante la SIC, purga automática de ubicaciones antiguas (MVP). Los datos del responsable (nombre y correo) los fijó Eliab.
 
 ## Rollback
 

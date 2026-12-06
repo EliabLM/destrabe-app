@@ -3,7 +3,7 @@
 ## ADDED
 
 - REQ-LEG-001 — `docs/legal/aviso-privacidad.md` y `docs/legal/terminos-uso.md` existen, en español. Su primera línea es **"Plantilla genérica; no constituye asesoría legal. Revisar con un abogado antes de uso comercial."** y llevan la versión vigente (`TERMS_VERSION`) y su fecha.
-- REQ-LEG-002 — El aviso incluye: responsable y contacto (`[NOMBRE]`, `[CORREO]`), datos tratados (teléfono, ubicación, fotos, datos del vehículo), finalidades, derechos del titular (conocer, actualizar, rectificar, suprimir, revocar), canal y plazos de consultas y reclamos, encargados (SMS, mapas, hosting), retención y vigencia.
+- REQ-LEG-002 — El aviso incluye: responsable y contacto (nombre y correo del responsable), datos tratados (teléfono, ubicación, fotos, datos del vehículo), finalidades, derechos del titular (conocer, actualizar, rectificar, suprimir, revocar), canal y plazos de consultas y reclamos, encargados (SMS, mapas, hosting), retención y vigencia.
 - REQ-LEG-003 — `GET /legal/privacidad` y `GET /legal/terminos` responden 200 con HTML sin sesión. El texto se escapa; un documento desconocido da 404.
 - REQ-LEG-004 — `User` guarda `termsVersion` y `termsAcceptedAt` (opcionales).
 - REQ-LEG-005 — `POST /api/auth/phone-number/verify` para un teléfono sin usuario exige `acceptedTermsVersion` igual a `TERMS_VERSION` en el cuerpo (no se llama `termsVersion` porque Better Auth rechaza un campo del cuerpo que coincide con una columna del usuario); si falta o es otra, responde 400 `TERMS_NOT_ACCEPTED` sin gastar el OTP ni crear usuario. Si pasa, el usuario nuevo queda con `termsVersion` y `termsAcceptedAt`. Un usuario existente que envía la versión vigente la actualiza.
