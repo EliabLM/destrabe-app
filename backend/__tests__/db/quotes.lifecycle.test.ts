@@ -392,6 +392,41 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     expect(payment!.status).toBe('PENDING');
   });
 
+  it('#62: importe distinto del guardado → 409 QUOTE_CHANGED, sin pago', async () => {
+    const { client, serviceId } = await createPendingService(CLIENT_PHONE);
+    const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
+    const quoteRes = await operator
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 50000 });
+    await operator
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 80000 });
+
+    const res = await client
+      .post(`/quotes/${quoteRes.body.id}/accept`)
+      .send({ expectedAmount: 50000 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('QUOTE_CHANGED');
+    expect(res.body.amount).toBe(80000);
+    expect(await prisma.payment.count({ where: { serviceId } })).toBe(0);
+    const service = await prisma.service.findUniqueOrThrow({
+      where: { id: serviceId },
+    });
+    expect(service.status).toBe(ServiceStatus.QUOTED);
+    expect(service.acceptedQuoteId).toBeNull();
+
+    // Con el importe nuevo sí se acepta.
+    const retry = await client
+      .post(`/quotes/${quoteRes.body.id}/accept`)
+      .send({ expectedAmount: 80000 });
+    expect(retry.status).toBe(200);
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { serviceId },
+    });
+    expect(payment.amount).toBe(80000);
+  });
+
   it('doble accept → 409 ALREADY_ACCEPTED', async () => {
     const { client, serviceId } = await createPendingService(CLIENT_PHONE);
     const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);

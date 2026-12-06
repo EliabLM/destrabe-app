@@ -315,6 +315,32 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
     }
   });
 
+  it('#62: reemplazar la cotización y aceptarla a la vez nunca cobra un importe no visto', async () => {
+    const a = await actors();
+    for (let round = 0; round < ROUNDS; round++) {
+      const { serviceId, quoteId } = await quotedService(a);
+
+      const [accept] = await Promise.all([
+        a.client
+          .post(`/quotes/${quoteId}/accept`)
+          .send({ expectedAmount: 50000 }),
+        a.operatorA
+          .post(`/services/${serviceId}/quotes`)
+          .send({ amount: 80000 }),
+      ]);
+
+      const payment = await prisma.payment.findUnique({ where: { serviceId } });
+      if (accept.status === 200) {
+        expect(payment?.amount).toBe(50000);
+      } else {
+        expect(accept.status).toBe(409);
+        expect(accept.body.code).toBe('QUOTE_CHANGED');
+        expect(accept.body.amount).toBe(80000);
+        expect(payment).toBeNull();
+      }
+    }
+  });
+
   it('expiración y aceptación simultáneas no dejan un CANCELLED con cotización aceptada', async () => {
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {

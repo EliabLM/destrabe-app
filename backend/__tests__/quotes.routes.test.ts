@@ -307,6 +307,25 @@ describe('POST /quotes/:id/accept', () => {
     expect(m.paymentCreate).not.toHaveBeenCalled();
   });
 
+  it('#62: 400 si falta expectedAmount', async () => {
+    as('client-user', 'CLIENT');
+    const res = await request(createApp()).post('/quotes/q-a/accept').send({});
+    expect(res.status).toBe(400);
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
+
+  it('#62: 409 QUOTE_CHANGED con el importe actual y sin pago', async () => {
+    as('client-user', 'CLIENT');
+    m.quoteFindUnique.mockResolvedValue(quote());
+    m.txServiceUpdateMany.mockResolvedValue({ count: 1 });
+    m.txQuoteFindUniqueOrThrow.mockResolvedValue({ amount: 80000 });
+    const res = await accept(50000);
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('QUOTE_CHANGED');
+    expect(res.body.amount).toBe(80000);
+    expect(m.paymentCreate).not.toHaveBeenCalled();
+  });
+
   it('#23: la aceptación exige que el servicio no haya vencido', async () => {
     as('client-user', 'CLIENT');
     m.quoteFindUnique.mockResolvedValue(quote());
