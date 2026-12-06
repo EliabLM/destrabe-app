@@ -15,6 +15,13 @@ import LocationPicker from '../../components/LocationPicker';
 import { getNearbyServices } from '../../lib/apiServices';
 import { nearbyEmptyMessage } from '../../lib/location';
 import { createQuote } from '../../lib/apiQuotes';
+import {
+  amountRangeMessage,
+  digitsOnly,
+  parseAmount,
+  quoteErrorMessage,
+  quoteSuccessMessage,
+} from '../../lib/quoteAmount';
 import type { ServiceItem } from '../../stores/servicesStore';
 
 export default function NearbyServicesScreen() {
@@ -57,11 +64,17 @@ export default function NearbyServicesScreen() {
   }, [fetchNearby]);
 
   const handleCreateQuote = async () => {
-    if (!selectedService || !amount) return;
+    const value = parseAmount(amount);
+    if (!selectedService || value === null) return;
+    const rangeError = amountRangeMessage(value);
+    if (rangeError) {
+      Alert.alert('Importe fuera de rango', rangeError);
+      return;
+    }
     setQuoteLoading(true);
     try {
-      await createQuote(selectedService.id, {
-        amount: parseFloat(amount),
+      const { replaced } = await createQuote(selectedService.id, {
+        amount: value,
         estimatedMinutes: estimatedMinutes
           ? parseInt(estimatedMinutes, 10)
           : undefined,
@@ -71,13 +84,15 @@ export default function NearbyServicesScreen() {
       setAmount('');
       setEstimatedMinutes('');
       setNote('');
-      Alert.alert('Cotización enviada', 'El cliente podrá ver tu propuesta.');
+      const done = quoteSuccessMessage(replaced);
+      Alert.alert(done.title, done.text);
     } catch (err: unknown) {
       const error = err as {
         response?: { data?: { message?: string } };
         message?: string;
       };
       const msg =
+        quoteErrorMessage(err) ??
         error?.response?.data?.message ??
         error?.message ??
         'Error al crear cotización';
@@ -162,8 +177,8 @@ export default function NearbyServicesScreen() {
               style={styles.input}
               placeholder="Monto *"
               value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
+              onChangeText={(text) => setAmount(digitsOnly(text))}
+              keyboardType="number-pad"
             />
 
             <TextInput
