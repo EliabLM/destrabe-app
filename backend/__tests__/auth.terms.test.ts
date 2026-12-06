@@ -77,9 +77,9 @@ describe('aceptación de términos al registrarse (REQ-LEG-005)', () => {
     expect(authDb.user).toHaveLength(1);
     const user = authDb.user[0];
     expect(user.termsVersion).toBe(TERMS_VERSION);
-    expect(new Date(user.termsAcceptedAt as string).getTime()).toBeGreaterThanOrEqual(
-      before,
-    );
+    expect(
+      new Date(user.termsAcceptedAt as string).getTime(),
+    ).toBeGreaterThanOrEqual(before);
   });
 
   it('un usuario existente entra sin enviar la versión', async () => {

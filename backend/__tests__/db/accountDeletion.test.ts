@@ -89,8 +89,9 @@ describe('borrado de cuenta en DB (REQ-LEG-006 a 008)', () => {
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
     expect(await prisma.account.count({ where: { userId: user.id } })).toBe(0);
     expect(await prisma.verification.count()).toBe(0);
-    expect(await prisma.service.findUnique({ where: { id: service.id } })).not
-      .toBeNull();
+    expect(
+      await prisma.service.findUnique({ where: { id: service.id } }),
+    ).not.toBeNull();
     const pay = await prisma.payment.findUniqueOrThrow({
       where: { id: payment.id },
     });
