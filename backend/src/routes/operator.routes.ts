@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { UserRole } from '@destrabe/shared';
 import type {
   CreateOperatorProfileInput,
+  ListOperatorServicesQuery,
   UpdateLocationInput,
 } from '@destrabe/shared';
 import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
@@ -9,16 +10,19 @@ import { validate } from '../middleware/validate';
 import type { ValidatedRequest } from '../middleware/validate';
 import {
   createOperatorProfileSchema,
+  listOperatorServicesQuerySchema,
   updateLocationSchema,
 } from '@destrabe/shared';
 import { prisma } from '../lib/prisma';
+import { decodeListCursor } from '../lib/listCursor';
 
 /**
  * Operator routes — cambio-008 / D1-D2 / REQ-OP-001, REQ-OP-002.
  *
- * 2 endpoints bajo requireAuth + requireRole(OPERATOR):
+ * 3 endpoints bajo requireAuth + requireRole(OPERATOR):
  *   POST /api/operator/profile       — crear perfil (201) o 409 si ya existe
  *   PATCH /api/operator/location     — actualizar ubicación (200) o 404 si no hay perfil
+ *   GET /api/operator/services       — servicios asignados, paginados (#17)
  */
 
 type OperatorRequest = AuthedRequest & ValidatedRequest;
@@ -107,6 +111,39 @@ operatorRouter.patch(
       });
 
       res.status(200).json(updated);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ─── GET /api/operator/services — Servicios asignados (#17) ─────────────────
+
+operatorRouter.get(
+  '/services',
+  requireRole(UserRole.OPERATOR),
+  validate(listOperatorServicesQuerySchema, 'query'),
+  async (req, res, next) => {
+    try {
+      const r = req as OperatorRequest;
+      const { cursor } = r.validated!['query'] as ListOperatorServicesQuery;
+      const position = cursor ? decodeListCursor(cursor) : null;
+      if (cursor && !position) {
+        return res
+          .status(400)
+          .json({ error: 'Validation failed', code: 'VALIDATION_ERROR' });
+      }
+      // REQ-OS-003: la identidad sale solo de la sesión.
+      const profile = await prisma.operatorProfile.findUnique({
+        where: { userId: r.user!.id },
+        select: { id: true },
+      });
+      if (!profile) return res.json({ items: [], nextCursor: null });
+
+      const rows = await prisma.service.findMany({
+        where: { assignedOperatorProfileId: profile.id },
+      });
+      return res.json({ items: rows, nextCursor: null });
     } catch (err) {
       next(err);
     }
