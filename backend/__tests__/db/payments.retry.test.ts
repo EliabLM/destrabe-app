@@ -245,6 +245,51 @@ describe('reintentar un pago rechazado (#81)', () => {
   });
 });
 
+describe('estados cruzados tras cancelar (#81)', () => {
+  const cancel = (
+    agent: Awaited<ReturnType<typeof authenticateAs>>,
+    serviceId: string,
+  ) =>
+    agent
+      .patch(`/services/${serviceId}/status`)
+      .send({ status: ServiceStatus.CANCELLED });
+
+  it('cancelar y luego retry → 409 y el pago sigue FAILED', async () => {
+    const { client, serviceId, paymentId } = await createAcceptedService(
+      CLIENT_PHONE,
+      OPERATOR_PHONE,
+    );
+    await rejectPayment(client, paymentId);
+    expect((await cancel(client, serviceId)).status).toBe(200);
+
+    const res = await client.post(`/payments/${paymentId}/retry`);
+
+    expect(res.status).toBe(409);
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { id: paymentId },
+    });
+    expect(payment.status).toBe('FAILED');
+  });
+
+  it('cancelar con el pago PENDING lo pasa a FAILED y simulate → 409', async () => {
+    const { client, serviceId, paymentId } = await createAcceptedService(
+      CLIENT_PHONE,
+      OPERATOR_PHONE,
+    );
+    expect((await cancel(client, serviceId)).status).toBe(200);
+
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { id: paymentId },
+    });
+    expect(payment.status).toBe('FAILED');
+
+    const res = await client
+      .post(`/payments/${paymentId}/simulate`)
+      .send({ result: 'approved' });
+    expect(res.status).toBe(409);
+  });
+});
+
 describe('cancelar un servicio ACTIVE tras un rechazo (#81)', () => {
   const cancel = (
     agent: Awaited<ReturnType<typeof authenticateAs>>,
