@@ -9,7 +9,11 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
@@ -17,6 +21,7 @@ import { getService } from '../../lib/apiServices';
 import { listQuotes, acceptQuote } from '../../lib/apiQuotes';
 import type { QuoteItem } from '../../lib/apiQuotes';
 import type { ServiceItem } from '../../stores/servicesStore';
+import { formatCop, paymentTarget } from '../../lib/paymentFlow';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'ServiceDetail'>;
 type Route = RouteProp<ClientStackParamList, 'ServiceDetail'>;
@@ -50,10 +55,12 @@ export default function ServiceDetailScreen() {
     }
   }, [serviceId]);
 
-  // Initial fetch
-  useEffect(() => {
-    fetchServiceAndQuotes();
-  }, [fetchServiceAndQuotes]);
+  // Al abrir y al volver a la pantalla (p. ej. desde Pago)
+  useFocusEffect(
+    useCallback(() => {
+      fetchServiceAndQuotes();
+    }, [fetchServiceAndQuotes]),
+  );
 
   // Polling every 5s while service is PENDING or QUOTED
   useEffect(() => {
@@ -74,9 +81,17 @@ export default function ServiceDetailScreen() {
     setAcceptingId(quoteId);
     try {
       await acceptQuote(quoteId);
-      Alert.alert('¡Cotización aceptada!', 'El operador está en camino.', [
-        { text: 'OK', onPress: () => nav.goBack() },
-      ]);
+      // El pago se crea al aceptar: se lee el servicio para saber a dónde ir.
+      const accepted = await getService(serviceId);
+      const target = paymentTarget(accepted);
+      if (target) {
+        nav.replace('Payment', target);
+      } else {
+        setService(accepted);
+        Alert.alert('¡Cotización aceptada!', 'El operador está en camino.', [
+          { text: 'OK', onPress: () => nav.goBack() },
+        ]);
+      }
     } catch (err: unknown) {
       const error = err as { response?: { status?: number }; message?: string };
       if (error?.response?.status === 409) {
@@ -92,6 +107,8 @@ export default function ServiceDetailScreen() {
       setAcceptingId(null);
     }
   };
+
+  const payTarget = service ? paymentTarget(service) : null;
 
   if (loading) {
     return (
@@ -142,6 +159,15 @@ export default function ServiceDetailScreen() {
         <Text style={styles.desc}>{service.description}</Text>
       )}
 
+      {payTarget && (
+        <TouchableOpacity
+          style={styles.payBtn}
+          onPress={() => nav.navigate('Payment', payTarget)}
+        >
+          <Text style={styles.acceptBtnText}>Ir a pagar</Text>
+        </TouchableOpacity>
+      )}
+
       <Text style={styles.sectionTitle}>Cotizaciones</Text>
 
       {quotes.length === 0 && shouldPoll && (
@@ -158,9 +184,7 @@ export default function ServiceDetailScreen() {
         renderItem={({ item }) => (
           <View style={styles.quoteCard}>
             <View style={styles.quoteRow}>
-              <Text style={styles.quoteAmount}>
-                ${item.amount.toLocaleString('es-CL')}
-              </Text>
+              <Text style={styles.quoteAmount}>{formatCop(item.amount)}</Text>
               {item.estimatedMinutes && (
                 <Text style={styles.quoteTime}>
                   ~{item.estimatedMinutes} min
@@ -265,6 +289,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   acceptBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  payBtn: {
+    backgroundColor: '#1a73e8',
+    padding: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginTop: 12,
+  },
   pollingBox: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -12,6 +12,13 @@ export interface ServiceItem {
   photoUrl?: string | null;
   expiresAt?: string;
   createdAt?: string;
+  payment?: {
+    id: string;
+    status: string;
+    amount: number;
+    commission: number;
+    operatorAmount: number;
+  } | null;
 }
 
 export interface ServicesState {

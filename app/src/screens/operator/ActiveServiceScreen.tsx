@@ -9,28 +9,40 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import type { OperatorServiceItem } from '@destrabe/shared';
 import { updateServiceStatus } from '../../lib/apiServices';
-import type { ServiceItem } from '../../stores/servicesStore';
+import { listActiveOperatorServices } from '../../lib/apiOperatorServices';
+import { canCompleteService, formatCop } from '../../lib/paymentFlow';
+import { useFeature } from '../../stores/featuresStore';
+
+const PAYMENT_LABEL: Record<string, string> = {
+  PENDING: 'Pago pendiente',
+  CONFIRMED: 'Pago confirmado',
+  FAILED: 'Pago rechazado',
+  CANCELLED: 'Pago cancelado',
+};
 
 export default function ActiveServiceScreen() {
-  const [service, setService] = useState<ServiceItem | null>(null);
+  const enabled = useFeature('serviciosOperador');
+  const [service, setService] = useState<OperatorServiceItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState(false);
 
   const fetchActive = useCallback(async () => {
+    if (!enabled) {
+      setService(null);
+      setLoading(false);
+      return;
+    }
     try {
-      // For Demo simplicity: we fetch all services and find the ACTIVE one.
-      // In MVP this would be a dedicated endpoint.
-      const { listMyServices } = await import('../../lib/apiServices');
-      const all = await listMyServices();
-      const active = all.items.find((s) => s.status === 'ACTIVE') ?? null;
+      const active = (await listActiveOperatorServices())[0] ?? null;
       setService(active);
     } catch {
       setService(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [enabled]);
 
   useFocusEffect(
     useCallback(() => {
@@ -69,6 +81,8 @@ export default function ActiveServiceScreen() {
     }
   };
 
+  const canComplete = canCompleteService(service?.payment);
+
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -84,7 +98,9 @@ export default function ActiveServiceScreen() {
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
           <Text style={styles.emptyText}>
-            No tienes un servicio activo en este momento.
+            {enabled
+              ? 'No tienes un servicio activo en este momento.'
+              : 'La lista de servicios no está disponible todavía.'}
           </Text>
         </View>
       </SafeAreaView>
@@ -112,9 +128,29 @@ export default function ActiveServiceScreen() {
           )}
 
           <View style={styles.row}>
-            <Text style={styles.label}>Ubicación</Text>
+            <Text style={styles.label}>Origen</Text>
             <Text style={styles.value}>
-              {service.originLat.toFixed(4)}, {service.originLng.toFixed(4)}
+              {service.originAddress ??
+                `${service.originLat.toFixed(4)}, ${service.originLng.toFixed(4)}`}
+            </Text>
+          </View>
+
+          {(service.destAddress || service.destLat != null) && (
+            <View style={styles.row}>
+              <Text style={styles.label}>Destino</Text>
+              <Text style={styles.value}>
+                {service.destAddress ??
+                  `${service.destLat?.toFixed(4)}, ${service.destLng?.toFixed(4)}`}
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Pago</Text>
+            <Text style={styles.value}>
+              {service.payment
+                ? `${PAYMENT_LABEL[service.payment.status] ?? service.payment.status} · ${formatCop(service.payment.amount)}`
+                : 'Sin pago'}
             </Text>
           </View>
 
@@ -124,9 +160,9 @@ export default function ActiveServiceScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.completeBtn}
+          style={[styles.completeBtn, !canComplete && styles.completeBtnOff]}
           onPress={handleComplete}
-          disabled={completing}
+          disabled={completing || !canComplete}
         >
           {completing ? (
             <ActivityIndicator color="#fff" />
@@ -134,6 +170,11 @@ export default function ActiveServiceScreen() {
             <Text style={styles.completeBtnText}>Marcar completado</Text>
           )}
         </TouchableOpacity>
+        {!canComplete && (
+          <Text style={styles.hint}>
+            Podrás completarlo cuando el pago esté confirmado.
+          </Text>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -179,6 +220,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 24,
   },
+  hint: { color: '#888', fontSize: 13, textAlign: 'center', marginTop: 10 },
+  completeBtnOff: { backgroundColor: '#b0bec5' },
   completeBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   emptyText: {
     fontSize: 16,

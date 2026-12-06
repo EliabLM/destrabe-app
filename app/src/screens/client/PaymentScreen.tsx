@@ -11,7 +11,15 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import * as WebBrowser from 'expo-web-browser';
-import { initPayment, getPaymentStatus } from '../../lib/apiPayments';
+import {
+  initPayment,
+  getPayment,
+  simulatePayment,
+  type PaymentInfo,
+  type SimulatedResult,
+} from '../../lib/apiPayments';
+import { featuresStore } from '../../stores/featuresStore';
+import { canSimulatePayment, formatCop } from '../../lib/paymentFlow';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'Payment'>;
@@ -46,9 +54,31 @@ export default function PaymentScreen() {
 
   const [state, setState] = useState<PaymentState>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [payment, setPayment] = useState<PaymentInfo | null>(null);
+  const features = featuresStore((s) => s.features);
+  const simulatedEnabled = features.includes('pagoSimulado');
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startTimeRef = useRef<number>(0);
+
+  // Importes y estado salen del backend; la app no los recalcula.
+  useEffect(() => {
+    let cancelled = false;
+    getPayment(serviceId)
+      .then((p) => {
+        if (cancelled || !p) return;
+        setPayment(p);
+        if (p.status === 'CONFIRMED') setState('confirmed');
+        else if (p.status === 'FAILED' || p.status === 'CANCELLED')
+          setState('failed');
+      })
+      .catch(() => {
+        // Sin detalle: la pantalla sigue con el flujo normal.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [serviceId]);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -81,7 +111,7 @@ export default function PaymentScreen() {
 
     pollTimerRef.current = setInterval(async () => {
       try {
-        const payment = await getPaymentStatus(serviceId);
+        const payment = await getPayment(serviceId);
         if (!payment) return;
 
         if (payment.status === 'CONFIRMED') {
@@ -132,6 +162,31 @@ export default function PaymentScreen() {
     }
   };
 
+  const handleSimulate = async (result: SimulatedResult) => {
+    setState('initiating');
+    setError(null);
+    try {
+      await simulatePayment(paymentId, result);
+      const fresh = await getPayment(serviceId);
+      if (fresh) setPayment(fresh);
+      setState(result === 'approved' ? 'confirmed' : 'failed');
+    } catch (err: unknown) {
+      const e = err as {
+        response?: { data?: { message?: string } };
+        message?: string;
+      };
+      setError(
+        e?.response?.data?.message ?? e?.message ?? 'Error al simular el pago',
+      );
+      setState('idle');
+    }
+  };
+
+  const showSimulation = canSimulatePayment(
+    features,
+    payment?.status ?? 'PENDING',
+  );
+
   const handleGoBack = () => {
     nav.goBack();
   };
@@ -141,7 +196,40 @@ export default function PaymentScreen() {
       <View style={styles.inner}>
         <Text style={styles.title}>Pago</Text>
 
-        {state === 'idle' && (
+        {payment && (
+          <View style={styles.amounts}>
+            <Text style={styles.amountMain}>{formatCop(payment.amount)}</Text>
+            <Text style={styles.amountLine}>
+              Comisión: {formatCop(payment.commission)}
+            </Text>
+            <Text style={styles.amountLine}>
+              Para el operador: {formatCop(payment.operatorAmount)}
+            </Text>
+          </View>
+        )}
+
+        {state === 'idle' && showSimulation && (
+          <>
+            <Text style={styles.demoNotice}>
+              Pago de demostración, no se cobra dinero
+            </Text>
+            {error && <Text style={styles.error}>{error}</Text>}
+            <TouchableOpacity
+              style={styles.button}
+              onPress={() => handleSimulate('approved')}
+            >
+              <Text style={styles.buttonText}>Simular pago aprobado</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.button, styles.rejectButton]}
+              onPress={() => handleSimulate('rejected')}
+            >
+              <Text style={styles.buttonText}>Simular rechazo</Text>
+            </TouchableOpacity>
+          </>
+        )}
+
+        {state === 'idle' && !showSimulation && (
           <>
             <Text style={styles.description}>
               Presiona "Pagar" para abrir MercadoPago y completar la
@@ -177,9 +265,16 @@ export default function PaymentScreen() {
           <View style={styles.statusBox}>
             <Text style={styles.failedIcon}>❌</Text>
             <Text style={styles.statusText}>{STATUS_MSGS.failed}</Text>
-            <TouchableOpacity style={styles.button} onPress={handlePay}>
-              <Text style={styles.buttonText}>Reintentar</Text>
-            </TouchableOpacity>
+            {!simulatedEnabled && (
+              <TouchableOpacity style={styles.button} onPress={handlePay}>
+                <Text style={styles.buttonText}>Reintentar</Text>
+              </TouchableOpacity>
+            )}
+            {simulatedEnabled && (
+              <TouchableOpacity style={styles.button} onPress={handleGoBack}>
+                <Text style={styles.buttonText}>Volver</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -208,6 +303,19 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   error: { color: '#d32f2f', marginBottom: 12 },
+  amounts: { marginBottom: 24 },
+  amountMain: { fontSize: 32, fontWeight: 'bold', color: '#1a73e8' },
+  amountLine: { fontSize: 15, color: '#555', marginTop: 4 },
+  demoNotice: {
+    fontSize: 15,
+    color: '#8a6d00',
+    backgroundColor: '#fff8e1',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  rejectButton: { backgroundColor: '#d32f2f', marginTop: 12 },
   statusBox: { alignItems: 'center', gap: 16 },
   statusText: { fontSize: 18, color: '#333', textAlign: 'center' },
   confirmedIcon: { fontSize: 48, marginBottom: 8 },
