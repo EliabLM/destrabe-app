@@ -428,7 +428,14 @@ servicesRouter.patch(
         }
         // Servicio y pago en una transacción: el pago PENDING queda FAILED
         // para que un simulate o webhook tardío no lo confirme (REQ-RP-002).
+        // #23: el pago se escribe primero. Así su fila queda bloqueada y una
+        // confirmación concurrente espera; si la confirmación llegó antes, la
+        // condición del servicio la ve y la cancelación responde 409.
         await prisma.$transaction(async (tx) => {
+          await tx.payment.updateMany({
+            where: { serviceId, status: 'PENDING' },
+            data: { status: 'FAILED' },
+          });
           const { count } = await tx.service.updateMany({
             where: {
               id: serviceId,
@@ -440,10 +447,6 @@ servicesRouter.patch(
           if (count !== 1) {
             throw new ConflictError('Service changed, try again');
           }
-          await tx.payment.updateMany({
-            where: { serviceId, status: 'PENDING' },
-            data: { status: 'FAILED' },
-          });
         });
         return res.json(
           await prisma.service.findUniqueOrThrow({ where: { id: serviceId } }),
@@ -463,13 +466,27 @@ servicesRouter.patch(
         }
       }
 
-      // REQ-005: Persist
-      const updated = await prisma.service.update({
-        where: { id: serviceId },
+      // REQ-005 / #23: la escritura condiciona el estado de origen (y el pago
+      // confirmado al completar). Si otra petición o el barrido cambió el
+      // servicio entre la lectura y la escritura → 409.
+      const isCompletion = targetStatus === ServiceStatus.COMPLETED;
+      const { count } = await prisma.service.updateMany({
+        where: {
+          id: serviceId,
+          status: fromStatus,
+          ...(isCompletion
+            ? { payment: { is: { status: 'CONFIRMED' as const } } }
+            : {}),
+        },
         data: { status: targetStatus },
       });
+      if (count !== 1) {
+        throw new ConflictError('Service changed, try again');
+      }
 
-      res.json(updated);
+      res.json(
+        await prisma.service.findUniqueOrThrow({ where: { id: serviceId } }),
+      );
     } catch (err) {
       next(err);
     }

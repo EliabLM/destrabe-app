@@ -181,6 +181,19 @@ describe('POST /services/:id/quotes', () => {
     expect(m.notifyClient).not.toHaveBeenCalled();
   });
 
+  it('#23: 409 SERVICE_EXPIRED si venció y el barrido aún no pasó', async () => {
+    as('op-user', 'OPERATOR');
+    m.operatorFindUnique.mockResolvedValue(operator());
+    m.serviceFindUnique.mockResolvedValue(service('PENDING'));
+    m.queryRaw.mockResolvedValue([{ status: 'PENDING', expired: true }]);
+    const res = await post();
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('SERVICE_EXPIRED');
+    expect(m.quoteCreate).not.toHaveBeenCalled();
+    expect(m.serviceUpdate).not.toHaveBeenCalled();
+    expect(m.notifyClient).not.toHaveBeenCalled();
+  });
+
   it('500 si falla la BD', async () => {
     as('op-user', 'OPERATOR');
     m.serviceFindUnique.mockRejectedValue(new Error('db down'));
@@ -290,6 +303,34 @@ describe('POST /quotes/:id/accept', () => {
     const res = await accept();
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(m.paymentCreate).not.toHaveBeenCalled();
+  });
+
+  it('#23: la aceptación exige que el servicio no haya vencido', async () => {
+    as('client-user', 'CLIENT');
+    m.quoteFindUnique.mockResolvedValue(quote());
+    m.txServiceUpdateMany.mockResolvedValue({ count: 1 });
+    m.txQuoteFindUniqueOrThrow.mockResolvedValue({ amount: 50000 });
+    m.txServiceFindUniqueOrThrow.mockResolvedValue({ status: 'ACTIVE' });
+    expect((await accept()).status).toBe(200);
+    expect(m.txServiceUpdateMany.mock.calls[0]![0].where).toEqual({
+      id: 'svc-1',
+      status: 'QUOTED',
+      expiresAt: { gt: expect.any(Date) },
+    });
+  });
+
+  it('#23: 409 SERVICE_EXPIRED si venció y el barrido aún no pasó', async () => {
+    as('client-user', 'CLIENT');
+    m.quoteFindUnique.mockResolvedValue(quote());
+    m.txServiceUpdateMany.mockResolvedValue({ count: 0 });
+    m.txServiceFindUniqueOrThrow.mockResolvedValue({
+      status: 'QUOTED',
+      expiresAt: new Date(Date.now() - 1000),
+    });
+    const res = await accept();
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('SERVICE_EXPIRED');
     expect(m.paymentCreate).not.toHaveBeenCalled();
   });
 

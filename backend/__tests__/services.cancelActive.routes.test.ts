@@ -120,13 +120,25 @@ describe('cancelar un servicio ACTIVE (#81)', () => {
     });
   });
 
-  it('si la escritura del servicio falla (count 0) no toca el pago', async () => {
+  it('#23: el pago se bloquea antes de cambiar el servicio', async () => {
+    as('client-user', 'CLIENT');
+    m.paymentFindUnique.mockResolvedValue({ status: 'PENDING' });
+
+    expect((await cancel()).status).toBe(200);
+    // Si una confirmación entra entre las dos escrituras, la fila del pago ya
+    // está bloqueada por esta transacción: no puede quedar CANCELLED+CONFIRMED.
+    expect(m.paymentUpdateMany.mock.invocationCallOrder[0]).toBeLessThan(
+      m.serviceUpdateMany.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('si la escritura del servicio falla (count 0) responde 409', async () => {
     as('client-user', 'CLIENT');
     m.paymentFindUnique.mockResolvedValue({ status: 'PENDING' });
     m.serviceUpdateMany.mockResolvedValue({ count: 0 });
 
+    // La transacción se revierte: el pago no queda FAILED.
     expect((await cancel()).status).toBe(409);
-    expect(m.paymentUpdateMany).not.toHaveBeenCalled();
   });
 
   it('el operador asignado cancela', async () => {
