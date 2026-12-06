@@ -52,7 +52,7 @@ describe('graceful shutdown (DCC-17)', () => {
     const inFlight = fetch(`http://127.0.0.1:${port}/slow`).then((r) =>
       r.text(),
     );
-    await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => setImmediate(r));
 
     const disconnectDb = vi.fn(async () => {});
     const exit = vi.fn();
