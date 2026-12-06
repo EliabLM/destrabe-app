@@ -7,14 +7,18 @@ import {
 describe('invitaciones de operador', () => {
   it('acepta exclusivamente un teléfono E.164 estricto', () => {
     expect(
-      issueOperatorInvitationSchema.parse({ phoneNumber: '+56912345678' }),
-    ).toEqual({ phoneNumber: '+56912345678' });
+      issueOperatorInvitationSchema.parse({ phoneNumber: '+573012345678' }),
+    ).toEqual({ phoneNumber: '+573012345678' });
     for (const phoneNumber of [
       '56912345678',
       '+0123',
       '+1',
-      '+569 12345678',
+      '+573 012345678',
       '+1234567890123456',
+      '+56912345678',
+      '+14155550123',
+      '+572012345678',
+      '+5730123456789',
     ]) {
       expect(
         issueOperatorInvitationSchema.safeParse({ phoneNumber }).success,
@@ -22,7 +26,7 @@ describe('invitaciones de operador', () => {
     }
     expect(
       issueOperatorInvitationSchema.safeParse({
-        phoneNumber: '+56912345678',
+        phoneNumber: '+573012345678',
         role: 'ADMIN',
       }).success,
     ).toBe(false);

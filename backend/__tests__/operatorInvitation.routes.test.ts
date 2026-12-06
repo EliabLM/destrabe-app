@@ -20,7 +20,7 @@ vi.mock('../src/services/operatorInvitation', () => ({
 beforeEach(() => {
   vi.resetAllMocks();
   getSession.mockResolvedValue({
-    user: { id: 'actor', role: 'CLIENT', phoneNumber: '+56912345678' },
+    user: { id: 'actor', role: 'CLIENT', phoneNumber: '+573012345678' },
     session: { id: 'session-id' },
   });
 });
@@ -32,7 +32,7 @@ describe('HTTP invitaciones', () => {
       (
         await request(createApp())
           .post('/api/admin/operator-invitations')
-          .send({ phoneNumber: '+56912345678' })
+          .send({ phoneNumber: '+573012345678' })
       ).status,
     ).toBe(401);
     expect(
@@ -49,17 +49,31 @@ describe('HTTP invitaciones', () => {
       (
         await request(createApp())
           .post('/api/admin/operator-invitations')
-          .send({ phoneNumber: '+56912345678' })
+          .send({ phoneNumber: '+573012345678' })
       ).status,
     ).toBe(403);
-    expect(issue).toHaveBeenCalledWith('actor', '+56912345678', 'session-id');
+    expect(issue).toHaveBeenCalledWith('actor', '+573012345678', 'session-id');
     expect(
       (
         await request(createApp())
           .post('/api/admin/operator-invitations')
-          .send({ phoneNumber: '+56912345678', role: 'ADMIN' })
+          .send({ phoneNumber: '+573012345678', role: 'ADMIN' })
       ).status,
     ).toBe(400);
+  });
+  it('rechaza con 400 números que no son móvil colombiano, sin llamar al servicio', async () => {
+    issue.mockClear();
+    for (const phoneNumber of [
+      '+56912345678',
+      '+14155550123',
+      '+572012345678',
+    ]) {
+      const res = await request(createApp())
+        .post('/api/admin/operator-invitations')
+        .send({ phoneNumber });
+      expect(res.status).toBe(400);
+    }
+    expect(issue).not.toHaveBeenCalled();
   });
   it('entrega token una vez sin cache y jamás en GET /api/me', async () => {
     issue.mockResolvedValue({
@@ -70,7 +84,7 @@ describe('HTTP invitaciones', () => {
     });
     const res = await request(createApp())
       .post('/api/admin/operator-invitations')
-      .send({ phoneNumber: '+56912345678' });
+      .send({ phoneNumber: '+573012345678' });
     expect(res.status).toBe(201);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body.token).toBe('a'.repeat(64));
