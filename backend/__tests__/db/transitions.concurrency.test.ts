@@ -101,12 +101,18 @@ type Agent = ReturnType<typeof request.agent>;
 
 async function authenticateAs(phoneNumber: string, role: UserRole) {
   const agent = request.agent(createApp());
-  await agent.post('/api/auth/phone-number/send-otp').send({ phoneNumber });
+  const sendRes = await agent
+    .post('/api/auth/phone-number/send-otp')
+    .send({ phoneNumber });
+  expect(sendRes.status, JSON.stringify(sendRes.body)).toBeLessThan(300);
   const code = capturedSendOtps.at(-1)!.code;
   const verifyRes = await agent
     .post('/api/auth/phone-number/verify')
     .send({ phoneNumber, code });
-  expect(verifyRes.status).toBeLessThan(300);
+  expect(
+    verifyRes.status,
+    JSON.stringify({ code, body: verifyRes.body }),
+  ).toBeLessThan(300);
   if (role !== UserRole.CLIENT) {
     await prisma.user.update({ where: { phoneNumber }, data: { role } });
   }
