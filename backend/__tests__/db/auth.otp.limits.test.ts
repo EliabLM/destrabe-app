@@ -11,7 +11,7 @@ import {
 } from 'vitest';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
-import { captured } from '../helpers/mockLogger';
+import { captured as logs } from '../helpers/mockLogger';
 
 vi.mock('../../src/lib/logger', async (orig) =>
   (await import('../helpers/mockLogger')).withCapturedLogger(await orig()),
@@ -188,7 +188,7 @@ describe('OTP por SMS — límites persistentes (DCC-05)', () => {
   });
 
   it('tope diario global: al alcanzar SMS_DAILY_CAP no se llama al proveedor (503 + aviso en el log)', async () => {
-    captured.clear();
+    logs.clear();
     const { app } = await loadApp({ SMS_DAILY_CAP: '2' });
     expect((await sendOtp(app, phone(1), '203.0.113.81')).status).toBe(200);
     expect((await sendOtp(app, phone(2), '203.0.113.82')).status).toBe(200);
@@ -196,7 +196,7 @@ describe('OTP por SMS — límites persistentes (DCC-05)', () => {
     expect(blocked.status).toBe(503);
     expect(blocked.body.code).toBe('SMS_DAILY_CAP_REACHED');
     expect(sendOtpMock).toHaveBeenCalledTimes(2);
-    expect(captured.entries()).toContainEqual(
+    expect(logs.entries()).toContainEqual(
       expect.objectContaining({
         level: 40,
         module: 'smsGuard',
@@ -204,7 +204,7 @@ describe('OTP por SMS — límites persistentes (DCC-05)', () => {
       }),
     );
     // El log enmascara el teléfono.
-    expect(captured.text()).not.toContain('3007000003');
+    expect(logs.text()).not.toContain('3007000003');
   });
 
   it('tope diario global: envíos concurrentes no superan el tope', async () => {
