@@ -4,6 +4,7 @@ import {
   availabilityRequest,
   initialPickerCenter,
   locationFromPermission,
+  nearbyEmptyMessage,
   withTimeout,
 } from '../../app/src/lib/location';
 
@@ -89,5 +90,19 @@ describe('availabilityRequest', () => {
 
   it('apagar sin ubicación no la exige ni envía nada', () => {
     expect(availabilityRequest(null, false)).toEqual({ kind: 'local-only' });
+  });
+});
+
+describe('nearbyEmptyMessage', () => {
+  it('sin punto elegido invita a elegirlo', () => {
+    expect(nearbyEmptyMessage(null)).toBe(
+      'Elige un punto en el mapa para buscar servicios',
+    );
+  });
+
+  it('con punto y sin resultados dice que no hay servicios', () => {
+    expect(nearbyEmptyMessage({ lat: 10.4, lng: -75.5 })).toBe(
+      'No hay servicios cercanos en este momento',
+    );
   });
 });
