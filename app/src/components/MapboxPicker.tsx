@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { View, StyleSheet, Text, ActivityIndicator } from 'react-native';
 import MapboxGL from '../lib/useMapbox';
+import { defaultCenter, initialPickerCenter } from '../lib/location';
 
 export interface MapboxPickerProps {
   latitude: number | null;
@@ -10,7 +11,8 @@ export interface MapboxPickerProps {
 }
 
 /**
- * A Mapbox map view that lets the user pick a location by tapping.
+ * Mapa para elegir una ubicación: toque en el mapa o pin arrastrable.
+ * Abre en `latitude`/`longitude`; sin valor, en el centro por defecto (Cartagena).
  * Falls back to a loading state while the map initialises.
  *
  * NOTE: Requires EXPO_PUBLIC_MAPBOX_TOKEN to be set. Without it,
@@ -26,9 +28,13 @@ export default function MapboxPicker({
   const [loaded, setLoaded] = useState(false);
   const hasToken = !!process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
 
-  const defaultCenter: [number, number] = [
-    longitude ?? -70.6693,
-    latitude ?? -33.4489,
+  const center = initialPickerCenter(
+    latitude != null && longitude != null ? { latitude, longitude } : null,
+    defaultCenter(),
+  );
+  const centerCoordinate: [number, number] = [
+    center.longitude,
+    center.latitude,
   ];
 
   const handlePress = async (feature: GeoJSON.Feature) => {
@@ -71,13 +77,15 @@ export default function MapboxPicker({
           <MapboxGL.Camera
             ref={cameraRef}
             zoomLevel={12}
-            centerCoordinate={defaultCenter}
+            centerCoordinate={centerCoordinate}
           />
 
           {latitude != null && longitude != null && (
             <MapboxGL.PointAnnotation
               id="picked-location"
               coordinate={[longitude, latitude]}
+              draggable
+              onDragEnd={handlePress}
             >
               <View style={styles.marker} />
             </MapboxGL.PointAnnotation>

@@ -11,12 +11,10 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import LocationPicker from '../../components/LocationPicker';
 import { getNearbyServices } from '../../lib/apiServices';
 import { createQuote } from '../../lib/apiQuotes';
 import type { ServiceItem } from '../../stores/servicesStore';
-
-const MOCK_LAT = -33.4489;
-const MOCK_LNG = -70.6693;
 
 export default function NearbyServicesScreen() {
   const [services, setServices] = useState<ServiceItem[]>([]);
@@ -28,18 +26,25 @@ export default function NearbyServicesScreen() {
   const [estimatedMinutes, setEstimatedMinutes] = useState('');
   const [note, setNote] = useState('');
   const [quoteLoading, setQuoteLoading] = useState(false);
+  const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(
+    null,
+  );
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchNearby = useCallback(async () => {
+    if (!origin) {
+      setLoading(false);
+      return;
+    }
     try {
-      const data = await getNearbyServices(MOCK_LAT, MOCK_LNG, 5);
+      const data = await getNearbyServices(origin.lat, origin.lng, 5);
       setServices(data);
     } catch {
       // ignore polling errors
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [origin]);
 
   // Initial fetch + polling every 10s
   useEffect(() => {
@@ -114,6 +119,14 @@ export default function NearbyServicesScreen() {
       <Text style={styles.subtitle}>
         Servicios PENDING en tu área (actualizado cada 10s)
       </Text>
+      <View style={styles.pickerWrap}>
+        <LocationPicker
+          latitude={origin?.lat ?? null}
+          longitude={origin?.lng ?? null}
+          onPick={(lat, lng) => setOrigin({ lat, lng })}
+          label="Buscar desde"
+        />
+      </View>
 
       {loading ? (
         <View style={styles.center}>
@@ -207,6 +220,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
+  pickerWrap: { paddingHorizontal: 16 },
   list: { paddingHorizontal: 16, paddingBottom: 24 },
   card: {
     backgroundColor: '#fff',

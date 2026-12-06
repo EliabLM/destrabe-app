@@ -8,23 +8,27 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import LocationPicker from '../../components/LocationPicker';
 import { updateLocation } from '../../lib/apiOnboarding';
 
-/**
- * Demo: toggle available + send mock location.
- * Real GPS deferred to MVP (per design doc).
- */
+/** Disponibilidad del operador con la ubicación elegida en el mapa (GPS o pin). */
 export default function AvailableToggleScreen() {
   const [available, setAvailable] = useState(false);
+  const [position, setPosition] = useState<{ lat: number; lng: number } | null>(
+    null,
+  );
   const [toggling, setToggling] = useState(false);
 
   const handleToggle = async (value: boolean) => {
+    if (!position) {
+      Alert.alert('Ubicación', 'Elige tu ubicación en el mapa primero.');
+      return;
+    }
     setToggling(true);
     try {
-      // Demo: mock lat/lng (Santiago centro)
       await updateLocation({
-        lastLatitude: -33.4489,
-        lastLongitude: -70.6693,
+        lastLatitude: position.lat,
+        lastLongitude: position.lng,
         available: value,
       });
       setAvailable(value);
@@ -78,9 +82,13 @@ export default function AvailableToggleScreen() {
         </View>
 
         <Text style={styles.note}>
-          Demo: se usa una ubicación fija (Santiago centro). La geolocalización
-          real se implementará en MVP.
+          Mueve el pin si tu posición no es la correcta.
         </Text>
+        <LocationPicker
+          latitude={position?.lat ?? null}
+          longitude={position?.lng ?? null}
+          onPick={(lat, lng) => setPosition({ lat, lng })}
+        />
       </View>
     </SafeAreaView>
   );
