@@ -12,14 +12,16 @@ import type { Logger } from 'pino';
  * `captured.entries()` y `captured.text()`. No importa `logger.ts` (la prueba
  * lo reemplaza) y usa el `createLogger` real, con la misma redacción.
  */
-let lines: string[] = [];
+// En `globalThis` porque `vi.resetModules()` vuelve a evaluar este módulo.
+const store = globalThis as unknown as { __capturedLogLines?: string[] };
+const lines = (store.__capturedLogLines ??= []);
 
 export const captured = {
   text: () => lines.join('\n'),
   entries: () =>
     lines.map((line) => JSON.parse(line) as Record<string, unknown>),
   clear: () => {
-    lines = [];
+    lines.length = 0;
   },
 };
 
