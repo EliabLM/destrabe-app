@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@destrabe/shared';
 import {
   describe,
   it,
@@ -89,7 +90,7 @@ async function authenticateAs(phoneNumber: string, role: UserRole) {
   const code = capturedSendOtps.at(-1)!.code;
   const verifyRes = await agent
     .post('/api/auth/phone-number/verify')
-    .send({ phoneNumber, code });
+    .send({ acceptedTermsVersion: TERMS_VERSION, phoneNumber, code });
   expect(verifyRes.status).toBeLessThan(300);
   if (role !== UserRole.CLIENT) {
     await prisma.user.update({ where: { phoneNumber }, data: { role } });

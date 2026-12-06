@@ -1,0 +1,92 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const tx = vi.hoisted(() => ({
+  user: { findUnique: vi.fn(), update: vi.fn() },
+  service: { count: vi.fn(), updateMany: vi.fn() },
+  clientProfile: { findUnique: vi.fn() },
+  operatorProfile: { findUnique: vi.fn(), update: vi.fn() },
+  session: { deleteMany: vi.fn() },
+  account: { deleteMany: vi.fn() },
+  verification: { deleteMany: vi.fn() },
+  operatorInvitation: { deleteMany: vi.fn() },
+}));
+vi.mock('../src/lib/prisma', () => ({
+  prisma: { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
+}));
+
+import {
+  ActiveServiceError,
+  deleteAccount,
+} from '../src/services/accountDeletion';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  tx.user.findUnique.mockResolvedValue({
+    id: 'u1',
+    phoneNumber: '+573001230000',
+    deletedAt: null,
+  });
+  tx.clientProfile.findUnique.mockResolvedValue({ id: 'c1' });
+  tx.operatorProfile.findUnique.mockResolvedValue({ id: 'o1' });
+  tx.service.count.mockResolvedValue(0);
+});
+
+describe('deleteAccount', () => {
+  it('anonimiza el usuario y borra sesiones, cuentas, OTP e invitaciones', async () => {
+    await deleteAccount('u1');
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: expect.objectContaining({
+        phoneNumber: null,
+        name: null,
+        email: null,
+        image: null,
+        phoneNumberVerified: false,
+        deletedAt: expect.any(Date),
+      }),
+    });
+    expect(tx.session.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'u1' },
+    });
+    expect(tx.account.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'u1' },
+    });
+    expect(tx.verification.deleteMany).toHaveBeenCalledWith({
+      where: { identifier: 'phone-number-otp-+573001230000' },
+    });
+    expect(tx.operatorInvitation.deleteMany).toHaveBeenCalled();
+    expect(tx.operatorProfile.update).toHaveBeenCalledWith({
+      where: { id: 'o1' },
+      data: expect.objectContaining({
+        available: false,
+        lastLatitude: null,
+        lastLongitude: null,
+        photoUrl: null,
+        mpAccountId: null,
+      }),
+    });
+  });
+
+  it('cancela los servicios PENDING y QUOTED del cliente', async () => {
+    await deleteAccount('u1');
+    expect(tx.service.updateMany).toHaveBeenCalledWith({
+      where: { clientProfileId: 'c1', status: { in: ['PENDING', 'QUOTED'] } },
+      data: { status: 'CANCELLED' },
+    });
+  });
+
+  it('con un servicio ACTIVE no cambia nada', async () => {
+    tx.service.count.mockResolvedValue(1);
+    await expect(deleteAccount('u1')).rejects.toBeInstanceOf(
+      ActiveServiceError,
+    );
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(tx.session.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('una cuenta ya borrada no hace nada', async () => {
+    tx.user.findUnique.mockResolvedValue({ id: 'u1', deletedAt: new Date() });
+    await deleteAccount('u1');
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+});

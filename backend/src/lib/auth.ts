@@ -1,9 +1,9 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { bearer, phoneNumber } from 'better-auth/plugins';
 import { toNodeHandler } from 'better-auth/node';
-import { isColombianMobile } from '@destrabe/shared';
+import { isColombianMobile, TERMS_VERSION } from '@destrabe/shared';
 import { prisma } from './prisma';
 import { env } from './env';
 import { sendOtp } from './plivo';
@@ -59,11 +59,44 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== '/phone-number/send-otp') return;
-      await checkSmsAllowed(
-        ctx.body?.phoneNumber,
-        clientIpFromHeaders(ctx.headers ?? ctx.request?.headers),
-      );
+      if (ctx.path === '/phone-number/send-otp') {
+        await checkSmsAllowed(
+          ctx.body?.phoneNumber,
+          clientIpFromHeaders(ctx.headers ?? ctx.request?.headers),
+        );
+        return;
+      }
+      if (ctx.path === '/phone-number/verify') {
+        // DCC-14: un teléfono nuevo solo se registra aceptando la versión
+        // vigente. Se corta antes de que Better Auth gaste el OTP o cree el
+        // usuario.
+        const phone = ctx.body?.phoneNumber;
+        if (typeof phone !== 'string') return;
+        if (ctx.body?.acceptedTermsVersion === TERMS_VERSION) return;
+        const existing = await ctx.context.adapter.findOne({
+          model: 'user',
+          where: [{ field: 'phoneNumber', value: phone }],
+        });
+        if (!existing) {
+          throw new APIError('BAD_REQUEST', {
+            message:
+              'Debes aceptar los términos de uso y el aviso de privacidad',
+            code: 'TERMS_NOT_ACCEPTED',
+          });
+        }
+      }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/phone-number/verify') return;
+      if (ctx.body?.acceptedTermsVersion !== TERMS_VERSION) return;
+      const returned = ctx.context.returned as
+        { user?: { id?: string } } | undefined;
+      const userId = returned?.user?.id;
+      if (!userId || returned instanceof Error) return;
+      await ctx.context.internalAdapter.updateUser(userId, {
+        termsVersion: TERMS_VERSION,
+        termsAcceptedAt: new Date(),
+      });
     }),
   },
   plugins: [
@@ -114,6 +147,10 @@ export const auth = betterAuth({
         defaultValue: 'CLIENT',
         input: false, // nunca aceptarlo en sign-up/update-user público
       },
+      // DCC-14: aceptación de términos y borrado de cuenta (solo servidor).
+      termsVersion: { type: 'string', required: false, input: false },
+      termsAcceptedAt: { type: 'date', required: false, input: false },
+      deletedAt: { type: 'date', required: false, input: false },
     },
   },
 });

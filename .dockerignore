@@ -13,7 +13,8 @@ app/assets
 app/android
 app/ios
 infra
-docs
+docs/*
+!docs/legal
 .env
 .env.*
 **/.env

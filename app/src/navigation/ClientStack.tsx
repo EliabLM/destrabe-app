@@ -5,11 +5,13 @@ import ServicesListScreen from '../screens/client/ServicesListScreen';
 import NewServiceScreen from '../screens/client/NewServiceScreen';
 import ServiceDetailScreen from '../screens/client/ServiceDetailScreen';
 import PaymentScreen from '../screens/client/PaymentScreen';
+import AccountScreen from '../screens/AccountScreen';
 import OperatorInvitationScreen from '../screens/client/OperatorInvitationScreen';
 
 export type ClientStackParamList = {
   ServicesList: undefined;
   OperatorInvitation: undefined;
+  Account: undefined;
   NewService: undefined;
   ServiceDetail: { serviceId: string };
   Payment: { serviceId: string; paymentId: string };
@@ -26,12 +28,23 @@ export function ClientStack() {
         options={({ navigation }) => ({
           title: 'Mis Servicios',
           headerRight: () => (
-            <Button
-              title="Ser operador"
-              onPress={() => navigation.navigate('OperatorInvitation')}
-            />
+            <>
+              <Button
+                title="Cuenta"
+                onPress={() => navigation.navigate('Account')}
+              />
+              <Button
+                title="Ser operador"
+                onPress={() => navigation.navigate('OperatorInvitation')}
+              />
+            </>
           ),
         })}
+      />
+      <Stack.Screen
+        name="Account"
+        component={AccountScreen}
+        options={{ title: 'Cuenta' }}
       />
       <Stack.Screen
         name="OperatorInvitation"

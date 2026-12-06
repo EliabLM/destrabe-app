@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@destrabe/shared';
 import {
   describe,
   it,
@@ -138,9 +139,11 @@ describe('Flujo OTP end-to-end (REQ-006, REQ-007, REQ-010 — T9)', () => {
     expect(code).toMatch(/^\d{6}$/);
 
     // 2) verify con el código capturado (cookie jar del agent conserva cookies).
-    const verifyRes = await agent
-      .post('/api/auth/phone-number/verify')
-      .send({ phoneNumber: TEST_PHONE, code });
+    const verifyRes = await agent.post('/api/auth/phone-number/verify').send({
+      acceptedTermsVersion: TERMS_VERSION,
+      phoneNumber: TEST_PHONE,
+      code,
+    });
 
     // REQ-007: respuesta exitosa + cookie de sesión seteada.
     expect(verifyRes.status).toBeGreaterThanOrEqual(200);
@@ -168,9 +171,12 @@ describe('Flujo OTP end-to-end (REQ-006, REQ-007, REQ-010 — T9)', () => {
       .post('/api/auth/phone-number/send-otp')
       .send({ phoneNumber: TEST_PHONE });
     const code = capturedSendOtps[capturedSendOtps.length - 1].code;
-    const verified = await agent
-      .post('/api/auth/phone-number/verify')
-      .send({ phoneNumber: TEST_PHONE, code, role: 'ADMIN' });
+    const verified = await agent.post('/api/auth/phone-number/verify').send({
+      acceptedTermsVersion: TERMS_VERSION,
+      phoneNumber: TEST_PHONE,
+      code,
+      role: 'ADMIN',
+    });
     expect(verified.status).toBeLessThan(300);
     const updated = await agent
       .post('/api/auth/update-user')
@@ -198,9 +204,11 @@ describe('Flujo OTP end-to-end (REQ-006, REQ-007, REQ-010 — T9)', () => {
       .post('/api/auth/phone-number/send-otp')
       .send({ phoneNumber: TEST_PHONE });
     const code = capturedSendOtps[capturedSendOtps.length - 1].code;
-    const verifyRes = await agent
-      .post('/api/auth/phone-number/verify')
-      .send({ phoneNumber: TEST_PHONE, code });
+    const verifyRes = await agent.post('/api/auth/phone-number/verify').send({
+      acceptedTermsVersion: TERMS_VERSION,
+      phoneNumber: TEST_PHONE,
+      code,
+    });
     expect(verifyRes.status).toBeLessThan(300);
 
     // Confirmamos que hay sesión antes del sign-out.

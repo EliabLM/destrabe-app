@@ -189,6 +189,10 @@ model User {
   phoneNumber         String?  @unique
   phoneNumberVerified Boolean  @default(false)
   role                UserRole @default(CLIENT)
+  // DCC-14: versión de los términos aceptada y borrado (anonimización) de cuenta.
+  termsVersion        String?
+  termsAcceptedAt     DateTime?
+  deletedAt           DateTime?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
