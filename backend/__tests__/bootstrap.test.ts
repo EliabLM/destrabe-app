@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import { once } from 'node:events';
+import { captured } from './helpers/mockLogger';
+
+vi.mock('../src/lib/logger', async (orig) =>
+  (await import('./helpers/mockLogger')).withCapturedLogger(await orig()),
+);
 
 /**
  * DCC-07 — al arrancar el servidor queda activo el barrido de expiración,
@@ -32,7 +37,7 @@ afterEach(async () => {
 
 describe('startServer', () => {
   it('starts the HTTP server and the expiry sweeper', async () => {
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    captured.clear();
     running = startServer({
       PORT: 0,
       NODE_ENV: 'test',
@@ -41,14 +46,22 @@ describe('startServer', () => {
     await once(running.server, 'listening');
 
     expect((running.server.address() as AddressInfo).port).toBeGreaterThan(0);
+    // El arranque queda en el log JSON (#66).
+    expect(captured.entries()).toContainEqual(
+      expect.objectContaining({
+        level: 30,
+        msg: 'destrabe backend listening',
+        env: 'test',
+        port: expect.any(Number),
+      }),
+    );
     expect(startServiceExpirySweeper).toHaveBeenCalledWith(30_000);
     // El barrido corre una vez al arrancar.
     expect(expireMock).toHaveBeenCalledTimes(1);
   });
 
   it('stops the sweeper and the server on close', async () => {
-    vi.spyOn(console, 'log').mockImplementation(() => {});
-    const stop = vi.fn();
+    const stop = vi.fn().mockResolvedValue(undefined);
     running = startServer(
       { PORT: 0, NODE_ENV: 'test', SERVICE_EXPIRY_SWEEP_SECONDS: 60 },
       () => ({ stop }),
@@ -58,5 +71,37 @@ describe('startServer', () => {
     await running.close();
     running = undefined;
     expect(stop).toHaveBeenCalledOnce();
+  });
+});
+
+describe('close', () => {
+  it('waits for the sweep in progress before closing the server', async () => {
+    let finishSweep: () => void = () => {};
+    const stop = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSweep = resolve;
+        }),
+    );
+    running = startServer(
+      { PORT: 0, NODE_ENV: 'test', SERVICE_EXPIRY_SWEEP_SECONDS: 60 },
+      () => ({ stop }),
+    );
+    await once(running.server, 'listening');
+    const closeSpy = vi.spyOn(running.server, 'close');
+
+    let closed = false;
+    const closing = running.close().then(() => {
+      closed = true;
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(stop).toHaveBeenCalledOnce();
+    expect(closeSpy).not.toHaveBeenCalled();
+    expect(closed).toBe(false);
+
+    finishSweep();
+    await closing;
+    expect(closeSpy).toHaveBeenCalledOnce();
+    running = undefined;
   });
 });

@@ -11,6 +11,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * El UPDATE real contra Postgres está en `db/services.expiry.test.ts`.
  */
 
+import { captured } from './helpers/mockLogger';
+
+vi.mock('../src/lib/logger', async (orig) =>
+  (await import('./helpers/mockLogger')).withCapturedLogger(await orig()),
+);
+
 const queryRawMock = vi.hoisted(() => vi.fn());
 const notifyClientMock = vi.hoisted(() => vi.fn());
 
@@ -109,8 +115,8 @@ describe('startServiceExpirySweeper', () => {
     sweeper.stop();
   });
 
-  it('logs a failure and keeps sweeping', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('logs a failure as JSON and keeps sweeping', async () => {
+    captured.clear();
     const run = vi
       .fn()
       .mockRejectedValueOnce(new Error('db down'))
@@ -120,15 +126,51 @@ describe('startServiceExpirySweeper', () => {
 
     await vi.advanceTimersByTimeAsync(2000);
     expect(run).toHaveBeenCalledTimes(3);
-    expect(errorSpy).toHaveBeenCalledWith({
-      event: 'service_expiry_failed',
-      error: 'db down',
+    expect(captured.entries()).toEqual([
+      expect.objectContaining({
+        level: 50,
+        module: 'serviceExpiry',
+        event: 'service_expiry_failed',
+        err: expect.objectContaining({ message: 'db down' }),
+      }),
+      expect.objectContaining({
+        level: 50,
+        event: 'service_expiry_failed',
+        err: 'boom',
+      }),
+    ]);
+    await sweeper.stop();
+  });
+
+  it('stop() waits for the sweep in progress before resolving', async () => {
+    let finish: () => void = () => {};
+    const run = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const sweeper = startServiceExpirySweeper(1000, run);
+
+    let stopped = false;
+    const stopping = sweeper.stop().then(() => {
+      stopped = true;
     });
-    expect(errorSpy).toHaveBeenCalledWith({
-      event: 'service_expiry_failed',
-      error: 'boom',
-    });
-    sweeper.stop();
-    errorSpy.mockRestore();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(stopped).toBe(false);
+    expect(run).toHaveBeenCalledTimes(1); // y no vuelve a programarse
+
+    finish();
+    await stopping;
+    expect(stopped).toBe(true);
+  });
+
+  it('stop() resolves right away when no sweep is running', async () => {
+    const sweeper = startServiceExpirySweeper(
+      1000,
+      vi.fn().mockResolvedValue(0),
+    );
+    await vi.advanceTimersByTimeAsync(10);
+    await expect(sweeper.stop()).resolves.toBeUndefined();
   });
 });
