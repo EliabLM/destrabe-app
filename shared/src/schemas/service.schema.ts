@@ -65,9 +65,12 @@ export const createQuoteSchema = z.object({
 
 /**
  * Schema for `POST /quotes/:id/accept` body (cambio-005 / REQ-004).
- * Body vacío — el accept no recibe payload, solo valida que el body sea `{}`.
+ * #62: el body trae `expectedAmount`, el importe (COP entero) que el cliente
+ * vio; el backend lo compara con el guardado antes de crear el pago.
  */
-export const acceptQuoteSchema = z.object({});
+export const acceptQuoteSchema = z
+  .object({ expectedAmount: copAmountSchema })
+  .strict();
 
 // GET /services: strict query prevents client-controlled identity selectors.
 export const listServicesQuerySchema = z
