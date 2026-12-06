@@ -30,6 +30,7 @@ RUN npm ci --omit=dev --workspace=@destrabe/backend --workspace=@destrabe/shared
     && npx prisma generate --schema=backend/prisma/schema.prisma
 COPY --from=builder /srv/shared/dist shared/dist
 COPY --from=builder /srv/backend/dist backend/dist
+COPY docs/legal docs/legal
 COPY --chmod=755 backend/docker-entrypoint.sh backend/docker-entrypoint.sh
 USER node
 EXPOSE 3000

@@ -8,6 +8,7 @@ import { paymentsRouter } from './payments.routes';
 import { operatorRouter } from './operator.routes';
 import { meRouter } from './me.routes';
 import { invitationRouter } from './invitations.routes';
+import { legalRouter } from './legal.routes';
 
 export const router = Router();
 
@@ -42,3 +43,6 @@ router.use('/api/operator', operatorRouter);
 // GET /api/me — hidratación de sesión (user + perfiles)
 router.use('/api/me', meRouter);
 router.use('/api', invitationRouter);
+
+// Textos legales públicos: GET /legal/privacidad y /legal/terminos (DCC-14).
+router.use('/legal', legalRouter);
