@@ -187,6 +187,9 @@ const statuses = (responses: { status: number }[]) =>
 
 describe('#23: cambio de estado del servicio contra otras transiciones', () => {
   it('cancelar y aceptar a la vez no deja CANCELLED con cotización aceptada', async () => {
+    // Sin `reintentoPago`: cancelar un ACTIVE (#81) haría legal que la
+    // cancelación llegue después de aceptar.
+    setFeatureFlagStore(configFlagStore({}));
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {
       const { serviceId, quoteId } = await quotedService(a);
@@ -349,5 +352,79 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
     });
     expect(service.status).toBe(ServiceStatus.PENDING);
     expect(await prisma.quote.count({ where: { serviceId } })).toBe(0);
+  });
+});
+
+// ─── Confirmación de pago (webhook y simulación) ─────────────────────────────
+
+describe('#23: confirmaciones de pago simultáneas', () => {
+  it('dos simulaciones de aprobación: un solo cambio de estado', async () => {
+    const a = await actors();
+    for (let round = 0; round < ROUNDS; round++) {
+      const { paymentId } = await activeService(a);
+      const approve = () =>
+        a.client
+          .post(`/payments/${paymentId}/simulate`)
+          .send({ result: 'approved' });
+
+      const results = await Promise.all([approve(), approve()]);
+
+      expect(statuses(results)).toEqual([200, 409]);
+      const payment = await prisma.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+      });
+      expect(payment.status).toBe('CONFIRMED');
+    }
+  });
+
+  it('aprobar y rechazar a la vez: gana uno y el pago queda en su estado', async () => {
+    const a = await actors();
+    for (let round = 0; round < ROUNDS; round++) {
+      const { paymentId } = await activeService(a);
+      const simulate = (result: 'approved' | 'rejected') =>
+        a.client.post(`/payments/${paymentId}/simulate`).send({ result });
+
+      const [approved, rejected] = await Promise.all([
+        simulate('approved'),
+        simulate('rejected'),
+      ]);
+
+      expect(statuses([approved, rejected])).toEqual([200, 409]);
+      const payment = await prisma.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+      });
+      expect(payment.status).toBe(
+        approved.status === 200 ? 'CONFIRMED' : 'FAILED',
+      );
+    }
+  });
+
+  it('dos webhooks de confirmación simultáneos: el pago queda CONFIRMED y los dos 200', async () => {
+    const a = await actors();
+    for (let round = 0; round < ROUNDS; round++) {
+      const { paymentId } = await activeService(a);
+      expect((await a.client.post(`/payments/${paymentId}/init`)).status).toBe(
+        200,
+      );
+      const webhook = () =>
+        request(createApp())
+          .post('/payments/webhook')
+          .set('x-webhook-token', 'test-webhook-token')
+          .send({ paymentId, status: 'CONFIRMED' });
+
+      // El webhook es idempotente: el que llega tarde no cambia nada y
+      // responde el estado actual.
+      const results = await Promise.all([webhook(), webhook()]);
+
+      expect(results.map((r) => r.status)).toEqual([200, 200]);
+      expect(results.map((r) => r.body.status)).toEqual([
+        'CONFIRMED',
+        'CONFIRMED',
+      ]);
+      const payment = await prisma.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+      });
+      expect(payment.status).toBe('CONFIRMED');
+    }
   });
 });
