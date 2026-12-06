@@ -5,6 +5,8 @@ import { AuthStack } from './AuthStack';
 import { OnboardingStack } from './OnboardingStack';
 import { ClientStack } from './ClientStack';
 import { OperatorStack } from './OperatorStack';
+import OfflineScreen from '../screens/OfflineScreen';
+import AdminScreen from '../screens/AdminScreen';
 
 function LoadingScreen() {
   return (
@@ -18,7 +20,8 @@ function LoadingScreen() {
  * RootNavigator conditionally renders the correct stack
  * based on authStore state:
  *  - No token              → AuthStack
- *  - Token + no user       → loading
+ *  - Token + no user       → loading, o Sin conexión si no se pudo validar
+ *  - ADMIN                 → aviso de panel de administración
  *  - Token + user + no profile → OnboardingStack
  *  - CLIENT (profile ready) → ClientStack
  *  - OPERATOR (profile ready) → OperatorStack
@@ -27,10 +30,15 @@ export function RootNavigator() {
   const token = authStore((s) => s.token);
   const user = authStore((s) => s.user);
   const profileReady = authStore((s) => s.profileReady);
+  const sessionError = authStore((s) => s.sessionError);
   const loading = authStore((s) => s.hydrated && s.token != null && !s.user);
 
   if (!token) {
     return <AuthStack />;
+  }
+
+  if (!user && sessionError) {
+    return <OfflineScreen />;
   }
 
   if (loading) {
@@ -39,6 +47,10 @@ export function RootNavigator() {
 
   if (!user) {
     return <AuthStack />;
+  }
+
+  if (user.role === 'ADMIN') {
+    return <AdminScreen />;
   }
 
   if (!profileReady) {

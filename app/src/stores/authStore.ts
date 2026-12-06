@@ -12,6 +12,8 @@ export interface AuthState {
   hydrated: boolean;
   /** True when the user has the required profile for their role. */
   profileReady: boolean;
+  /** `unreachable`: hay token pero no se pudo validar (sin red o 5xx). */
+  sessionError: 'unreachable' | null;
   login: (token: string, user: AuthUser) => Promise<void>;
   logout: () => Promise<void>;
   clearLocalSession: () => Promise<void>;
@@ -26,6 +28,7 @@ export const authStore = create<AuthState>((set, get) => ({
   role: null,
   hydrated: false,
   profileReady: false,
+  sessionError: null,
 
   login: async (token: string, user: AuthUser) => {
     await secureStorage.setToken(token);
@@ -39,6 +42,8 @@ export const authStore = create<AuthState>((set, get) => ({
   logout: async () => {
     try {
       if (get().token) await otpSignOut();
+    } catch {
+      // Sin red no se puede revocar en el servidor; la sesión local se cierra igual.
     } finally {
       await get().clearLocalSession();
     }
@@ -52,13 +57,14 @@ export const authStore = create<AuthState>((set, get) => ({
       role: null,
       hydrated: true,
       profileReady: false,
+      sessionError: null,
     });
   },
 
   hydrate: async () => {
     const token = await secureStorage.getToken();
     if (token) {
-      set({ token });
+      set({ token, sessionError: null });
       try {
         const { user, clientProfile, operatorProfile } = await getMe();
         const role = user.role as UserRole;
@@ -72,8 +78,16 @@ export const authStore = create<AuthState>((set, get) => ({
             (role === UserRole.ADMIN &&
               Boolean(clientProfile || operatorProfile)),
         });
-      } catch {
-        await get().clearLocalSession();
+      } catch (err: unknown) {
+        // Solo un 401 invalida la sesión; sin red se conserva y se reintenta.
+        const status = (err as { response?: { status?: number } })?.response
+          ?.status;
+        // Sin respuesta o 5xx: se conserva. Cualquier otro 4xx invalida.
+        if (status === undefined || status >= 500) {
+          set({ sessionError: 'unreachable' });
+        } else {
+          await get().clearLocalSession();
+        }
       }
       set({ hydrated: true });
     } else {

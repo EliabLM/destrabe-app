@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { toUserMessage } from '../../app/src/lib/userMessage';
+
+const http = (status: number, data?: unknown) => ({
+  isAxiosError: true,
+  message: `Request failed with status code ${status}`,
+  response: { status, data },
+});
+
+describe('toUserMessage', () => {
+  it('traduce los códigos del OTP', () => {
+    expect(toUserMessage(http(403, { code: 'OTP_LOGIN_RESTRICTED' }))).toBe(
+      'Por ahora el ingreso está limitado a cuentas de prueba.',
+    );
+    expect(toUserMessage(http(400, { code: 'INVALID_PHONE_NUMBER' }))).toMatch(
+      /colombian/,
+    );
+    expect(toUserMessage(http(429, { code: 'TOO_MANY_OTP_REQUESTS' }))).toMatch(
+      /Demasiados intentos/,
+    );
+    expect(toUserMessage(http(429, { code: 'SMS_DAILY_CAP_REACHED' }))).toMatch(
+      /límite diario/,
+    );
+  });
+
+  it('traduce códigos de dominio', () => {
+    expect(toUserMessage(http(409, { code: 'OPERATOR_NOT_AVAILABLE' }))).toBe(
+      'Debes marcarte como disponible para cotizar.',
+    );
+  });
+
+  it('traduce los códigos de pago', () => {
+    expect(toUserMessage(http(409, { code: 'PAYMENT_PENDING' }))).toMatch(
+      /pago/,
+    );
+    expect(toUserMessage(http(409, { code: 'ALREADY_PROCESSED' }))).toMatch(
+      /ya fue procesado/,
+    );
+    expect(toUserMessage(http(502, { code: 'MERCADOPAGO_ERROR' }))).toMatch(
+      /MercadoPago/,
+    );
+  });
+
+  it('código desconocido: nunca muestra el texto de Axios', () => {
+    const msg = toUserMessage(http(409, { code: 'ALGO_NUEVO' }));
+    expect(msg).not.toMatch(/status code|Request failed/);
+    expect(msg.length).toBeGreaterThan(0);
+  });
+
+  it('usa el estado HTTP si no hay código y el fallback si no hay nada', () => {
+    expect(toUserMessage(http(500))).toMatch(/servidor/);
+    expect(toUserMessage(new Error('boom'), 'No se pudo crear')).toBe(
+      'No se pudo crear',
+    );
+    expect(toUserMessage(new Error('boom'))).not.toMatch(/boom/);
+  });
+
+  it('error de red: Sin conexión', () => {
+    const net = {
+      isAxiosError: true,
+      code: 'ERR_NETWORK',
+      message: 'Network Error',
+    };
+    expect(toUserMessage(net)).toMatch(/^Sin conexión/);
+  });
+});

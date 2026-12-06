@@ -1,4 +1,5 @@
 import type { ListServicesResponse } from '@destrabe/shared';
+import { toUserMessage } from './userMessage';
 
 export interface PagerState {
   items: ListServicesResponse['items'];
@@ -69,8 +70,7 @@ export function createServicesPager(
       emit({
         ...state,
         loading: false,
-        error:
-          error instanceof Error ? error.message : 'Error al cargar servicios',
+        error: toUserMessage(error, 'Error al cargar servicios'),
       });
     }
   };

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { toUserMessage } from '../../lib/userMessage';
 import {
   View,
   Text,
@@ -87,15 +88,9 @@ export default function NearbyServicesScreen() {
       const done = quoteSuccessMessage(replaced);
       Alert.alert(done.title, done.text);
     } catch (err: unknown) {
-      const error = err as {
-        response?: { data?: { message?: string } };
-        message?: string;
-      };
       const msg =
         quoteErrorMessage(err) ??
-        error?.response?.data?.message ??
-        error?.message ??
-        'Error al crear cotización';
+        toUserMessage(err, 'Error al crear cotización');
       Alert.alert('Error', msg);
     } finally {
       setQuoteLoading(false);

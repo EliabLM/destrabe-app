@@ -46,6 +46,7 @@ beforeEach(() => {
     role: null,
     hydrated: false,
     profileReady: false,
+    sessionError: null,
   });
 });
 
@@ -97,16 +98,87 @@ describe('ciclo de sesión móvil', () => {
     });
   });
 
-  it('borra el token persistido cuando el servidor rechaza la rehidratación', async () => {
+  it('borra el token persistido ante un 401', async () => {
     storage.token = 'expired-token';
-    getMeMock.mockRejectedValue(new Error('Unauthorized'));
+    getMeMock.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 401 },
+    });
     await authStore.getState().hydrate();
     expect(authStore.getState()).toMatchObject({
       hydrated: true,
       token: null,
       user: null,
+      sessionError: null,
     });
     expect(storage.token).toBeNull();
+  });
+
+  it('un 404 de /api/me borra la sesión local', async () => {
+    storage.token = 'signed-token';
+    getMeMock.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404 },
+    });
+    await authStore.getState().hydrate();
+    expect(authStore.getState()).toMatchObject({
+      token: null,
+      user: null,
+      sessionError: null,
+    });
+    expect(storage.token).toBeNull();
+  });
+
+  it('un 503 conserva la sesión para reintentar', async () => {
+    storage.token = 'signed-token';
+    getMeMock.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 503 },
+    });
+    await authStore.getState().hydrate();
+    expect(authStore.getState()).toMatchObject({
+      token: 'signed-token',
+      sessionError: 'unreachable',
+    });
+  });
+
+  it('logout sin red limpia la sesión local sin lanzar', async () => {
+    await authStore.getState().login('signed-token', {
+      id: 'u1',
+      phone: '+573001112233',
+      role: UserRole.CLIENT,
+    });
+    signOutMock.mockRejectedValue({ isAxiosError: true });
+    await expect(authStore.getState().logout()).resolves.toBeUndefined();
+    expect(authStore.getState().token).toBeNull();
+    expect(storage.token).toBeNull();
+  });
+
+  it('un error de red no borra la sesión: queda para reintentar', async () => {
+    storage.token = 'signed-token';
+    getMeMock.mockRejectedValue({ isAxiosError: true, code: 'ERR_NETWORK' });
+    await authStore.getState().hydrate();
+    expect(authStore.getState()).toMatchObject({
+      hydrated: true,
+      token: 'signed-token',
+      user: null,
+      sessionError: 'unreachable',
+    });
+    expect(storage.token).toBe('signed-token');
+  });
+
+  it('reintentar tras un fallo de red recupera la sesión', async () => {
+    storage.token = 'signed-token';
+    getMeMock.mockRejectedValueOnce({ isAxiosError: true });
+    await authStore.getState().hydrate();
+    getMeMock.mockResolvedValue({
+      user: { id: 'u1', phoneNumber: '+573001112233', role: 'CLIENT' },
+    });
+    await authStore.getState().hydrate();
+    expect(authStore.getState()).toMatchObject({
+      user: { id: 'u1' },
+      sessionError: null,
+    });
   });
 
   it('revoca la sesión antes de limpiar el estado al cerrar sesión', async () => {

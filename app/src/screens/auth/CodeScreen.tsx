@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Text,
   TextInput,
@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { otpVerify } from '../../lib/apiAuth';
+import { otpSend, otpVerify } from '../../lib/apiAuth';
+import { toUserMessage } from '../../lib/userMessage';
+import { resendSecondsLeft } from '../../lib/otpResend';
 import { getMe } from '../../lib/apiMe';
 import { authStore } from '../../stores/authStore';
 import { UserRole } from '@destrabe/shared';
@@ -19,10 +21,37 @@ import type { AuthStackParamList } from '../../navigation/AuthStack';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Code'>;
 
+/** `/api/me` falló tras verificar el código. */
+class SessionCheckError extends Error {}
+
 export default function CodeScreen({ route }: Props) {
   const { phoneNumber } = route.params;
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // El código se envió desde PhoneScreen justo antes de llegar aquí.
+  const [sentAt, setSentAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const secondsLeft = resendSecondsLeft(sentAt, now);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const handleResend = async () => {
+    try {
+      await uiStore
+        .getState()
+        .withLoading('otpSend', () => otpSend(phoneNumber));
+      const t = Date.now();
+      setSentAt(t);
+      setNow(t);
+      setCode('');
+      setError(null);
+    } catch (err: unknown) {
+      Alert.alert('Error', toUserMessage(err, 'Error al enviar código'));
+    }
+  };
 
   const handleVerify = async () => {
     const trimmed = code.trim();
@@ -47,11 +76,14 @@ export default function CodeScreen({ route }: Props) {
           });
         } catch {
           await authStore.getState().clearLocalSession();
-          throw new Error('No se pudo validar la sesión. Inténtalo de nuevo.');
+          throw new SessionCheckError();
         }
       });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Código inválido';
+      const msg =
+        err instanceof SessionCheckError
+          ? 'No se pudo validar la sesión. Inténtalo de nuevo.'
+          : toUserMessage(err, 'Código inválido');
       Alert.alert('Error', msg);
       setCode('');
     }
@@ -90,6 +122,20 @@ export default function CodeScreen({ route }: Props) {
         >
           <Text style={styles.buttonText}>Verificar</Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.resend}
+          onPress={handleResend}
+          disabled={secondsLeft > 0}
+        >
+          <Text
+            style={[styles.resendText, secondsLeft > 0 && styles.resendOff]}
+          >
+            {secondsLeft > 0
+              ? `Reenviar código (${secondsLeft} s)`
+              : 'Reenviar código'}
+          </Text>
+        </TouchableOpacity>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -117,5 +163,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
   },
+  resend: { marginTop: 16, alignItems: 'center', padding: 8 },
+  resendText: { color: '#1a73e8', fontSize: 16 },
+  resendOff: { color: '#999' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

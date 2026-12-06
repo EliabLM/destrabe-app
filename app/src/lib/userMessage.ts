@@ -1,0 +1,71 @@
+/** Mensajes en español por `code` del backend (`{ error, code }`). */
+const CODE_MESSAGES: Record<string, string> = {
+  INVALID_PHONE_NUMBER:
+    'Ingresa un número móvil colombiano (+57 3XX XXX XXXX).',
+  TOO_MANY_OTP_REQUESTS:
+    'Demasiados intentos. Espera unos minutos antes de pedir otro código.',
+  SMS_DAILY_CAP_REACHED:
+    'Se alcanzó el límite diario de códigos. Inténtalo mañana.',
+  SMS_TEMPORARILY_UNAVAILABLE:
+    'No pudimos enviar el código ahora. Inténtalo en unos minutos.',
+  OTP_LOGIN_RESTRICTED:
+    'Por ahora el ingreso está limitado a cuentas de prueba.',
+  INVALID_OTP: 'El código es incorrecto.',
+  OTP_EXPIRED: 'El código venció. Pide uno nuevo.',
+  TOO_MANY_ATTEMPTS: 'Demasiados intentos. Pide un código nuevo.',
+  TERMS_NOT_ACCEPTED: 'Debes aceptar los términos y el aviso de privacidad.',
+  RATE_LIMITED: 'Demasiadas solicitudes. Inténtalo más tarde.',
+  VALIDATION_ERROR: 'Revisa los datos ingresados.',
+  BAD_REQUEST: 'Revisa los datos ingresados.',
+  INVALID_TRANSITION: 'Esta acción ya no está disponible para el servicio.',
+  INVALID_INVITATION: 'La invitación no es válida o ya se usó.',
+  PROFILE_ALREADY_EXISTS: 'Ya tienes un perfil creado.',
+  OPERATOR_PROFILE_REQUIRED: 'Primero completa tu perfil de operador.',
+  OPERATOR_NOT_AVAILABLE: 'Debes marcarte como disponible para cotizar.',
+  ALREADY_ACCEPTED: 'Este servicio ya aceptó otra cotización.',
+  QUOTE_CHANGED: 'La cotización cambió. Revísala antes de aceptar.',
+  SERVICE_EXPIRED: 'El servicio venció.',
+  NOT_FOUND: 'No encontramos lo que buscas.',
+  FORBIDDEN: 'No tienes permiso para hacer esto.',
+  UNAUTHORIZED: 'Tu sesión expiró. Inicia sesión de nuevo.',
+  PAYMENT_PENDING: 'El pago debe confirmarse antes de completar el servicio.',
+  ALREADY_PROCESSED: 'Este pago ya fue procesado.',
+  MERCADOPAGO_ERROR:
+    'No pudimos comunicarnos con MercadoPago. Inténtalo en unos minutos.',
+  INTERNAL_ERROR: 'Error del servidor. Inténtalo más tarde.',
+};
+
+const STATUS_MESSAGES: Record<number, string> = {
+  401: 'Tu sesión expiró. Inicia sesión de nuevo.',
+  403: 'No tienes permiso para hacer esto.',
+  404: 'No encontramos lo que buscas.',
+  429: 'Demasiadas solicitudes. Inténtalo más tarde.',
+};
+
+export const OFFLINE_MESSAGE =
+  'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+const GENERIC_MESSAGE = 'Ocurrió un error. Inténtalo de nuevo.';
+
+interface ErrorLike {
+  isAxiosError?: boolean;
+  response?: { status?: number; data?: { code?: unknown } };
+}
+
+/**
+ * Mensaje en español para mostrar al usuario a partir de un error de la API.
+ * Nunca devuelve el `message` de Axios. Orden: red → `code` → estado → fallback.
+ */
+export function toUserMessage(err: unknown, fallback?: string): string {
+  const e = (err ?? {}) as ErrorLike;
+  if (e.isAxiosError && !e.response) return OFFLINE_MESSAGE;
+  const code = e.response?.data?.code;
+  if (typeof code === 'string' && CODE_MESSAGES[code]) {
+    return CODE_MESSAGES[code];
+  }
+  const status = e.response?.status;
+  if (typeof status === 'number') {
+    if (STATUS_MESSAGES[status]) return STATUS_MESSAGES[status];
+    if (status >= 500) return 'Error del servidor. Inténtalo más tarde.';
+  }
+  return fallback ?? GENERIC_MESSAGE;
+}

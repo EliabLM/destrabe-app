@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { deleteAccount } from '../lib/apiMe';
+import { toUserMessage } from '../lib/userMessage';
 import { legalUrl } from '../lib/legal';
 import { authStore } from '../stores/authStore';
 
@@ -36,19 +37,28 @@ export default function AccountScreen() {
     );
   };
 
+  const confirmLogout = () => {
+    Alert.alert('Cerrar sesión', '¿Quieres cerrar tu sesión?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Cerrar sesión',
+        onPress: () => void authStore.getState().logout(),
+      },
+    ]);
+  };
+
   const doDelete = async () => {
     setDeleting(true);
     try {
       await deleteAccount();
       await authStore.getState().clearLocalSession();
     } catch (err: unknown) {
-      const e = err as {
-        response?: { status?: number; data?: { error?: string } };
-      };
+      const status = (err as { response?: { status?: number } })?.response
+        ?.status;
       const msg =
-        e.response?.status === 409
+        status === 409
           ? 'Tienes un servicio activo. Termínalo o cancélalo antes de eliminar tu cuenta.'
-          : (e.response?.data?.error ?? 'No se pudo eliminar la cuenta.');
+          : toUserMessage(err, 'No se pudo eliminar la cuenta.');
       Alert.alert('Error', msg);
       setDeleting(false);
     }
@@ -70,6 +80,10 @@ export default function AccountScreen() {
         onPress={() => openLegal('privacidad')}
       >
         <Text style={styles.rowText}>Aviso de privacidad</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.row} onPress={confirmLogout}>
+        <Text style={styles.rowText}>Cerrar sesión</Text>
       </TouchableOpacity>
 
       <TouchableOpacity

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toUserMessage } from '../../lib/userMessage';
 import {
   View,
   Text,
@@ -38,15 +39,7 @@ export default function AvailableToggleScreen() {
       await updateLocation(req.payload);
       setAvailable(value);
     } catch (err: unknown) {
-      const error = err as {
-        response?: { data?: { message?: string } };
-        message?: string;
-      };
-      const msg =
-        error?.response?.data?.message ??
-        error?.message ??
-        'Error al actualizar';
-      Alert.alert('Error', msg);
+      Alert.alert('Error', toUserMessage(err, 'Error al actualizar'));
     } finally {
       setToggling(false);
     }

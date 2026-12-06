@@ -44,7 +44,7 @@ describe('services pager', () => {
       .mockResolvedValueOnce({ items: [item('a')], nextCursor: null });
     const pager = createServicesPager(() => 'session-1', load);
     await pager.loadMore();
-    expect(pager.state.error).toContain('401');
+    expect(pager.state.error).toBe('Error al cargar servicios');
     expect(pager.state.initialized).toBe(false);
     await pager.loadMore();
     expect(pager.state.items.map((x) => x.id)).toEqual(['a']);

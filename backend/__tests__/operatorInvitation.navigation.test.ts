@@ -24,6 +24,12 @@ vi.mock('@react-navigation/native-stack', () => ({
     Screen: () => null,
   }),
 }));
+vi.mock('../../app/src/screens/OfflineScreen', () => ({
+  default: () => null,
+}));
+vi.mock('../../app/src/screens/AdminScreen', () => ({
+  default: () => null,
+}));
 vi.mock('../../app/src/screens/AccountScreen', () => ({
   default: () => null,
 }));
