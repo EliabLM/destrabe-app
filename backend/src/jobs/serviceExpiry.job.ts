@@ -1,5 +1,6 @@
 import { ServiceStatus } from '@destrabe/shared';
 import { prisma } from '../lib/prisma';
+import { logger } from '../lib/logger';
 import { notifyClient } from '../lib/notifications';
 import { canTransition } from '../services/serviceMachine';
 
@@ -20,6 +21,8 @@ import { canTransition } from '../services/serviceMachine';
  * pero ya no aparece en `/services/nearby` ni en la vista previa del operador,
  * porque esas consultas filtran por `expiresAt > NOW()`.
  */
+
+const log = logger.child({ module: 'serviceExpiry' });
 
 /** Clave del advisory lock: un solo barrido a la vez entre réplicas. */
 export const SERVICE_EXPIRY_LOCK_KEY = 707_001;
@@ -66,7 +69,11 @@ export async function expireOverdueServices(): Promise<number> {
 }
 
 export interface ServiceExpirySweeper {
-  stop(): void;
+  /**
+   * Cancela el intervalo y espera a que termine el barrido en curso (si lo
+   * hay), para no perder las notificaciones de ese lote al apagar.
+   */
+  stop(): Promise<void>;
 }
 
 /**
@@ -78,25 +85,31 @@ export function startServiceExpirySweeper(
   intervalMs: number,
   run: () => Promise<unknown> = expireOverdueServices,
 ): ServiceExpirySweeper {
-  let running = false;
-  const tick = async () => {
-    if (running) return;
-    running = true;
-    try {
-      await run();
-    } catch (err) {
-      console.error({
-        event: 'service_expiry_failed',
-        error: err instanceof Error ? err.message : String(err),
-      });
-    } finally {
-      running = false;
-    }
+  let current: Promise<void> | undefined;
+  const tick = () => {
+    if (current) return;
+    current = (async () => {
+      try {
+        await run();
+      } catch (err) {
+        log.error(
+          { event: 'service_expiry_failed', err },
+          'expiry sweep failed',
+        );
+      } finally {
+        current = undefined;
+      }
+    })();
   };
 
-  void tick();
-  const timer = setInterval(() => void tick(), intervalMs);
+  tick();
+  const timer = setInterval(tick, intervalMs);
   // No impide que el proceso termine (p. ej. al apagar el servidor).
   timer.unref();
-  return { stop: () => clearInterval(timer) };
+  return {
+    stop: async () => {
+      clearInterval(timer);
+      await current;
+    },
+  };
 }

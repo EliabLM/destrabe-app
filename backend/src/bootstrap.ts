@@ -10,7 +10,7 @@ import {
 export interface RunningServer {
   server: Server;
   expirySweeper: ServiceExpirySweeper;
-  /** Detiene el barrido y cierra el servidor HTTP. */
+  /** Detiene el barrido (esperando el que esté en curso) y cierra el servidor HTTP. */
   close(): Promise<void>;
 }
 
@@ -38,10 +38,11 @@ export function startServer(
   return {
     server,
     expirySweeper,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        expirySweeper.stop();
+    close: async () => {
+      await expirySweeper.stop();
+      await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
-      }),
+      });
+    },
   };
 }

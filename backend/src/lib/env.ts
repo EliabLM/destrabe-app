@@ -3,6 +3,7 @@ import {
   parseFeatureFlagsConfig,
   type FeatureFlagsConfig,
 } from './featureFlagsConfig';
+import { resolveLogLevel, type LogLevel } from './logLevel';
 
 /**
  * Defaults aplicados únicamente cuando `NODE_ENV === 'test'` (ver design §5).
@@ -108,6 +109,8 @@ const envSchema = z.object({
 
 export type Env = Omit<z.infer<typeof envSchema>, 'FEATURE_FLAGS'> & {
   FEATURE_FLAGS: FeatureFlagsConfig;
+  /** #66 — nivel del logger; `info` por defecto, `silent` en pruebas. */
+  LOG_LEVEL: LogLevel;
 };
 
 export function parseEnv(
@@ -187,6 +190,7 @@ export function parseEnv(
   return {
     ...parsed,
     FEATURE_FLAGS: parseFeatureFlagsConfig(parsed.FEATURE_FLAGS),
+    LOG_LEVEL: resolveLogLevel(input),
   };
 }
 

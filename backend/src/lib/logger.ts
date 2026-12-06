@@ -1,4 +1,5 @@
 import pino, { type DestinationStream, type Logger } from 'pino';
+import { resolveLogLevel } from './logLevel';
 import { maskPhone } from './logMask';
 
 /**
@@ -77,7 +78,8 @@ export function createLogger(options: LoggerOptions = {}): Logger {
   );
 }
 
-/** Logger del proceso. En pruebas queda en silencio para no ensuciar la salida. */
-export const logger = createLogger({
-  level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',
-});
+/**
+ * Logger del proceso. Nivel de `LOG_LEVEL` (`info` por defecto); en pruebas
+ * queda en silencio para no ensuciar la salida.
+ */
+export const logger = createLogger({ level: resolveLogLevel() });

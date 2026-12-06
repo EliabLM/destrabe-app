@@ -4,6 +4,9 @@ import {
   isFeatureFlag,
   type FeatureFlag,
 } from '@destrabe/shared';
+import { logger } from './logger';
+
+const log = logger.child({ module: 'featureFlags' });
 
 /**
  * Formato de la variable `FEATURE_FLAGS` (issue #13). JSON con un objeto por
@@ -62,7 +65,7 @@ const configSchema = z.record(z.string(), ruleSchema);
 
 export function parseFeatureFlagsConfig(
   raw: string | undefined,
-  warn: (msg: string) => void = console.warn,
+  warn: (msg: string) => void = (msg) => log.warn(msg),
 ): FeatureFlagsConfig {
   if (raw === undefined || raw.trim() === '') return {};
 

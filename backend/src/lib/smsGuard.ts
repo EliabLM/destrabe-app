@@ -5,7 +5,10 @@ import { isColombianMobile } from '@destrabe/shared';
 import { env } from './env';
 import { maskPhone } from './logMask';
 import { isOtpDeliveryRestricted } from './otpDelivery';
+import { logger } from './logger';
 import { prisma } from './prisma';
+
+const log = logger.child({ module: 'smsGuard' });
 
 /**
  * Protección del envío de OTP por SMS (DCC-05 / DES-A03, DES-A06).
@@ -128,8 +131,9 @@ async function countSends(db: Db, phoneHash: string, ipHash: string) {
 
 function limitError(reason: SmsLimitReason, phone: string): APIError {
   if (reason === 'DAILY_CAP') {
-    console.warn(
-      `[sms] Tope diario de SMS alcanzado (SMS_DAILY_CAP=${env.SMS_DAILY_CAP}); envío a ${maskPhone(phone)} bloqueado`,
+    log.warn(
+      { dailyCap: env.SMS_DAILY_CAP, phoneMasked: maskPhone(phone) },
+      'SMS daily cap reached; send blocked',
     );
     return new APIError('SERVICE_UNAVAILABLE', {
       code: 'SMS_DAILY_CAP_REACHED',
@@ -217,8 +221,9 @@ export async function reserveSmsSend(phone: string, ip: string): Promise<void> {
     // Ráfaga: no se obtuvo conexión o el bloqueo a tiempo (P2028). Se responde
     // 503 (nunca 500) y no se envía.
     if (isTransactionTimeout(err)) {
-      console.warn(
-        `[sms] Transacción de límites agotó el tiempo; envío a ${maskPhone(phone)} bloqueado`,
+      log.warn(
+        { phoneMasked: maskPhone(phone) },
+        'SMS limits transaction timed out; send blocked',
       );
       throw busyError();
     }

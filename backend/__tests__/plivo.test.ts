@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { captured } from './helpers/mockLogger';
 
 /**
  * Cliente SMS de Plivo (REQ-005 / DCC-04).
@@ -20,6 +21,9 @@ const { envMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('../src/lib/env', () => ({ env: envMock }));
+vi.mock('../src/lib/logger', async (orig) =>
+  (await import('./helpers/mockLogger')).withCapturedLogger(await orig()),
+);
 
 const fetchMock = vi.fn();
 
@@ -33,6 +37,7 @@ describe('plivo client — sendOtp (REQ-005)', () => {
   beforeEach(() => {
     vi.resetModules();
     fetchMock.mockReset();
+    captured.clear();
     vi.stubGlobal('fetch', fetchMock);
     envMock.PLIVO_AUTH_ID = undefined;
     envMock.PLIVO_AUTH_TOKEN = undefined;
@@ -48,37 +53,31 @@ describe('plivo client — sendOtp (REQ-005)', () => {
   });
 
   it('logs the OTP with a masked phone and does not call Plivo when PLIVO_AUTH_ID is not set (dev mode)', async () => {
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const { sendOtp } = await import('../src/lib/plivo');
 
     await sendOtp('+573001234567', '123456');
 
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('+57******4567'),
-    );
-    expect(consoleSpy).not.toHaveBeenCalledWith(
-      expect.stringContaining('+573001234567'),
-    );
-    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('123456'));
+    expect(captured.entries()).toEqual([
+      expect.objectContaining({
+        level: 30,
+        module: 'plivo',
+        phoneMasked: '+57******4567',
+        devCode: '123456',
+      }),
+    ]);
+    expect(captured.text()).not.toContain('+573001234567');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('in production without credentials fails explicitly and never logs the OTP (DCC-05)', async () => {
     envMock.NODE_ENV = 'production';
-    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
-      (m) => vi.spyOn(console, m).mockImplementation(() => {}),
-    );
     const { sendOtp } = await import('../src/lib/plivo');
 
     await expect(sendOtp('+573001234567', '123456')).rejects.toThrow(
       'Plivo credentials are not configured',
     );
 
-    for (const spy of spies) {
-      for (const call of spy.mock.calls) {
-        expect(JSON.stringify(call)).not.toContain('123456');
-      }
-    }
+    expect(captured.text()).not.toContain('123456');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -89,43 +88,41 @@ describe('plivo client — sendOtp (REQ-005)', () => {
       envMock.OTP_LOG_NUMBERS = ['+573001234567'];
       // Aunque haya credenciales, el número de la demo no recibe SMS.
       setCredentials();
-      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
       const { sendOtp } = await import('../src/lib/plivo');
 
       await sendOtp('+573001234567', '654321');
 
       expect(fetchMock).not.toHaveBeenCalled();
-      expect(logSpy).toHaveBeenCalledTimes(1);
-      const line = String(logSpy.mock.calls[0]?.[0]);
-      expect(line).toContain('+57******4567');
-      expect(line).toContain('654321');
-      expect(line).not.toContain('+573001234567');
+      // El logger redacta `otp` y `phone`: el código va en `demoCode` y el
+      // teléfono, enmascarado.
+      expect(captured.entries()).toEqual([
+        expect.objectContaining({
+          level: 30,
+          module: 'plivo',
+          msg: '[otp-demo] OTP logged for demo number',
+          phoneMasked: '+57******4567',
+          demoCode: '654321',
+        }),
+      ]);
+      expect(captured.text()).not.toContain('+573001234567');
     },
   );
 
   it('demo en producción: un número fuera de OTP_LOG_NUMBERS no deja el código en el log', async () => {
     envMock.NODE_ENV = 'production';
     envMock.OTP_LOG_NUMBERS = ['+573001234567'];
-    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
-      (m) => vi.spyOn(console, m).mockImplementation(() => {}),
-    );
     const { sendOtp } = await import('../src/lib/plivo');
 
     await expect(sendOtp('+573009876543', '654321')).rejects.toThrow(
       'Plivo credentials are not configured',
     );
 
-    for (const spy of spies) {
-      for (const call of spy.mock.calls) {
-        expect(JSON.stringify(call)).not.toContain('654321');
-      }
-    }
+    expect(captured.text()).not.toContain('654321');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('POSTs the message to the Plivo REST API with Basic auth (success)', async () => {
     setCredentials();
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ message_uuid: ['uuid-1'] }), {
         status: 202,
@@ -153,13 +150,11 @@ describe('plivo client — sendOtp (REQ-005)', () => {
       text: expect.stringContaining('123456'),
     });
     // No registra el contenido del mensaje.
-    expect(consoleSpy).not.toHaveBeenCalled();
+    expect(captured.entries()).toEqual([]);
   });
 
   it('rejects on HTTP error without leaking the message or the code', async () => {
     setCredentials();
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ error: 'invalid dst' }), { status: 400 }),
     );
@@ -170,11 +165,7 @@ describe('plivo client — sendOtp (REQ-005)', () => {
     expect(err).toBeInstanceOf(Error);
     expect(err.message).toContain('400');
     expect(err.message).not.toContain('123456');
-    for (const spy of [errorSpy, logSpy]) {
-      for (const call of spy.mock.calls) {
-        expect(String(call.join(' '))).not.toContain('123456');
-      }
-    }
+    expect(captured.text()).not.toContain('123456');
   });
 
   it('wraps network errors without leaking the message', async () => {
