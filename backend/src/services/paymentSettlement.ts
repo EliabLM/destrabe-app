@@ -23,3 +23,18 @@ export async function settlePendingPayment(
   });
   return count === 1;
 }
+
+/**
+ * Transición FAILED → PENDING de un Payment (#81): el cliente reintenta tras un
+ * rechazo. Conserva importe y comisión; limpia la referencia de la pasarela
+ * para que `init` registre la nueva. Solo actúa si el pago sigue FAILED.
+ *
+ * @returns `true` si el pago cambió; `false` si ya no estaba FAILED.
+ */
+export async function reopenFailedPayment(paymentId: string): Promise<boolean> {
+  const { count } = await prisma.payment.updateMany({
+    where: { id: paymentId, status: 'FAILED' },
+    data: { status: 'PENDING', mpPaymentId: null },
+  });
+  return count === 1;
+}
