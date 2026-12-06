@@ -281,7 +281,13 @@ servicesRouter.get('/:id', async (req, res, next) => {
       include: {
         client: true,
         payment: {
-          select: { id: true, status: true, amount: true, commission: true },
+          select: {
+            id: true,
+            status: true,
+            amount: true,
+            commission: true,
+            operatorAmount: true,
+          },
         },
       },
     });
