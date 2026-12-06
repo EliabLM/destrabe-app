@@ -29,6 +29,18 @@ describe('toUserMessage', () => {
     );
   });
 
+  it('traduce los códigos de pago', () => {
+    expect(toUserMessage(http(409, { code: 'PAYMENT_PENDING' }))).toMatch(
+      /pago/,
+    );
+    expect(toUserMessage(http(409, { code: 'ALREADY_PROCESSED' }))).toMatch(
+      /ya fue procesado/,
+    );
+    expect(toUserMessage(http(502, { code: 'MERCADOPAGO_ERROR' }))).toMatch(
+      /MercadoPago/,
+    );
+  });
+
   it('código desconocido: nunca muestra el texto de Axios', () => {
     const msg = toUserMessage(http(409, { code: 'ALGO_NUEVO' }));
     expect(msg).not.toMatch(/status code|Request failed/);

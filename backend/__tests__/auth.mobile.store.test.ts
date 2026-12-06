@@ -114,6 +114,46 @@ describe('ciclo de sesión móvil', () => {
     expect(storage.token).toBeNull();
   });
 
+  it('un 404 de /api/me borra la sesión local', async () => {
+    storage.token = 'signed-token';
+    getMeMock.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404 },
+    });
+    await authStore.getState().hydrate();
+    expect(authStore.getState()).toMatchObject({
+      token: null,
+      user: null,
+      sessionError: null,
+    });
+    expect(storage.token).toBeNull();
+  });
+
+  it('un 503 conserva la sesión para reintentar', async () => {
+    storage.token = 'signed-token';
+    getMeMock.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 503 },
+    });
+    await authStore.getState().hydrate();
+    expect(authStore.getState()).toMatchObject({
+      token: 'signed-token',
+      sessionError: 'unreachable',
+    });
+  });
+
+  it('logout sin red limpia la sesión local sin lanzar', async () => {
+    await authStore.getState().login('signed-token', {
+      id: 'u1',
+      phone: '+573001112233',
+      role: UserRole.CLIENT,
+    });
+    signOutMock.mockRejectedValue({ isAxiosError: true });
+    await expect(authStore.getState().logout()).resolves.toBeUndefined();
+    expect(authStore.getState().token).toBeNull();
+    expect(storage.token).toBeNull();
+  });
+
   it('un error de red no borra la sesión: queda para reintentar', async () => {
     storage.token = 'signed-token';
     getMeMock.mockRejectedValue({ isAxiosError: true, code: 'ERR_NETWORK' });

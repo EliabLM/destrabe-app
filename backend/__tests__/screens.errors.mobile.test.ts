@@ -34,6 +34,7 @@ describe('pantallas: sesión y ADMIN', () => {
     expect(root).toContain('sessionError');
     expect(root).toContain("'ADMIN'");
     expect(read('screens/OfflineScreen.tsx')).toContain('Reintentar');
+    expect(read('screens/OfflineScreen.tsx')).toContain('Cerrar sesión');
     expect(read('screens/AdminScreen.tsx')).toContain(
       'Usa el panel de administración',
     );
