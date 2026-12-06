@@ -1,6 +1,9 @@
 import { env } from './env';
+import { logger } from './logger';
 import { maskPhone } from './logMask';
 import { isOtpLogNumber, isSmsProviderConfigured } from './otpDelivery';
+
+const log = logger.child({ module: 'plivo' });
 
 /**
  * Cliente SMS de Plivo sin SDK (DCC-04).
@@ -69,14 +72,22 @@ export async function sendOtp(phone: string, code: string): Promise<void> {
   if (isOtpLogNumber(phone)) {
     // Demo (DCC-22): solo para los números autorizados. Nunca se registra el
     // código de un número que no esté en la lista.
-    console.log(`[otp-demo] OTP for ${maskPhone(phone)}: ${code}`);
+    // `otp` y `phone` los redacta el logger: el código va en `demoCode` y el
+    // teléfono, enmascarado.
+    log.info(
+      { phoneMasked: maskPhone(phone), demoCode: code },
+      '[otp-demo] OTP logged for demo number',
+    );
     return;
   }
   if (!isSmsProviderConfigured()) {
     if (env.NODE_ENV === 'production') {
       throw new Error('Plivo credentials are not configured');
     }
-    console.log(`[dev] OTP for ${maskPhone(phone)}: ${code}`);
+    log.info(
+      { phoneMasked: maskPhone(phone), devCode: code },
+      '[dev] OTP logged (no SMS provider configured)',
+    );
     return;
   }
   await sendSms(phone, `destrabe: tu código es ${code}. Vence en 5 min.`);
