@@ -33,3 +33,5 @@ export async function getMe(): Promise<MeResponse> {
   const res = await api.get<MeResponse>('/api/me');
   return res.data;
 }
+
+export async function deleteAccount(): Promise<void> {}
