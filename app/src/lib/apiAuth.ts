@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '@destrabe/shared';
 import { api } from './api';
 
 export interface VerifyOtpResponse {
@@ -20,6 +21,7 @@ export async function otpSend(phoneNumber: string): Promise<void> {
 /**
  * Verify OTP code.
  * POST /api/auth/phone-number/verify
+ * Envía la versión de términos aceptada: un teléfono nuevo la exige (DCC-14).
  * Better Auth devuelve el token de sesión firmado en set-auth-token (bearer plugin).
  */
 export async function otpVerify(
@@ -31,6 +33,8 @@ export async function otpVerify(
     {
       phoneNumber,
       code,
+      // La app solo llega aquí con la casilla de aceptación marcada.
+      acceptedTermsVersion: TERMS_VERSION,
     },
   );
   const token = res.headers['set-auth-token'];
