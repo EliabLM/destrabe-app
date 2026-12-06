@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CENTER } from '@destrabe/shared';
 import {
+  availabilityRequest,
   initialPickerCenter,
   locationFromPermission,
   withTimeout,
@@ -62,5 +63,31 @@ describe('withTimeout', () => {
     await expect(
       withTimeout(Promise.reject(new Error('x')), 1000),
     ).resolves.toBeNull();
+  });
+});
+
+describe('availabilityRequest', () => {
+  const pos = { lat: 10.42, lng: -75.53 };
+
+  it('activar sin ubicación pide elegirla', () => {
+    expect(availabilityRequest(null, true)).toEqual({ kind: 'needs-location' });
+  });
+
+  it('activar con ubicación envía coordenadas y disponible', () => {
+    expect(availabilityRequest(pos, true)).toEqual({
+      kind: 'send',
+      payload: { lastLatitude: 10.42, lastLongitude: -75.53, available: true },
+    });
+  });
+
+  it('apagar con ubicación envía disponible false', () => {
+    expect(availabilityRequest(pos, false)).toEqual({
+      kind: 'send',
+      payload: { lastLatitude: 10.42, lastLongitude: -75.53, available: false },
+    });
+  });
+
+  it('apagar sin ubicación no la exige ni envía nada', () => {
+    expect(availabilityRequest(null, false)).toEqual({ kind: 'local-only' });
   });
 });
