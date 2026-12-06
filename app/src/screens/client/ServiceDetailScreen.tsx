@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { toUserMessage } from '../../lib/userMessage';
 import {
   View,
   Text,
@@ -97,7 +98,7 @@ export default function ServiceDetailScreen() {
         ]);
       }
     } catch (err: unknown) {
-      const error = err as { response?: { status?: number }; message?: string };
+      const error = err as { response?: { status?: number } };
       const changedTo = quoteChangedAmount(err);
       if (changedTo !== null) {
         // #62: el operador cambió el precio; se muestra el nuevo para decidir.
@@ -113,7 +114,7 @@ export default function ServiceDetailScreen() {
           [{ text: 'OK', onPress: () => fetchServiceAndQuotes() }],
         );
       } else {
-        Alert.alert('Error', error?.message ?? 'Error al aceptar cotización');
+        Alert.alert('Error', toUserMessage(err, 'Error al aceptar cotización'));
       }
     } finally {
       setAcceptingId(null);

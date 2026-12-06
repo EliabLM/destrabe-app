@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toUserMessage } from '../../lib/userMessage';
 import {
   Text,
   TextInput,
@@ -55,8 +56,7 @@ export default function PhoneScreen() {
       await uiStore.getState().withLoading('otpSend', () => otpSend(cleaned));
       nav.navigate('Code', { phoneNumber: cleaned });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al enviar código';
-      Alert.alert('Error', msg);
+      Alert.alert('Error', toUserMessage(err, 'Error al enviar código'));
     }
   };
 

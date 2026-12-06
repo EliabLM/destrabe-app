@@ -4,7 +4,7 @@
 
 ## D1 — `app/src/lib/userMessage.ts`
 
-Función pura, sin importar Axios (detecta `isAxiosError` por propiedad). Orden: red → `code` → estado → fallback. Tabla de códigos: `INVALID_PHONE_NUMBER` (solo móviles colombianos), `TOO_MANY_OTP_REQUESTS`, `SMS_DAILY_CAP_REACHED`, `SMS_TEMPORARILY_UNAVAILABLE`, `OTP_LOGIN_RESTRICTED`, `INVALID_OTP`, `OTP_EXPIRED`, `TOO_MANY_ATTEMPTS`, `TERMS_NOT_ACCEPTED`, `RATE_LIMITED`, `VALIDATION_ERROR`, `INVALID_TRANSITION`, `INVALID_INVITATION`, `PROFILE_ALREADY_EXISTS`, `OPERATOR_PROFILE_REQUIRED`, `OPERATOR_NOT_AVAILABLE`, `ALREADY_ACCEPTED`, `QUOTE_CHANGED`, `SERVICE_EXPIRED`, `NOT_FOUND`, `FORBIDDEN`, `UNAUTHORIZED`, `INTERNAL_ERROR`. `apiErrorMessage` y `quoteErrorMessage` se eliminan (sus usos pasan a `toUserMessage`).
+Función pura, sin importar Axios (detecta `isAxiosError` por propiedad). Orden: red → `code` → estado → fallback. Tabla de códigos: `INVALID_PHONE_NUMBER` (solo móviles colombianos), `TOO_MANY_OTP_REQUESTS`, `SMS_DAILY_CAP_REACHED`, `SMS_TEMPORARILY_UNAVAILABLE`, `OTP_LOGIN_RESTRICTED`, `INVALID_OTP`, `OTP_EXPIRED`, `TOO_MANY_ATTEMPTS`, `TERMS_NOT_ACCEPTED`, `RATE_LIMITED`, `VALIDATION_ERROR`, `INVALID_TRANSITION`, `INVALID_INVITATION`, `PROFILE_ALREADY_EXISTS`, `OPERATOR_PROFILE_REQUIRED`, `OPERATOR_NOT_AVAILABLE`, `ALREADY_ACCEPTED`, `QUOTE_CHANGED`, `SERVICE_EXPIRED`, `NOT_FOUND`, `FORBIDDEN`, `UNAUTHORIZED`, `INTERNAL_ERROR`. `apiErrorMessage` pasa a delegar en `toUserMessage`; `quoteErrorMessage` se conserva (devuelve `null` si no aplica) y las pantallas usan `toUserMessage` como último recurso.
 
 ## D2 — Sesión
 

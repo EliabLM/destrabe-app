@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { toUserMessage } from '../../lib/userMessage';
 import {
   View,
   Text,
@@ -60,21 +61,14 @@ export default function ActiveServiceScreen() {
         { text: 'OK', onPress: () => fetchActive() },
       ]);
     } catch (err: unknown) {
-      const error = err as {
-        response?: { status?: number; data?: { message?: string } };
-        message?: string;
-      };
+      const error = err as { response?: { status?: number } };
       if (error?.response?.status === 409) {
         Alert.alert(
           'Pago pendiente',
           'El pago debe confirmarse antes de completar el servicio.',
         );
       } else {
-        const msg =
-          error?.response?.data?.message ??
-          error?.message ??
-          'Error al completar servicio';
-        Alert.alert('Error', msg);
+        Alert.alert('Error', toUserMessage(err, 'Error al completar servicio'));
       }
     } finally {
       setCompleting(false);

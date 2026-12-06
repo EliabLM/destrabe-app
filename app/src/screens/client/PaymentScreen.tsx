@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { toUserMessage } from '../../lib/userMessage';
 import {
   View,
   Text,
@@ -149,15 +150,7 @@ export default function PaymentScreen() {
       // Browser closed — start polling
       pollPayment();
     } catch (err: unknown) {
-      const error = err as {
-        response?: { data?: { message?: string } };
-        message?: string;
-      };
-      const msg =
-        error?.response?.data?.message ??
-        error?.message ??
-        'Error al iniciar pago';
-      setError(msg);
+      setError(toUserMessage(err, 'Error al iniciar pago'));
       setState('idle');
     }
   };
@@ -171,13 +164,7 @@ export default function PaymentScreen() {
       if (fresh) setPayment(fresh);
       setState(result === 'approved' ? 'confirmed' : 'failed');
     } catch (err: unknown) {
-      const e = err as {
-        response?: { data?: { message?: string } };
-        message?: string;
-      };
-      setError(
-        e?.response?.data?.message ?? e?.message ?? 'Error al simular el pago',
-      );
+      setError(toUserMessage(err, 'Error al simular el pago'));
       setState('idle');
     }
   };

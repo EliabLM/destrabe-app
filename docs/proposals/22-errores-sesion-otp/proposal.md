@@ -12,7 +12,7 @@
 
 ## Qué cambia (solo app)
 
-- `toUserMessage(err)`: traduce `code` (y red / estado HTTP) a un mensaje en español, incluidos los del OTP (`INVALID_PHONE_NUMBER`, `TOO_MANY_OTP_REQUESTS`, `SMS_DAILY_CAP_REACHED`, `SMS_TEMPORARILY_UNAVAILABLE`, `OTP_LOGIN_RESTRICTED`). Sustituye a `apiErrorMessage` y `quoteErrorMessage`; lo usan todas las pantallas.
+- `toUserMessage(err)`: traduce `code` (y red / estado HTTP) a un mensaje en español, incluidos los del OTP (`INVALID_PHONE_NUMBER`, `TOO_MANY_OTP_REQUESTS`, `SMS_DAILY_CAP_REACHED`, `SMS_TEMPORARILY_UNAVAILABLE`, `OTP_LOGIN_RESTRICTED`). Lo usan todas las pantallas (`apiErrorMessage` delega en él).
 - `hydrate` borra la sesión solo ante 401; ante otro fallo conserva el token y la app muestra "Sin conexión" con "Reintentar".
 - Botón "Cerrar sesión" en la pantalla Cuenta (cliente y operador).
 - `CodeScreen`: "Reenviar código" con cuenta atrás de 60 s.

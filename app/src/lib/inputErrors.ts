@@ -1,3 +1,5 @@
+import { toUserMessage } from './userMessage';
+
 /** Lo mínimo de un esquema zod (v3 o v4) que usa este módulo. */
 interface SafeParseSchema {
   safeParse(value: unknown):
@@ -40,16 +42,7 @@ export function validationMessage(
     .join('\n')}`;
 }
 
-/** Mensaje legible de un error de la API (`{ error, code }` o `message`). */
+/** Mensaje en español de un error de la API (ver `toUserMessage`). */
 export function apiErrorMessage(err: unknown, fallback: string): string {
-  const error = err as {
-    response?: { data?: { message?: string; error?: string } };
-    message?: string;
-  };
-  return (
-    error?.response?.data?.message ??
-    error?.response?.data?.error ??
-    error?.message ??
-    fallback
-  );
+  return toUserMessage(err, fallback);
 }
