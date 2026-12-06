@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LocationPicker from '../../components/LocationPicker';
 import { updateLocation } from '../../lib/apiOnboarding';
+import { availabilityRequest } from '../../lib/location';
 
 /** Disponibilidad del operador con la ubicación elegida en el mapa (GPS o pin). */
 export default function AvailableToggleScreen() {
@@ -19,18 +20,22 @@ export default function AvailableToggleScreen() {
   );
   const [toggling, setToggling] = useState(false);
 
-  const handleToggle = async (value: boolean) => {
-    if (!position) {
+  const apply = async (
+    pos: { lat: number; lng: number } | null,
+    value: boolean,
+  ) => {
+    const req = availabilityRequest(pos, value);
+    if (req.kind === 'needs-location') {
       Alert.alert('Ubicación', 'Elige tu ubicación en el mapa primero.');
+      return;
+    }
+    if (req.kind === 'local-only') {
+      setAvailable(value);
       return;
     }
     setToggling(true);
     try {
-      await updateLocation({
-        lastLatitude: position.lat,
-        lastLongitude: position.lng,
-        available: value,
-      });
+      await updateLocation(req.payload);
       setAvailable(value);
     } catch (err: unknown) {
       const error = err as {
@@ -45,6 +50,15 @@ export default function AvailableToggleScreen() {
     } finally {
       setToggling(false);
     }
+  };
+
+  const handleToggle = (value: boolean) => apply(position, value);
+
+  // Si ya está disponible y mueve el pin, el servidor recibe el punto nuevo.
+  const handlePick = (lat: number, lng: number) => {
+    const next = { lat, lng };
+    setPosition(next);
+    if (available) apply(next, true);
   };
 
   return (
@@ -87,7 +101,7 @@ export default function AvailableToggleScreen() {
         <LocationPicker
           latitude={position?.lat ?? null}
           longitude={position?.lng ?? null}
-          onPick={(lat, lng) => setPosition({ lat, lng })}
+          onPick={handlePick}
         />
       </View>
     </SafeAreaView>

@@ -56,3 +56,36 @@ export function withTimeout<T>(
     );
   });
 }
+
+export type AvailabilityRequest =
+  | { kind: 'needs-location' }
+  | { kind: 'local-only' }
+  | {
+      kind: 'send';
+      payload: {
+        lastLatitude: number;
+        lastLongitude: number;
+        available: boolean;
+      };
+    };
+
+/**
+ * Qué hacer al cambiar la disponibilidad. Activar exige ubicación; apagar no:
+ * sin ubicación el operador nunca llegó a estar disponible en el servidor.
+ */
+export function availabilityRequest(
+  position: { lat: number; lng: number } | null,
+  available: boolean,
+): AvailabilityRequest {
+  if (!position) {
+    return available ? { kind: 'needs-location' } : { kind: 'local-only' };
+  }
+  return {
+    kind: 'send',
+    payload: {
+      lastLatitude: position.lat,
+      lastLongitude: position.lng,
+      available,
+    },
+  };
+}
