@@ -7,7 +7,7 @@ import {
   redeemInvitation,
 } from '../../src/services/operatorInvitation';
 
-const phone = '+56912345678';
+const phone = '+573012345678';
 beforeAll(async () => {
   await prisma.$connect();
 });
@@ -20,7 +20,7 @@ afterAll(async () => {
 async function users() {
   const admin = await prisma.user.create({
     data: {
-      phoneNumber: '+56911111111',
+      phoneNumber: '+573011111111',
       role: 'ADMIN',
       phoneNumberVerified: true,
     },
@@ -82,7 +82,7 @@ describe('invitación y canje en DB aislada', () => {
     expect(await redeemInvitation(session.id, issued.token)).toBe('forbidden');
     await prisma.user.update({
       where: { id: client.id },
-      data: { phoneNumberVerified: true, phoneNumber: '+56922222222' },
+      data: { phoneNumberVerified: true, phoneNumber: '+573022222222' },
     });
     expect(await redeemInvitation(session.id, issued.token)).toBe('invalid');
     await prisma.user.update({
