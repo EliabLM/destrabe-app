@@ -42,6 +42,20 @@ export class AlreadyAcceptedError extends Error {
   }
 }
 
+/**
+ * #23: el servicio venció (`expiresAt` pasado) pero el barrido aún no lo
+ * canceló; sigue PENDING/QUOTED y no admite cotizar ni aceptar.
+ */
+export class ServiceExpiredError extends Error {
+  status = 409;
+  code = 'SERVICE_EXPIRED' as const;
+
+  constructor(message = 'Service expired') {
+    super(message);
+    this.name = 'ServiceExpiredError';
+  }
+}
+
 // ─── Router /services/:id/quotes ─────────────────────────────────────────────
 
 export const serviceQuotesRouter = Router();
@@ -102,8 +116,11 @@ serviceQuotesRouter.post(
       // reemplaza a la anterior. La fila del servicio se bloquea para que una
       // aceptación simultánea no cobre un importe distinto del guardado.
       const result = await prisma.$transaction(async (tx) => {
-        const [locked] = await tx.$queryRaw<{ status: ServiceStatus }[]>`
-          SELECT status FROM "Service" WHERE id = ${serviceId} FOR UPDATE`;
+        const [locked] = await tx.$queryRaw<
+          { status: ServiceStatus; expired: boolean }[]
+        >`
+          SELECT status, "expiresAt" <= NOW() AS expired
+          FROM "Service" WHERE id = ${serviceId} FOR UPDATE`;
         if (
           !locked ||
           (locked.status !== ServiceStatus.PENDING &&
@@ -111,6 +128,8 @@ serviceQuotesRouter.post(
         ) {
           return null;
         }
+        // #23: vencido aunque el barrido no haya pasado todavía.
+        if (locked.expired) throw new ServiceExpiredError();
 
         const key = {
           serviceId_operatorProfileId: {
@@ -277,8 +296,14 @@ quotesAcceptRouter.post(
       // bloquear el servicio, y la comisión se calcula aquí y solo aquí.
       try {
         const updated = await prisma.$transaction(async (tx) => {
+          // #23: además de QUOTED, el servicio no debe haber vencido aunque
+          // el barrido no lo haya cancelado todavía.
           const { count } = await tx.service.updateMany({
-            where: { id: service.id, status: ServiceStatus.QUOTED },
+            where: {
+              id: service.id,
+              status: ServiceStatus.QUOTED,
+              expiresAt: { gt: new Date() },
+            },
             data: {
               status: ServiceStatus.ACTIVE,
               acceptedQuoteId: quote.id,
@@ -286,14 +311,17 @@ quotesAcceptRouter.post(
             },
           });
           if (count !== 1) {
-            // Otra petición lo aceptó o el barrido lo canceló entre la
-            // lectura y la transacción.
+            // Otra petición lo aceptó, el barrido lo canceló entre la
+            // lectura y la transacción, o venció y sigue QUOTED (#23).
             const now = await tx.service.findUniqueOrThrow({
               where: { id: service.id },
               select: { status: true },
             });
             if (now.status === ServiceStatus.ACTIVE) {
               throw new AlreadyAcceptedError();
+            }
+            if (now.status === ServiceStatus.QUOTED) {
+              throw new ServiceExpiredError();
             }
             throw new ConflictError(
               `Cannot accept a quote on a ${now.status} service`,
