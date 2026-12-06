@@ -42,12 +42,13 @@ export async function listQuotes(serviceId: string): Promise<QuoteItem[]> {
 export async function createQuote(
   serviceId: string,
   data: CreateQuoteInput,
-): Promise<CreateQuoteResponse> {
+): Promise<CreateQuoteResponse & { replaced: boolean }> {
   const res = await api.post<CreateQuoteResponse>(
     `/services/${serviceId}/quotes`,
     data,
   );
-  return res.data;
+  // 200 = reemplazó una cotización anterior; 201 = cotización nueva.
+  return { ...res.data, replaced: res.status === 200 };
 }
 
 /**
