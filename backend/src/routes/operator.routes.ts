@@ -14,7 +14,11 @@ import {
   updateLocationSchema,
 } from '@destrabe/shared';
 import { prisma } from '../lib/prisma';
-import { decodeListCursor } from '../lib/listCursor';
+import {
+  afterCursor,
+  decodeListCursor,
+  encodeListCursor,
+} from '../lib/listCursor';
 
 /**
  * Operator routes — cambio-008 / D1-D2 / REQ-OP-001, REQ-OP-002.
@@ -126,7 +130,9 @@ operatorRouter.get(
   async (req, res, next) => {
     try {
       const r = req as OperatorRequest;
-      const { cursor } = r.validated!['query'] as ListOperatorServicesQuery;
+      const { limit, cursor, status } = r.validated![
+        'query'
+      ] as ListOperatorServicesQuery;
       const position = cursor ? decodeListCursor(cursor) : null;
       if (cursor && !position) {
         return res
@@ -140,10 +146,45 @@ operatorRouter.get(
       });
       if (!profile) return res.json({ items: [], nextCursor: null });
 
+      // REQ-OS-005: mismo keyset que GET /services.
       const rows = await prisma.service.findMany({
-        where: { assignedOperatorProfileId: profile.id },
+        where: {
+          assignedOperatorProfileId: profile.id,
+          ...(status ? { status } : {}),
+          ...(position ? afterCursor(position) : {}),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        // REQ-OS-004: selección explícita; del cliente solo nombre y teléfono.
+        select: {
+          id: true,
+          type: true,
+          status: true,
+          originLat: true,
+          originLng: true,
+          originAddress: true,
+          destLat: true,
+          destLng: true,
+          destAddress: true,
+          description: true,
+          createdAt: true,
+          client: {
+            select: { user: { select: { name: true, phoneNumber: true } } },
+          },
+          payment: { select: { status: true, amount: true } },
+        },
       });
-      return res.json({ items: rows, nextCursor: null });
+      const hasMore = rows.length > limit;
+      const page = rows.slice(0, limit);
+      const last = page.at(-1);
+      return res.json({
+        items: page.map(({ client, createdAt, ...rest }) => ({
+          ...rest,
+          createdAt: createdAt.toISOString(),
+          client: client.user,
+        })),
+        nextCursor: hasMore && last ? encodeListCursor(last) : null,
+      });
     } catch (err) {
       next(err);
     }
