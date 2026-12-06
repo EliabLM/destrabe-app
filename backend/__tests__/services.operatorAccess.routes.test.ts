@@ -17,6 +17,8 @@ const m = vi.hoisted(() => ({
   session: vi.fn(),
   serviceFindUnique: vi.fn(),
   serviceUpdate: vi.fn(),
+  serviceUpdateMany: vi.fn(),
+  serviceFindUniqueOrThrow: vi.fn(),
   serviceCreate: vi.fn(),
   operatorFindUnique: vi.fn(),
   clientUpsert: vi.fn(),
@@ -36,6 +38,8 @@ vi.mock('../src/lib/prisma', () => ({
     service: {
       findUnique: m.serviceFindUnique,
       update: m.serviceUpdate,
+      updateMany: m.serviceUpdateMany,
+      findUniqueOrThrow: m.serviceFindUniqueOrThrow,
       create: m.serviceCreate,
     },
     operatorProfile: { findUnique: m.operatorFindUnique },
@@ -368,13 +372,37 @@ describe('PATCH /services/:id/status — rol OPERATOR', () => {
       svc({ status: 'ACTIVE', assignedOperatorProfileId: 'op-a' }),
     );
     m.paymentFindUnique.mockResolvedValue({ status: 'CONFIRMED' });
-    m.serviceUpdate.mockResolvedValue({ id: 'svc-1', status: 'COMPLETED' });
+    m.serviceUpdateMany.mockResolvedValue({ count: 1 });
+    m.serviceFindUniqueOrThrow.mockResolvedValue({
+      id: 'svc-1',
+      status: 'COMPLETED',
+    });
     const res = await patch('COMPLETED');
     expect(res.status).toBe(200);
-    expect(m.serviceUpdate).toHaveBeenCalledWith({
-      where: { id: 'svc-1' },
+    expect(res.body.status).toBe('COMPLETED');
+    // #23: la escritura condiciona el estado de origen y el pago confirmado.
+    expect(m.serviceUpdateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'svc-1',
+        status: 'ACTIVE',
+        payment: { is: { status: 'CONFIRMED' } },
+      },
       data: { status: 'COMPLETED' },
     });
+    expect(m.serviceUpdate).not.toHaveBeenCalled();
+  });
+
+  it('#23: 409 si el servicio cambió entre la lectura y la escritura', async () => {
+    as('op-a-user', 'OPERATOR');
+    operatorProfile('op-a');
+    m.serviceFindUnique.mockResolvedValue(
+      svc({ status: 'ACTIVE', assignedOperatorProfileId: 'op-a' }),
+    );
+    m.paymentFindUnique.mockResolvedValue({ status: 'CONFIRMED' });
+    m.serviceUpdateMany.mockResolvedValue({ count: 0 });
+    const res = await patch('COMPLETED');
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
   });
 
   it('cliente ajeno → 403; dueño cancela PENDING → 200; ADMIN → 403', async () => {
@@ -382,10 +410,39 @@ describe('PATCH /services/:id/status — rol OPERATOR', () => {
     as('other-client', 'CLIENT');
     expect((await patch('CANCELLED')).status).toBe(403);
     as('client-user', 'CLIENT');
-    m.serviceUpdate.mockResolvedValue({ id: 'svc-1', status: 'CANCELLED' });
+    m.serviceUpdateMany.mockResolvedValue({ count: 1 });
+    m.serviceFindUniqueOrThrow.mockResolvedValue({
+      id: 'svc-1',
+      status: 'CANCELLED',
+    });
     expect((await patch('CANCELLED')).status).toBe(200);
     as('admin', 'ADMIN');
     expect((await patch('CANCELLED')).status).toBe(403);
+  });
+
+  it('#23: el dueño cancela un QUOTED solo si sigue QUOTED', async () => {
+    as('client-user', 'CLIENT');
+    m.serviceFindUnique.mockResolvedValue(svc({ status: 'QUOTED' }));
+    m.serviceUpdateMany.mockResolvedValue({ count: 1 });
+    m.serviceFindUniqueOrThrow.mockResolvedValue({
+      id: 'svc-1',
+      status: 'CANCELLED',
+    });
+    expect((await patch('CANCELLED')).status).toBe(200);
+    expect(m.serviceUpdateMany).toHaveBeenCalledWith({
+      where: { id: 'svc-1', status: 'QUOTED' },
+      data: { status: 'CANCELLED' },
+    });
+    expect(m.serviceUpdate).not.toHaveBeenCalled();
+  });
+
+  it('#23: cancelar un QUOTED que otra petición aceptó → 409', async () => {
+    as('client-user', 'CLIENT');
+    m.serviceFindUnique.mockResolvedValue(svc({ status: 'QUOTED' }));
+    m.serviceUpdateMany.mockResolvedValue({ count: 0 });
+    const res = await patch('CANCELLED');
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
   });
 });
 
@@ -445,7 +502,11 @@ describe('POST /quotes/:id/accept — fija el operador asignado', () => {
     const res = await request(createApp()).post('/quotes/q-a/accept').send({});
     expect(res.status).toBe(200);
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: 'svc-1', status: 'QUOTED' },
+      where: {
+        id: 'svc-1',
+        status: 'QUOTED',
+        expiresAt: { gt: expect.any(Date) },
+      },
       data: {
         status: 'ACTIVE',
         acceptedQuoteId: 'q-a',
