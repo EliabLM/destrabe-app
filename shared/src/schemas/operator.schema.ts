@@ -6,6 +6,13 @@ import {
   longitudeSchema,
   TRUCK_TYPE_MAX_LENGTH,
 } from './inputBounds.schema';
+import { ServiceStatus } from '../types/service';
+import { paymentStatusSchema } from './payment.schema';
+import {
+  listServicesQuerySchema,
+  serviceStatusSchema,
+  serviceTypeSchema,
+} from './service.schema';
 
 /**
  * Schema for `POST /api/operator/profile` (cambio-008 / D1 / REQ-OP-001).
@@ -47,9 +54,61 @@ export const updateLocationSchema = z.object({
   available: z.boolean().optional(),
 });
 
+/**
+ * Schema for `GET /api/operator/services` query (#17 / REQ-OS-002).
+ * Mismas reglas de `limit` y `cursor` que `GET /services`, más `status`
+ * opcional (ACTIVE o COMPLETED). Estricto: la identidad sale de la sesión.
+ */
+export const listOperatorServicesQuerySchema = listServicesQuerySchema
+  .extend({
+    status: z.enum([ServiceStatus.ACTIVE, ServiceStatus.COMPLETED]).optional(),
+  })
+  .strict();
+
+/** Elemento de la lista del operador (#17 / REQ-OS-004). */
+export const operatorServiceItemSchema = z
+  .object({
+    id: z.string(),
+    type: serviceTypeSchema,
+    status: serviceStatusSchema,
+    originLat: z.number(),
+    originLng: z.number(),
+    originAddress: z.string().nullable(),
+    destLat: z.number().nullable(),
+    destLng: z.number().nullable(),
+    destAddress: z.string().nullable(),
+    description: z.string().nullable(),
+    createdAt: z.string().datetime(),
+    client: z
+      .object({
+        name: z.string().nullable(),
+        phoneNumber: z.string().nullable(),
+      })
+      .strict(),
+    payment: z
+      .object({ status: paymentStatusSchema, amount: z.number().int() })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+
+export const listOperatorServicesResponseSchema = z
+  .object({
+    items: z.array(operatorServiceItemSchema),
+    nextCursor: z.string().nullable(),
+  })
+  .strict();
+
 // ─── Inferred types ──────────────────────────────────────────────────────────
 
 export type CreateOperatorProfileInput = z.infer<
   typeof createOperatorProfileSchema
 >;
 export type UpdateLocationInput = z.infer<typeof updateLocationSchema>;
+export type ListOperatorServicesQuery = z.infer<
+  typeof listOperatorServicesQuerySchema
+>;
+export type OperatorServiceItem = z.infer<typeof operatorServiceItemSchema>;
+export type ListOperatorServicesResponse = z.infer<
+  typeof listOperatorServicesResponseSchema
+>;
