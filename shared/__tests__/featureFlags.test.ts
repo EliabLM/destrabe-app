@@ -3,7 +3,11 @@ import { FEATURE_FLAGS, isFeatureFlag, meFeaturesResponseSchema } from '../src';
 
 describe('catálogo de feature flags', () => {
   it('incluye los flags iniciales', () => {
-    expect(FEATURE_FLAGS).toEqual(['pagoSimulado', 'ubicacionGps']);
+    expect(FEATURE_FLAGS).toEqual([
+      'pagoSimulado',
+      'ubicacionGps',
+      'reintentoPago',
+    ]);
   });
 
   it('isFeatureFlag reconoce solo flags del catálogo', () => {
