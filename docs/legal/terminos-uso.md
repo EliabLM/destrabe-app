@@ -8,7 +8,7 @@ Versión 2026-12-06 · Vigente desde el 6 de diciembre de 2026
 
 ## 1. Quiénes somos
 
-Destrabe es una aplicación de [NOMBRE] que conecta a personas que necesitan una grúa (clientes) con operadores de grúa. Destrabe no presta el servicio de grúa: lo presta el operador que el cliente elige. Contacto: [CORREO]
+Destrabe es una aplicación de Eliab López Murillo que conecta a personas que necesitan una grúa (clientes) con operadores de grúa. Destrabe no presta el servicio de grúa: lo presta el operador que el cliente elige. Contacto: eliablopez@hotmail.com
 
 ## 2. Cuenta
 

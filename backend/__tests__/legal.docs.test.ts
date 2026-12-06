@@ -24,10 +24,20 @@ describe('textos legales (REQ-LEG-001, REQ-LEG-002)', () => {
       const text = doc(slug);
       expect(text.split('\n')[0]).toContain(MARCA);
       expect(text).toContain(`Versión ${TERMS_VERSION}`);
-      expect(text).toContain('[NOMBRE]');
-      expect(text).toContain('[CORREO]');
+      expect(text).not.toContain('[NOMBRE]');
+      expect(text).not.toContain('[CORREO]');
     },
   );
+
+  it('el aviso de privacidad nombra al responsable y su correo', () => {
+    const text = doc('privacidad');
+    expect(text).toContain('Eliab López Murillo');
+    expect(text).toContain('eliablopez@hotmail.com');
+  });
+
+  it('los términos nombran al responsable de la aplicación', () => {
+    expect(doc('terminos')).toContain('Eliab López Murillo');
+  });
 
   it('el aviso de privacidad trae los apartados mínimos', () => {
     const text = doc('privacidad');

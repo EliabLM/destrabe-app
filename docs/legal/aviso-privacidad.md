@@ -8,9 +8,9 @@ Versión 2026-12-06 · Vigente desde el 6 de diciembre de 2026
 
 ## 1. Responsable
 
-[NOMBRE] (en adelante, "Destrabe") es el responsable del tratamiento de tus datos personales, según la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015).
+Eliab López Murillo (en adelante, "Destrabe") es el responsable del tratamiento de tus datos personales, según la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015).
 
-Contacto: [CORREO]
+Contacto: eliablopez@hotmail.com
 
 ## 2. Datos que tratamos
 
@@ -45,7 +45,7 @@ Puedes eliminar tu cuenta desde la app (Cuenta → Eliminar mi cuenta). Quitamos
 
 ## 5. Consultas y reclamos
 
-Escribe a [CORREO] desde tu correo o indica tu teléfono registrado. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles. Si necesitamos más tiempo, te avisamos el motivo y la nueva fecha, que no pasará de 5 días hábiles adicionales en consultas ni de 8 en reclamos.
+Escribe a eliablopez@hotmail.com desde tu correo o indica tu teléfono registrado. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles. Si necesitamos más tiempo, te avisamos el motivo y la nueva fecha, que no pasará de 5 días hábiles adicionales en consultas ni de 8 en reclamos.
 
 ## 6. Encargados y transferencias
 
