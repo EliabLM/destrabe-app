@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SERVICE_DESCRIPTION_MAX_LENGTH } from '@destrabe/shared';
+import {
+  descriptionError,
+  keyboardAvoidingBehavior,
+} from '../../app/src/lib/keyboard';
+
+const SRC = join(__dirname, '../../app/src');
+
+describe('teclado en formularios (REQ-KB-001)', () => {
+  it('usa padding en Android, donde edge-to-edge no redimensiona', () => {
+    expect(keyboardAvoidingBehavior('android')).toBe('padding');
+  });
+  it('usa padding en iOS', () => {
+    expect(keyboardAvoidingBehavior('ios')).toBe('padding');
+  });
+  it.each([
+    'screens/client/NewServiceScreen.tsx',
+    'screens/onboarding/OperatorProfileScreen.tsx',
+    'screens/auth/PhoneScreen.tsx',
+    'screens/auth/CodeScreen.tsx',
+  ])('%s no limita el behavior a iOS', (rel) => {
+    const code = readFileSync(join(SRC, rel), 'utf8');
+    expect(code).not.toMatch(/'ios'\s*\?\s*'padding'\s*:\s*undefined/);
+    expect(code).toContain('keyboardAvoidingBehavior');
+  });
+});
+
+describe('descripción de Nuevo servicio (REQ-KB-002)', () => {
+  it('avisa con más de 500 caracteres e indica cuántos lleva', () => {
+    const msg = descriptionError(
+      'a'.repeat(SERVICE_DESCRIPTION_MAX_LENGTH + 1),
+    );
+    expect(msg).toContain('500');
+    expect(msg).toContain('501');
+  });
+  it('no avisa con 500 o menos', () => {
+    expect(descriptionError('a'.repeat(500))).toBeNull();
+    expect(descriptionError('')).toBeNull();
+  });
+});
