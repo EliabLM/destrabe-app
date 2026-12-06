@@ -11,10 +11,21 @@ const SRC = join(__dirname, '../../app/src');
 
 describe('teclado en formularios (REQ-KB-001)', () => {
   it('usa padding en Android, donde edge-to-edge no redimensiona', () => {
-    expect(keyboardAvoidingBehavior('android')).toBe('padding');
+    expect(keyboardAvoidingBehavior).toHaveLength(0);
+    expect(keyboardAvoidingBehavior()).toBe('padding');
   });
   it('usa padding en iOS', () => {
-    expect(keyboardAvoidingBehavior('ios')).toBe('padding');
+    expect(keyboardAvoidingBehavior()).toBe('padding');
+  });
+  it.each([
+    'screens/client/NewServiceScreen.tsx',
+    'screens/onboarding/OperatorProfileScreen.tsx',
+  ])('%s descuenta el header nativo del stack', (rel) => {
+    const code = readFileSync(join(SRC, rel), 'utf8');
+    expect(code).toContain(
+      "useHeaderHeight } from '@react-navigation/elements'",
+    );
+    expect(code).toMatch(/keyboardVerticalOffset=\{headerHeight\}/);
   });
   it.each([
     'screens/client/NewServiceScreen.tsx',
