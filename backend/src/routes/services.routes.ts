@@ -452,17 +452,25 @@ servicesRouter.patch(
             'Cannot cancel a service with a confirmed payment',
           );
         }
-        const { count } = await prisma.service.updateMany({
-          where: {
-            id: serviceId,
-            status: ServiceStatus.ACTIVE,
-            payment: { isNot: { status: 'CONFIRMED' } },
-          },
-          data: { status: ServiceStatus.CANCELLED },
+        // Servicio y pago en una transacción: el pago PENDING queda FAILED
+        // para que un simulate o webhook tardío no lo confirme (REQ-RP-002).
+        await prisma.$transaction(async (tx) => {
+          const { count } = await tx.service.updateMany({
+            where: {
+              id: serviceId,
+              status: ServiceStatus.ACTIVE,
+              payment: { isNot: { status: 'CONFIRMED' } },
+            },
+            data: { status: ServiceStatus.CANCELLED },
+          });
+          if (count !== 1) {
+            throw new ConflictError('Service changed, try again');
+          }
+          await tx.payment.updateMany({
+            where: { serviceId, status: 'PENDING' },
+            data: { status: 'FAILED' },
+          });
         });
-        if (count !== 1) {
-          throw new ConflictError('Service changed, try again');
-        }
         return res.json(
           await prisma.service.findUniqueOrThrow({ where: { id: serviceId } }),
         );
