@@ -26,7 +26,13 @@ describe('LOG_LEVEL', () => {
   });
 
   it('usa info si falta', () => {
-    expect(parseEnv({ NODE_ENV: 'development' }).LOG_LEVEL).toBe('info');
+    const dev = {
+      NODE_ENV: 'development',
+      BETTER_AUTH_SECRET: 'x'.repeat(32),
+      BETTER_AUTH_URL: 'http://localhost:3000',
+      PAYMENT_WEBHOOK_TOKEN: 'placeholder',
+    };
+    expect(parseEnv(dev).LOG_LEVEL).toBe('info');
   });
 
   it('en pruebas queda en silent si falta', () => {

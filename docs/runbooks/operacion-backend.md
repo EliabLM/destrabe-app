@@ -15,6 +15,7 @@ Las sondas que responden bien no se registran en el log; si una falla (por ejemp
 ## Logs
 
 - Una línea JSON por evento en stdout (`pino`). Coolify ya guarda la salida del contenedor.
+- El nivel se fija con `LOG_LEVEL` (`fatal|error|warn|info|debug|trace|silent`; por defecto `info`; un valor distinto hace fallar el arranque). Para ver más detalle basta cambiar la variable en Coolify y reiniciar; no hace falta una imagen nueva. Todos los módulos del backend escriben con este logger, sin `console.*`.
 - Cada petición lleva un `requestId`: se toma de la cabecera `X-Request-Id` si llega una válida (hasta 128 caracteres `A-Z a-z 0-9 _ . : -`) y si no se genera. Se devuelve siempre en `X-Request-Id`.
 - Por petición se registra método, ruta (sin query), estado y duración. No se registran cabeceras ni cuerpo.
 - Se ocultan (`[REDACTED]`) los campos `authorization`, `cookie`, `set-cookie`, `x-webhook-token`, `password`, `token`, `accessToken`, `refreshToken`, `secret`, `otp`, `otpCode`, `phone` y `phoneNumber`. Los números de teléfono dentro del texto de un error se enmascaran (`+57******4567`).
