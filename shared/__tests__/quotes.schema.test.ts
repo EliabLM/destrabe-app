@@ -83,8 +83,19 @@ describe('createQuoteSchema (REQ-004)', () => {
 });
 
 describe('acceptQuoteSchema (REQ-004)', () => {
-  it('parses an empty body', () => {
-    const parsed = acceptQuoteSchema.parse({});
-    expect(parsed).toEqual({});
+  it('exige expectedAmount entero dentro de los límites (#62)', () => {
+    expect(acceptQuoteSchema.parse({ expectedAmount: 50000 })).toEqual({
+      expectedAmount: 50000,
+    });
+    for (const body of [
+      {},
+      { expectedAmount: 50000.5 },
+      { expectedAmount: '50000' },
+      { expectedAmount: QUOTE_AMOUNT_MIN_COP - 1 },
+      { expectedAmount: QUOTE_AMOUNT_MAX_COP + 1 },
+      { expectedAmount: 50000, otro: 1 },
+    ]) {
+      expect(() => acceptQuoteSchema.parse(body)).toThrow(ZodError);
+    }
   });
 });

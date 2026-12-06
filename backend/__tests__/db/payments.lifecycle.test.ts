@@ -146,7 +146,7 @@ async function createAcceptedService(
 
   const acceptRes = await client
     .post(`/quotes/${quoteRes.body.id}/accept`)
-    .send({});
+    .send({ expectedAmount: 50000 });
   expect(acceptRes.status).toBe(200);
 
   // Get payment id

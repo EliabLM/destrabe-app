@@ -197,7 +197,7 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     // Al aceptar se cobra el importe vigente.
     const accept = await client
       .post(`/quotes/${first.body.id}/accept`)
-      .send({});
+      .send({ expectedAmount: 45000 });
     expect(accept.status).toBe(200);
     const payment = await prisma.payment.findUniqueOrThrow({
       where: { serviceId },
@@ -282,7 +282,9 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     const quoteRes = await operator
       .post(`/services/${serviceId}/quotes`)
       .send({ amount: 50000 });
-    await client.post(`/quotes/${quoteRes.body.id}/accept`).send({});
+    await client
+      .post(`/quotes/${quoteRes.body.id}/accept`)
+      .send({ expectedAmount: 50000 });
 
     // Second operator tries to quote on ACTIVE
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
@@ -372,7 +374,7 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
 
     const res = await client
       .post(`/quotes/${quoteRes.body.id}/accept`)
-      .send({});
+      .send({ expectedAmount: 50000 });
 
     expect(res.status).toBe(200);
     expect(res.body.status).toBe(ServiceStatus.ACTIVE);
@@ -397,10 +399,12 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
       .post(`/services/${serviceId}/quotes`)
       .send({ amount: 50000 });
 
-    await client.post(`/quotes/${quoteRes.body.id}/accept`).send({});
+    await client
+      .post(`/quotes/${quoteRes.body.id}/accept`)
+      .send({ expectedAmount: 50000 });
     const res = await client
       .post(`/quotes/${quoteRes.body.id}/accept`)
-      .send({});
+      .send({ expectedAmount: 50000 });
 
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('ALREADY_ACCEPTED');
@@ -417,7 +421,7 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     const client2 = await authenticateAs(CLIENT2_PHONE, UserRole.CLIENT);
     const res = await client2
       .post(`/quotes/${quoteRes.body.id}/accept`)
-      .send({});
+      .send({ expectedAmount: 50000 });
 
     expect(res.status).toBe(403);
   });

@@ -239,7 +239,8 @@ describe('GET /services/:id/quotes', () => {
 });
 
 describe('POST /quotes/:id/accept', () => {
-  const accept = () => request(createApp()).post('/quotes/q-a/accept').send({});
+  const accept = (expectedAmount = 50000) =>
+    request(createApp()).post('/quotes/q-a/accept').send({ expectedAmount });
   const quote = (status = 'QUOTED') => ({
     id: 'q-a',
     operatorProfileId: 'op-a',
