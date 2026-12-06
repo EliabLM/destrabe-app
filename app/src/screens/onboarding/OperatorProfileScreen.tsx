@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { createOperatorProfileSchema } from '@destrabe/shared';
 import { createOperatorProfile } from '../../lib/apiOnboarding';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
@@ -57,7 +58,7 @@ export default function OperatorProfileScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={keyboardAvoidingBehavior(Platform.OS)}
       >
         <ScrollView
           contentContainerStyle={styles.scroll}

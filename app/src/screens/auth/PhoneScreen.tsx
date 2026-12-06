@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { otpSend } from '../../lib/apiAuth';
@@ -64,7 +65,7 @@ export default function PhoneScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={styles.inner}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={keyboardAvoidingBehavior(Platform.OS)}
       >
         <Text style={styles.title}>Ingresar</Text>
         <Text style={styles.subtitle}>Ingresa tu número de teléfono</Text>
