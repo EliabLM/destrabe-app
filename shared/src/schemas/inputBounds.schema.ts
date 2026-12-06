@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * Límites de entrada compartidos (DCC-03).
  *
- * Coordenadas WGS84 finitas en rango; textos y URL acotados; radio y número
+ * Coordenadas WGS84 finitas dentro de Colombia (DCC-21); textos y URL acotados; radio y número
  * de resultados de `GET /services/nearby` con tope.
  */
 
@@ -11,6 +11,18 @@ export const LATITUDE_MIN = -90;
 export const LATITUDE_MAX = 90;
 export const LONGITUDE_MIN = -180;
 export const LONGITUDE_MAX = 180;
+
+/**
+ * Rectángulo aproximado de Colombia, con San Andrés y Providencia (DCC-21).
+ * Toca zonas de países vecinos; es aceptado para el MVP.
+ */
+export const COLOMBIA_LATITUDE_MIN = -4.3;
+export const COLOMBIA_LATITUDE_MAX = 13.6;
+export const COLOMBIA_LONGITUDE_MIN = -82.0;
+export const COLOMBIA_LONGITUDE_MAX = -66.8;
+
+export const COLOMBIA_ONLY_MESSAGE =
+  'Por ahora Destrabe solo funciona en Colombia';
 
 /** Radio de búsqueda permitido en `GET /services/nearby` (km). */
 export const NEARBY_MIN_RADIUS_KM = 1;
@@ -33,30 +45,38 @@ export const LICENSE_PLATE_MAX_LENGTH = 20;
 export const latitudeSchema = z
   .number()
   .finite()
-  .min(LATITUDE_MIN)
-  .max(LATITUDE_MAX);
+  .min(COLOMBIA_LATITUDE_MIN, COLOMBIA_ONLY_MESSAGE)
+  .max(COLOMBIA_LATITUDE_MAX, COLOMBIA_ONLY_MESSAGE);
 
 export const longitudeSchema = z
   .number()
   .finite()
-  .min(LONGITUDE_MIN)
-  .max(LONGITUDE_MAX);
+  .min(COLOMBIA_LONGITUDE_MIN, COLOMBIA_ONLY_MESSAGE)
+  .max(COLOMBIA_LONGITUDE_MAX, COLOMBIA_ONLY_MESSAGE);
 
 /**
  * Número en query string (`?lat=4.65`). Rechaza el valor vacío, que
  * `z.coerce.number()` convertiría en 0. `transform(Number)` + `pipe` tipa
  * igual con zod 3 y zod 4.
  */
-const queryNumber = (min: number, max: number) =>
+const queryNumber = (min: number, max: number, message?: string) =>
   z
     .string()
     .trim()
     .min(1)
     .transform(Number)
-    .pipe(z.number().finite().min(min).max(max));
+    .pipe(z.number().finite().min(min, message).max(max, message));
 
-export const latitudeQuerySchema = queryNumber(LATITUDE_MIN, LATITUDE_MAX);
-export const longitudeQuerySchema = queryNumber(LONGITUDE_MIN, LONGITUDE_MAX);
+export const latitudeQuerySchema = queryNumber(
+  COLOMBIA_LATITUDE_MIN,
+  COLOMBIA_LATITUDE_MAX,
+  COLOMBIA_ONLY_MESSAGE,
+);
+export const longitudeQuerySchema = queryNumber(
+  COLOMBIA_LONGITUDE_MIN,
+  COLOMBIA_LONGITUDE_MAX,
+  COLOMBIA_ONLY_MESSAGE,
+);
 export const nearbyRadiusKmQuerySchema = queryNumber(
   NEARBY_MIN_RADIUS_KM,
   NEARBY_MAX_RADIUS_KM,

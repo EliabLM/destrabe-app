@@ -21,9 +21,9 @@ const outOfRangeLng = [180.0001, -180.0001, 1000, Infinity, -Infinity, NaN];
 describe('createServiceSchema — coordenadas', () => {
   it('acepta los extremos válidos', () => {
     for (const [lat, lng] of [
-      [90, 180],
-      [-90, -180],
-      [0, 0],
+      [13.6, -66.8],
+      [-4.3, -82],
+      [4.65, -74.1],
     ]) {
       const input = {
         ...validService,
@@ -45,7 +45,7 @@ describe('createServiceSchema — coordenadas', () => {
       createServiceSchema.safeParse({
         ...validService,
         destLat: lat,
-        destLng: 0,
+        destLng: -74.1,
       }).success,
     ).toBe(false);
   });
@@ -58,7 +58,7 @@ describe('createServiceSchema — coordenadas', () => {
     expect(
       createServiceSchema.safeParse({
         ...validService,
-        destLat: 0,
+        destLat: 4.65,
         destLng: lng,
       }).success,
     ).toBe(false);
@@ -123,8 +123,11 @@ describe('nearbyServicesQuerySchema', () => {
   it('acepta radiusKm entre 1 y 25', () => {
     for (const radiusKm of ['1', '15', '25']) {
       expect(
-        nearbyServicesQuerySchema.safeParse({ lat: '0', lng: '0', radiusKm })
-          .success,
+        nearbyServicesQuerySchema.safeParse({
+          lat: '4.65',
+          lng: '-74.1',
+          radiusKm,
+        }).success,
       ).toBe(true);
     }
   });
@@ -142,8 +145,11 @@ describe('nearbyServicesQuerySchema', () => {
       '',
     ]) {
       expect(
-        nearbyServicesQuerySchema.safeParse({ lat: '0', lng: '0', radiusKm })
-          .success,
+        nearbyServicesQuerySchema.safeParse({
+          lat: '4.65',
+          lng: '-74.1',
+          radiusKm,
+        }).success,
       ).toBe(false);
     }
   });
