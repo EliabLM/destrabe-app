@@ -9,7 +9,12 @@ import {
 } from 'vitest';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
-import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
+import {
+  ServiceStatus,
+  ServiceType,
+  TERMS_VERSION,
+  UserRole,
+} from '@destrabe/shared';
 
 /**
  * #23 (DCC-16) — transiciones de estado atómicas con BD real.
@@ -108,7 +113,7 @@ async function authenticateAs(phoneNumber: string, role: UserRole) {
   const code = capturedSendOtps.at(-1)!.code;
   const verifyRes = await agent
     .post('/api/auth/phone-number/verify')
-    .send({ phoneNumber, code });
+    .send({ acceptedTermsVersion: TERMS_VERSION, phoneNumber, code });
   expect(
     verifyRes.status,
     JSON.stringify({ code, body: verifyRes.body }),
