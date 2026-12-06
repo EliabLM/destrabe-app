@@ -468,6 +468,7 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
       status: 'PENDING',
       amount: 50000,
       commission: 5000,
+      operatorAmount: 45000,
     };
 
     const owner = await client.get(`/services/${serviceId}`);
