@@ -7,6 +7,7 @@ describe('catálogo de feature flags', () => {
       'pagoSimulado',
       'ubicacionGps',
       'reintentoPago',
+      'serviciosOperador',
     ]);
   });
 

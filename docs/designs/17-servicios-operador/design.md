@@ -1,0 +1,7 @@
+# 17 — Diseño: servicios asignados al operador
+
+- **Contrato (shared, `operator.schema.ts`):** `listOperatorServicesQuerySchema` (estricto; reutiliza las reglas de `limit` y `cursor` de `listServicesQuerySchema` con `.extend`/`.strict`) y `listOperatorServicesResponseSchema` con `operatorServiceItemSchema` estricto.
+- **Ruta (`operator.routes.ts`):** `GET /services` bajo el router ya montado en `/api/operator`: `requireRole(OPERATOR)` → `requireFeature('serviciosOperador')` → `validate(query)` → `OperatorProfile.findUnique({ userId })` → `Service.findMany` con `assignedOperatorProfileId` fijo, `status` si viene, el predicado keyset `createdAt < c OR (createdAt = c AND id < c.id)`, `orderBy DESC,DESC`, `take = limit + 1` y `select` explícito con `client.user { name, phoneNumber }` y `payment { status, amount }`. Se aplana `client.user` a `client` y las fechas se serializan ISO.
+- **Cursor:** el decodificador y el codificador de `services.routes.ts` pasan a `backend/src/lib/listCursor.ts` y los usan ambas rutas; el formato no cambia (`[createdAt ISO, id]` en base64url canónico).
+- **Compatibilidad:** no cambia `GET /services`, `/services/:id`, el esquema de DB ni los roles.
+- **Verificación:** prueba del contrato en shared; prueba HTTP con Supertest y Prisma simulado (auth, aislamiento por perfil, filtro, paginación, cursor inválido); prueba sobre Postgres en CI (`db/operator.services.test.ts`) con dos operadores, un cliente y recorrido de páginas.

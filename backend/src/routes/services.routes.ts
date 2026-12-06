@@ -13,6 +13,11 @@ import {
   updateServiceStatusSchema,
 } from '@destrabe/shared';
 import { prisma } from '../lib/prisma';
+import {
+  afterCursor,
+  decodeListCursor,
+  encodeListCursor,
+} from '../lib/listCursor';
 import { env } from '../lib/env';
 import { assertTransition, ConflictError } from '../services/serviceMachine';
 import { isFeatureEnabled } from '../lib/featureFlags';
@@ -119,31 +124,6 @@ servicesRouter.post(
 
 // ─── GET /services — own, keyset-paginated list (CLIENT) ────────────────────
 // Cursor is an opaque, canonical base64url tuple; it never carries identity.
-function decodeListCursor(
-  value: string,
-): { createdAt: Date; id: string } | null {
-  try {
-    const decoded = Buffer.from(value, 'base64url');
-    if (decoded.toString('base64url') !== value) return null;
-    const tuple: unknown = JSON.parse(decoded.toString('utf8'));
-    if (
-      !Array.isArray(tuple) ||
-      tuple.length !== 2 ||
-      typeof tuple[0] !== 'string' ||
-      typeof tuple[1] !== 'string' ||
-      tuple[1].length < 1 ||
-      tuple[1].length > 128
-    )
-      return null;
-    const date = new Date(tuple[0]);
-    if (Number.isNaN(date.getTime()) || date.toISOString() !== tuple[0])
-      return null;
-    return { createdAt: date, id: tuple[1] };
-  } catch {
-    return null;
-  }
-}
-
 servicesRouter.get(
   '/',
   requireRole(UserRole.CLIENT),
@@ -171,14 +151,7 @@ servicesRouter.get(
       const rows = await prisma.service.findMany({
         where: {
           clientProfileId: profile.id,
-          ...(position
-            ? {
-                OR: [
-                  { createdAt: { lt: position.createdAt } },
-                  { createdAt: position.createdAt, id: { lt: position.id } },
-                ],
-              }
-            : {}),
+          ...(position ? afterCursor(position) : {}),
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit + 1,
@@ -205,12 +178,7 @@ servicesRouter.get(
           expiresAt: row.expiresAt.toISOString(),
           createdAt: row.createdAt.toISOString(),
         })),
-        nextCursor:
-          hasMore && last
-            ? Buffer.from(
-                JSON.stringify([last.createdAt.toISOString(), last.id]),
-              ).toString('base64url')
-            : null,
+        nextCursor: hasMore && last ? encodeListCursor(last) : null,
       });
     } catch (err) {
       next(err);
