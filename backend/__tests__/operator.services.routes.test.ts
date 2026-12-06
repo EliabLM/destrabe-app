@@ -81,3 +81,95 @@ describe('GET /api/operator/services — acceso', () => {
     expect(findMany).not.toHaveBeenCalled();
   });
 });
+
+const row = (id: string, createdAt = '2026-11-15T12:00:00.000Z') => ({
+  id,
+  type: 'BREAKDOWN',
+  status: 'ACTIVE',
+  originLat: 4.6,
+  originLng: -74.1,
+  originAddress: 'Calle 1',
+  destLat: null,
+  destLng: null,
+  destAddress: null,
+  description: 'Llanta pinchada',
+  createdAt: new Date(createdAt),
+  client: { user: { name: 'Ana', phoneNumber: '+573000000001' } },
+  payment: { status: 'PENDING', amount: 120000 },
+});
+
+describe('GET /api/operator/services — lista', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    as('op-user-a');
+    profile.mockResolvedValue({ id: 'op-a' });
+  });
+
+  it('devuelve origen, destino, contacto mínimo del cliente y pago', async () => {
+    findMany.mockResolvedValue([
+      { ...row('svc-1') },
+      { ...row('svc-2'), payment: null },
+    ]);
+    const res = await request(createApp()).get(PATH);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          id: 'svc-1',
+          type: 'BREAKDOWN',
+          status: 'ACTIVE',
+          originLat: 4.6,
+          originLng: -74.1,
+          originAddress: 'Calle 1',
+          destLat: null,
+          destLng: null,
+          destAddress: null,
+          description: 'Llanta pinchada',
+          createdAt: '2026-11-15T12:00:00.000Z',
+          client: { name: 'Ana', phoneNumber: '+573000000001' },
+          payment: { status: 'PENDING', amount: 120000 },
+        },
+        expect.objectContaining({ id: 'svc-2', payment: null }),
+      ],
+      nextCursor: null,
+    });
+  });
+
+  it('filtra por estado cuando se pide', async () => {
+    findMany.mockResolvedValue([]);
+    await request(createApp()).get(`${PATH}?status=COMPLETED`);
+    await request(createApp()).get(PATH);
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      assignedOperatorProfileId: 'op-a',
+      status: 'COMPLETED',
+    });
+    expect(findMany.mock.calls[1][0].where).not.toHaveProperty('status');
+  });
+
+  it('pagina por cursor con desempate por id', async () => {
+    findMany
+      .mockResolvedValueOnce([row('b'), row('a')])
+      .mockResolvedValueOnce([row('older', '2026-11-14T12:00:00.000Z')]);
+    const first = await request(createApp()).get(`${PATH}?limit=1`);
+    expect(first.body.items.map((x: { id: string }) => x.id)).toEqual(['b']);
+    expect(first.body.nextCursor).toEqual(expect.any(String));
+    expect(findMany.mock.calls[0][0]).toMatchObject({
+      take: 2,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    const second = await request(createApp())
+      .get(PATH)
+      .query({ cursor: first.body.nextCursor, limit: '1' });
+    expect(second.body.items.map((x: { id: string }) => x.id)).toEqual([
+      'older',
+    ]);
+    expect(second.body.nextCursor).toBeNull();
+    expect(findMany.mock.calls[1][0].where).toMatchObject({
+      assignedOperatorProfileId: 'op-a',
+      OR: [
+        { createdAt: { lt: new Date('2026-11-15T12:00:00.000Z') } },
+        { createdAt: new Date('2026-11-15T12:00:00.000Z'), id: { lt: 'b' } },
+      ],
+    });
+  });
+});
