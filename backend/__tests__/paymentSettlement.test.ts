@@ -55,7 +55,11 @@ describe('reopenFailedPayment (#81)', () => {
 
     await expect(reopenFailedPayment('pay-1')).resolves.toBe(true);
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', status: 'FAILED' },
+      where: {
+        id: 'pay-1',
+        status: 'FAILED',
+        service: { status: 'ACTIVE' },
+      },
       data: { status: 'PENDING', mpPaymentId: null },
     });
   });
