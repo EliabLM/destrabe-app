@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CENTER } from '@destrabe/shared';
 import {
   initialPickerCenter,
   locationFromPermission,
+  withTimeout,
 } from '../../app/src/lib/location';
 
 const gps = { latitude: 10.42, longitude: -75.53 };
@@ -40,5 +41,26 @@ describe('locationFromPermission', () => {
       source: 'default',
       ...DEFAULT_CENTER,
     });
+  });
+});
+
+describe('withTimeout', () => {
+  it('devuelve el valor si llega a tiempo', async () => {
+    await expect(withTimeout(Promise.resolve(gps), 1000)).resolves.toEqual(gps);
+  });
+
+  it('devuelve null si la posición no llega en el tiempo máximo', async () => {
+    vi.useFakeTimers();
+    const never = new Promise<typeof gps>(() => {});
+    const result = withTimeout(never, 8000);
+    await vi.advanceTimersByTimeAsync(8000);
+    await expect(result).resolves.toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('devuelve null si la promesa falla', async () => {
+    await expect(
+      withTimeout(Promise.reject(new Error('x')), 1000),
+    ).resolves.toBeNull();
   });
 });
