@@ -57,13 +57,13 @@ describe('aceptación de términos al registrarse (REQ-LEG-005)', () => {
     expect(authDb.user).toHaveLength(0);
 
     // El mismo código sigue valiendo si ahora acepta.
-    const ok = await verify({ termsVersion: TERMS_VERSION });
+    const ok = await verify({ acceptedTermsVersion: TERMS_VERSION });
     expect(ok.status).toBe(200);
   });
 
   it('rechaza una versión distinta de la vigente', async () => {
     await sendOtp();
-    const res = await verify({ termsVersion: '2000-01-01' });
+    const res = await verify({ acceptedTermsVersion: '2000-01-01' });
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('TERMS_NOT_ACCEPTED');
     expect(authDb.user).toHaveLength(0);
@@ -72,7 +72,7 @@ describe('aceptación de términos al registrarse (REQ-LEG-005)', () => {
   it('guarda la versión y la fecha de aceptación del usuario nuevo', async () => {
     await sendOtp();
     const before = Date.now();
-    const res = await verify({ termsVersion: TERMS_VERSION });
+    const res = await verify({ acceptedTermsVersion: TERMS_VERSION });
     expect(res.status).toBe(200);
     expect(authDb.user).toHaveLength(1);
     const user = authDb.user[0];
@@ -84,7 +84,7 @@ describe('aceptación de términos al registrarse (REQ-LEG-005)', () => {
 
   it('un usuario existente entra sin enviar la versión', async () => {
     await sendOtp();
-    await verify({ termsVersion: TERMS_VERSION }).expect(200);
+    await verify({ acceptedTermsVersion: TERMS_VERSION }).expect(200);
     await sendOtp();
     const res = await verify();
     expect(res.status).toBe(200);
