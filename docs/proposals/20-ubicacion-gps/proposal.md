@@ -1,6 +1,6 @@
 # Propuesta — 20: ubicación con GPS y pin ajustable, Cartagena por defecto
 
-**Issue:** #20 (DCC-13) · **Rama:** `feature/dcc-13-ubicacion-gps` · **Depende de:** #13, #18 (cerrados)
+**Issue:** #20 (DCC-13) · **Rama:** `feature/20-ubicacion-gps` · **Depende de:** #13, #18 (cerrados)
 
 ## Por qué
 
