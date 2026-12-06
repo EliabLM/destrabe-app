@@ -9,9 +9,9 @@ import {
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { createServiceSchema } from '@destrabe/shared';
@@ -26,6 +26,7 @@ type Nav = NativeStackNavigationProp<ClientStackParamList, 'NewService'>;
 type ServiceType = 'BREAKDOWN' | 'TRANSFER';
 
 export default function NewServiceScreen() {
+  const headerHeight = useHeaderHeight();
   const nav = useNavigation<Nav>();
   const [type, setType] = useState<ServiceType>('BREAKDOWN');
   const [description, setDescription] = useState('');
@@ -73,7 +74,8 @@ export default function NewServiceScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={keyboardAvoidingBehavior(Platform.OS)}
+        behavior={keyboardAvoidingBehavior()}
+        keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
           contentContainerStyle={styles.scroll}

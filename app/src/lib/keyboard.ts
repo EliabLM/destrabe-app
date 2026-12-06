@@ -4,9 +4,7 @@ import { SERVICE_DESCRIPTION_MAX_LENGTH } from '@destrabe/shared';
  * `behavior` del `KeyboardAvoidingView`. Con edge-to-edge (Expo SDK 58) Android
  * ya no redimensiona la ventana, así que también necesita `padding` (DCC-30).
  */
-export function keyboardAvoidingBehavior(
-  _os: 'ios' | 'android' | string,
-): 'padding' {
+export function keyboardAvoidingBehavior(): 'padding' {
   return 'padding';
 }
 

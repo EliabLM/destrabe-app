@@ -10,7 +10,6 @@ import {
   Alert,
   StyleSheet,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { keyboardAvoidingBehavior } from '../../lib/keyboard';
@@ -65,7 +64,7 @@ export default function PhoneScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={styles.inner}
-        behavior={keyboardAvoidingBehavior(Platform.OS)}
+        behavior={keyboardAvoidingBehavior()}
       >
         <Text style={styles.title}>Ingresar</Text>
         <Text style={styles.subtitle}>Ingresa tu número de teléfono</Text>
