@@ -1,29 +1,35 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-} from 'react-native';
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { createServiceSchema } from '@destrabe/shared';
-import LocationPicker from '../../components/LocationPicker';
-import { createService } from '../../lib/apiServices';
+import { Route, Wrench } from 'lucide-react-native';
+import {
+  SERVICE_DESCRIPTION_MAX_LENGTH,
+  createServiceSchema,
+} from '@destrabe/shared';
+import { MapPicker } from '../../components/MapPicker';
+import { Alert } from '../../components/ui/alert';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { Text } from '../../components/ui/text';
+import { ToggleGroup } from '../../components/ui/toggle-group';
+import { createService, type CreateServiceInput } from '../../lib/apiServices';
 import { descriptionError, keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
+import { serviceTypeLabel } from '../../lib/status';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'NewService'>;
 
-type ServiceType = 'BREAKDOWN' | 'TRANSFER';
+type ServiceType = CreateServiceInput['type'];
+type Point = { lat: number; lng: number } | null;
+
+const TYPES = [
+  { value: 'BREAKDOWN', label: serviceTypeLabel('BREAKDOWN'), icon: Wrench },
+  { value: 'TRANSFER', label: serviceTypeLabel('TRANSFER'), icon: Route },
+] as const;
 
 export default function NewServiceScreen() {
   const headerHeight = useHeaderHeight();
@@ -31,206 +37,139 @@ export default function NewServiceScreen() {
   const [type, setType] = useState<ServiceType>('BREAKDOWN');
   const [description, setDescription] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
-  const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(
-    null,
-  );
-  const [dest, setDest] = useState<{ lat: number; lng: number } | null>(null);
+  const [origin, setOrigin] = useState<Point>(null);
+  const [dest, setDest] = useState<Point>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // Corta un segundo toque que llegue antes de redibujar el botón.
+  const sending = useRef(false);
 
+  const isTransfer = type === 'TRANSFER';
+  const missingDest = isTransfer && dest == null;
   const descError = descriptionError(description);
-  const canSubmit =
-    origin != null &&
-    (type !== 'TRANSFER' || dest != null) &&
-    descError == null;
+  const canSubmit = origin != null && !missingDest && descError == null;
 
   const handleSubmit = async () => {
-    if (!canSubmit || !origin) return;
+    if (!canSubmit || !origin || sending.current) return;
     const input = {
       type,
       originLat: origin.lat,
       originLng: origin.lng,
-      destLat: type === 'TRANSFER' ? dest?.lat : undefined,
-      destLng: type === 'TRANSFER' ? dest?.lng : undefined,
+      destLat: isTransfer ? dest?.lat : undefined,
+      destLng: isTransfer ? dest?.lng : undefined,
       description: description.trim() || undefined,
       photoUrl: photoUrl.trim() || undefined,
     };
     const invalid = validationMessage(createServiceSchema, input);
-    if (invalid) {
-      Alert.alert('Datos inválidos', invalid);
-      return;
-    }
+    setFailure(invalid);
+    if (invalid) return;
+    sending.current = true;
     setSubmitting(true);
     try {
       await createService(input);
       nav.goBack();
     } catch (err: unknown) {
-      Alert.alert('Error', apiErrorMessage(err, 'Error al crear servicio'));
-    } finally {
+      setFailure(apiErrorMessage(err, 'No pudimos enviar su solicitud.'));
+      sending.current = false;
       setSubmitting(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      className="flex-1 bg-background"
+    >
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={keyboardAvoidingBehavior()}
         keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerClassName="gap-5 p-4"
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.title}>Nuevo Servicio</Text>
-
-          {/* Type picker */}
-          <Text style={styles.label}>Tipo de servicio</Text>
-          <View style={styles.typeRow}>
-            <TouchableOpacity
-              style={[
-                styles.typeBtn,
-                type === 'BREAKDOWN' && styles.typeBtnActive,
-              ]}
-              onPress={() => setType('BREAKDOWN')}
-            >
-              <Text
-                style={[
-                  styles.typeBtnText,
-                  type === 'BREAKDOWN' && styles.typeBtnTextActive,
-                ]}
-              >
-                Avería
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.typeBtn,
-                type === 'TRANSFER' && styles.typeBtnActive,
-              ]}
-              onPress={() => setType('TRANSFER')}
-            >
-              <Text
-                style={[
-                  styles.typeBtnText,
-                  type === 'TRANSFER' && styles.typeBtnTextActive,
-                ]}
-              >
-                Transfer
-              </Text>
-            </TouchableOpacity>
+          <View className="gap-1.5">
+            <Text className="font-semibold text-body-sm">Tipo de servicio</Text>
+            <ToggleGroup
+              accessibilityLabel="Tipo de servicio"
+              options={TYPES}
+              value={type}
+              onValueChange={setType}
+            />
           </View>
 
-          <Text style={styles.label}>Origen *</Text>
-          <Text style={styles.hint}>
-            Mueve el pin al lugar donde necesitas asistencia.
-          </Text>
-          <LocationPicker
+          <MapPicker
+            label="Origen *"
+            hint={
+              isTransfer
+                ? 'Dónde está el vehículo.'
+                : 'Mueva el pin al lugar donde necesita la grúa.'
+            }
             latitude={origin?.lat ?? null}
             longitude={origin?.lng ?? null}
             onPick={(lat, lng) => setOrigin({ lat, lng })}
           />
 
-          {type === 'TRANSFER' && (
-            <>
-              <Text style={styles.label}>Destino *</Text>
-              <LocationPicker
-                latitude={dest?.lat ?? null}
-                longitude={dest?.lng ?? null}
-                onPick={(lat, lng) => setDest({ lat, lng })}
-                useGps={false}
-                fallbackCenter={
-                  origin
-                    ? { latitude: origin.lat, longitude: origin.lng }
-                    : undefined
-                }
-              />
-            </>
+          {isTransfer && (
+            <MapPicker
+              label="Destino *"
+              hint="A dónde lo llevamos."
+              latitude={dest?.lat ?? null}
+              longitude={dest?.lng ?? null}
+              onPick={(lat, lng) => setDest({ lat, lng })}
+              useGps={false}
+              fallbackCenter={
+                origin
+                  ? { latitude: origin.lat, longitude: origin.lng }
+                  : undefined
+              }
+            />
           )}
 
-          <Text style={styles.label}>Descripción</Text>
-          <TextInput
-            style={[
-              styles.input,
-              styles.textArea,
-              descError != null && styles.inputError,
-            ]}
-            placeholder="Describe el problema..."
+          <Input
+            label="Descripción"
+            placeholder="Cuéntele al operador qué pasó"
             value={description}
             onChangeText={setDescription}
+            counter={SERVICE_DESCRIPTION_MAX_LENGTH}
+            error={descError}
+            disabled={submitting}
             multiline
-            numberOfLines={3}
-            scrollEnabled
+            // Con tope, un texto largo se desplaza dentro del campo.
+            inputClassName="max-h-40"
           />
-          {descError != null && <Text style={styles.error}>{descError}</Text>}
 
-          <Text style={styles.label}>Foto (URL)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="https://..."
+          <Input
+            label="Foto (enlace, opcional)"
+            placeholder="https://…"
             value={photoUrl}
             onChangeText={setPhotoUrl}
+            disabled={submitting}
             keyboardType="url"
             autoCapitalize="none"
           />
-          <Text style={styles.hint}>Opcional. Debe empezar por https://</Text>
-
-          <TouchableOpacity
-            style={[styles.button, !canSubmit && styles.buttonDisabled]}
-            onPress={handleSubmit}
-            disabled={!canSubmit || submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>Solicitar</Text>
-            )}
-          </TouchableOpacity>
         </ScrollView>
+
+        <View className="gap-2 border-t border-border bg-card p-4">
+          {failure && <Alert variant="danger">{failure}</Alert>}
+          <Button
+            size="lg"
+            loading={submitting}
+            disabled={!canSubmit}
+            onPress={() => void handleSubmit()}
+          >
+            <Text>{submitting ? 'Solicitando…' : 'Solicitar'}</Text>
+          </Button>
+          {!submitting && (missingDest || canSubmit) && (
+            <Text className="text-center text-caption text-muted-foreground">
+              {missingDest
+                ? 'Marque el destino en el mapa para continuar.'
+                : 'Si no acepta una cotización en 15 minutos, la solicitud se cancela.'}
+            </Text>
+          )}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  scroll: { padding: 24, paddingBottom: 48 },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 20 },
-  label: { fontSize: 14, fontWeight: '600', marginBottom: 4, color: '#333' },
-  hint: { fontSize: 13, color: '#999', marginBottom: 8 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 16,
-    backgroundColor: '#fafafa',
-  },
-  textArea: { height: 96, textAlignVertical: 'top' },
-  inputError: { borderColor: '#d93025', marginBottom: 4 },
-  error: { fontSize: 13, color: '#d93025', marginBottom: 16 },
-  typeRow: { flexDirection: 'row', marginBottom: 20, gap: 12 },
-  typeBtn: {
-    flex: 1,
-    padding: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    alignItems: 'center',
-  },
-  typeBtnActive: {
-    backgroundColor: '#1a73e8',
-    borderColor: '#1a73e8',
-  },
-  typeBtnText: { fontSize: 16, color: '#333', fontWeight: '500' },
-  typeBtnTextActive: { color: '#fff' },
-  button: {
-    backgroundColor: '#1a73e8',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-});

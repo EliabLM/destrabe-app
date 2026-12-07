@@ -37,7 +37,7 @@ export function validationMessage(
   const fields = [
     ...new Set(result.error.issues.map((issue) => String(issue.path[0]))),
   ];
-  return `Revisa estos campos:\n${fields
+  return `Revise estos campos:\n${fields
     .map((field) => `• ${FIELD_LABELS[field] ?? field}`)
     .join('\n')}`;
 }
