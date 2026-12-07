@@ -62,8 +62,11 @@ export default function ServiceDetailScreen() {
   const sent = useRef(0);
   const applied = useRef(0);
 
-  const shouldPoll =
-    service?.status === 'PENDING' || service?.status === 'QUOTED';
+  // Hasta que termina, otra persona o el pago pueden cambiarlo.
+  const live =
+    service?.status === 'PENDING' ||
+    service?.status === 'QUOTED' ||
+    service?.status === 'ACTIVE';
   const offline =
     !service &&
     loadError?.missing === false &&
@@ -103,7 +106,7 @@ export default function ServiceDetailScreen() {
 
   // Cada 5 s mientras algo pueda cambiar y la pantalla esté a la vista.
   const focused = useIsFocused();
-  const polling = focused && (shouldPoll || offline);
+  const polling = focused && (live || offline);
   useEffect(() => {
     if (!polling) return;
     const id = setInterval(fetchServiceAndQuotes, POLL_MS);
@@ -158,8 +161,6 @@ export default function ServiceDetailScreen() {
     setAcceptingId(null);
   };
 
-  const payTarget = service ? paymentTarget(service) : null;
-
   if (!service) {
     return (
       <SafeAreaView
@@ -199,7 +200,17 @@ export default function ServiceDetailScreen() {
     );
   }
 
-  const open = service.status === 'PENDING' || service.status === 'QUOTED';
+  const { status, payment } = service;
+  const open = status === 'PENDING' || status === 'QUOTED';
+  const accepted = quotes.find((q) => q.id === service.acceptedQuoteId);
+  const listed = accepted ? [accepted] : quotes;
+  const unpaid = status === 'ACTIVE' && payment?.status === 'PENDING';
+  const rejected = status === 'ACTIVE' && payment?.status === 'FAILED';
+  const goToPayment = () => {
+    if (payment) {
+      nav.navigate('Payment', { serviceId, paymentId: payment.id });
+    }
+  };
 
   return (
     <SafeAreaView
@@ -211,20 +222,16 @@ export default function ServiceDetailScreen() {
 
         {actionError && <Alert variant="danger">{actionError}</Alert>}
 
-        {payTarget && (
-          <Button onPress={() => nav.navigate('Payment', payTarget)}>
-            <Text>Ir a pagar</Text>
-          </Button>
-        )}
-
-        {quotes.length > 0 ? (
+        {listed.length > 0 ? (
           <>
             <SectionTitle>
-              {quotes.length === 1
-                ? '1 cotización'
-                : `${quotes.length} cotizaciones`}
+              {accepted
+                ? 'Cotización aceptada'
+                : listed.length === 1
+                  ? '1 cotización'
+                  : `${listed.length} cotizaciones`}
             </SectionTitle>
-            {quotes.map((quote) => (
+            {listed.map((quote) => (
               <QuoteCard
                 key={quote.id}
                 amount={quote.amount}
@@ -232,10 +239,11 @@ export default function ServiceDetailScreen() {
                 truckType={quote.operator?.truckType}
                 licensePlate={quote.operator?.licensePlate}
                 note={quote.note}
+                selected={Boolean(accepted)}
                 accepting={acceptingId === quote.id}
                 disabled={acceptingId !== null}
                 onAccept={
-                  service.status === 'QUOTED'
+                  status === 'QUOTED'
                     ? () => handleAccept(quote.id, quote.amount)
                     : undefined
                 }
@@ -260,8 +268,46 @@ export default function ServiceDetailScreen() {
               cancela.
             </Alert>
           </>
+        ) : status === 'CANCELLED' ? (
+          <>
+            <SectionTitle>Cotizaciones</SectionTitle>
+            <Card className="items-center py-5">
+              <Text className="text-center text-body-sm text-muted-foreground">
+                Este servicio fue cancelado y no recibió cotizaciones.
+              </Text>
+            </Card>
+          </>
         ) : null}
+
+        {unpaid && (
+          <Alert variant="warning" title="Falta el pago.">
+            El operador completa el servicio cuando el pago esté confirmado.
+          </Alert>
+        )}
+        {status === 'ACTIVE' && payment?.status === 'CONFIRMED' && (
+          <Alert variant="success" title="Pago confirmado.">
+            El operador está a cargo del servicio.
+          </Alert>
+        )}
+        {rejected && <Alert variant="danger">El pago fue rechazado.</Alert>}
+        {status === 'COMPLETED' && (
+          <Alert variant="success">Servicio completado.</Alert>
+        )}
+        {status === 'CANCELLED' && listed.length > 0 && (
+          <Alert variant="neutral">Este servicio fue cancelado.</Alert>
+        )}
       </ScrollView>
+      {payment && (unpaid || rejected) && (
+        <Footer>
+          <Button size="lg" onPress={goToPayment}>
+            <Text>
+              {unpaid
+                ? `Ir a pagar ${formatCop(payment.amount)}`
+                : 'Ver el pago'}
+            </Text>
+          </Button>
+        </Footer>
+      )}
       <AlertDialog
         visible={notice !== null}
         title={notice?.title ?? ''}
@@ -270,6 +316,13 @@ export default function ServiceDetailScreen() {
         onConfirm={() => setNotice(null)}
       />
     </SafeAreaView>
+  );
+}
+
+/** Acciones fijas al pie de la pantalla. */
+function Footer({ children }: { children: React.ReactNode }) {
+  return (
+    <View className="gap-2 border-t border-border bg-card p-4">{children}</View>
   );
 }
 
