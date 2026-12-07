@@ -5,12 +5,17 @@ export interface InitPaymentResponse {
   redirectUrl?: string;
 }
 
-export interface PaymentInfo {
-  id: string;
-  status: string;
-  amount: number;
-  commission: number;
-  operatorAmount: number;
+/**
+ * Reabre un pago rechazado (#81).
+ * POST /payments/:id/retry
+ */
+export async function retryPayment(
+  paymentId: string,
+): Promise<{ id: string; status: string }> {
+  const res = await api.post<{ id: string; status: string }>(
+    `/payments/${paymentId}/retry`,
+  );
+  return res.data;
 }
 
 export type SimulatedResult = 'approved' | 'rejected';
@@ -41,17 +46,4 @@ export async function simulatePayment(
     { result },
   );
   return res.data;
-}
-
-/**
- * Pago del servicio, tal como lo calculó el backend (no se recalcula aquí).
- * Usa GET /services/:id, que incluye `payment`.
- */
-export async function getPayment(
-  serviceId: string,
-): Promise<PaymentInfo | null> {
-  const res = await api.get<{ payment?: PaymentInfo | null }>(
-    `/services/${serviceId}`,
-  );
-  return res.data?.payment ?? null;
 }
