@@ -11,7 +11,7 @@ import { Switch } from '../../components/ui/switch';
 import { Text } from '../../components/ui/text';
 import { createOperatorProfile } from '../../lib/apiOnboarding';
 import { keyboardAvoidingBehavior } from '../../lib/keyboard';
-import { apiErrorMessage } from '../../lib/inputErrors';
+import { nextStep } from '../../lib/userMessage';
 import { authStore } from '../../stores/authStore';
 
 /** Texto junto a cada campo que no pasa la validación del backend. */
@@ -67,7 +67,7 @@ export default function OperatorProfileScreen() {
       // Perfil creado → RootStack pasa a las pestañas del operador.
       authStore.setState({ profileReady: true });
     } catch (err: unknown) {
-      setFailure(apiErrorMessage(err, 'No pudimos crear su perfil.'));
+      setFailure(nextStep(err));
       sending.current = false;
       setSubmitting(false);
     }
@@ -141,7 +141,11 @@ export default function OperatorProfileScreen() {
         </ScrollView>
 
         <View className="gap-2 border-t border-border bg-card p-4">
-          {failure && <Alert variant="danger">{failure}</Alert>}
+          {failure && (
+            <Alert variant="danger" title="No se creó su perfil.">
+              {failure}
+            </Alert>
+          )}
           <Button
             size="lg"
             loading={submitting}

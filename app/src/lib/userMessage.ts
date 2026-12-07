@@ -52,6 +52,16 @@ interface ErrorLike {
 }
 
 /**
+ * "Qué hacer" de un aviso cuyo título ya dice qué pasó (#139, tablero O13).
+ */
+export function nextStep(err: unknown): string {
+  const message = toUserMessage(err, 'Inténtelo de nuevo.');
+  return message === OFFLINE_MESSAGE
+    ? 'Revise su internet e inténtelo de nuevo.'
+    : message;
+}
+
+/**
  * Mensaje en español para mostrar al usuario a partir de un error de la API.
  * Nunca devuelve el `message` de Axios. Orden: red → `code` → estado → fallback.
  */

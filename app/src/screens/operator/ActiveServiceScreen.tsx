@@ -17,7 +17,7 @@ import { getService, updateServiceStatus } from '../../lib/apiServices';
 import { formatCop } from '../../lib/format';
 import { canCompleteService } from '../../lib/paymentFlow';
 import { serviceTypeLabel } from '../../lib/status';
-import { toUserMessage } from '../../lib/userMessage';
+import { nextStep, toUserMessage } from '../../lib/userMessage';
 import type { OperatorTabParamList } from '../../navigation/OperatorTabs';
 import { useFeature } from '../../stores/featuresStore';
 import type { ServiceItem } from '../../stores/servicesStore';
@@ -95,9 +95,7 @@ export default function ActiveServiceScreen() {
       await updateServiceStatus(id, 'COMPLETED');
       setCompleted(true);
     } catch (err: unknown) {
-      setCompleteFailure(
-        toUserMessage(err, 'No pudimos completar el servicio.'),
-      );
+      setCompleteFailure(nextStep(err));
     } finally {
       setCompleting(false);
     }
@@ -196,7 +194,11 @@ export default function ActiveServiceScreen() {
         </ScrollView>
 
         <View className="gap-2 p-4">
-          {completeFailure && <Alert variant="danger">{completeFailure}</Alert>}
+          {completeFailure && (
+            <Alert variant="danger" title="No se completó el servicio.">
+              {completeFailure}
+            </Alert>
+          )}
           <Button
             size="lg"
             loading={completing}

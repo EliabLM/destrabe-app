@@ -11,7 +11,7 @@ import {
   parseAmount,
 } from '../lib/quoteAmount';
 import { serviceTypeLabel } from '../lib/status';
-import { toUserMessage } from '../lib/userMessage';
+import { nextStep } from '../lib/userMessage';
 import type { ServiceItem } from '../stores/servicesStore';
 import { Alert } from './ui/alert';
 import { AlertDialog } from './ui/alert-dialog';
@@ -55,7 +55,11 @@ function useEstimate(amount: number | null) {
 function Estimate({ amount }: { amount: number }) {
   const estimate = useEstimate(amount);
   if (estimate === null) {
-    return <Alert variant="warning">No pudimos calcular cuánto recibe.</Alert>;
+    return (
+      <Alert variant="danger" title="No pudimos calcular cuánto recibe.">
+        Puede enviar su cotización o cambiar el importe para calcular de nuevo.
+      </Alert>
+    );
   }
   return (
     <View className="gap-0.5 rounded-md bg-muted p-3.5">
@@ -120,7 +124,7 @@ export function QuoteSheet({
       onSent(replaced);
     } catch (err: unknown) {
       if (isOperatorNotAvailable(err)) setNotAvailable(true);
-      else setFailure(toUserMessage(err, 'No pudimos enviar su cotización.'));
+      else setFailure(nextStep(err));
       sending.current = false;
       setSubmitting(false);
     }
@@ -163,7 +167,11 @@ export function QuoteSheet({
           multiline
           disabled={submitting}
         />
-        {failure && <Alert variant="danger">{failure}</Alert>}
+        {failure && (
+          <Alert variant="danger" title="No se envió su cotización.">
+            {failure}
+          </Alert>
+        )}
         <View className="flex-row gap-2">
           <Button
             variant="outline"

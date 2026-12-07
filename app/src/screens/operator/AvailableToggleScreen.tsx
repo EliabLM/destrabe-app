@@ -11,7 +11,7 @@ import { Text } from '../../components/ui/text';
 import { getMe } from '../../lib/apiMe';
 import { updateLocation } from '../../lib/apiOnboarding';
 import { availabilityRequest } from '../../lib/location';
-import { toUserMessage } from '../../lib/userMessage';
+import { nextStep } from '../../lib/userMessage';
 import { cn } from '../../lib/utils';
 
 type Point = { lat: number; lng: number } | null;
@@ -23,22 +23,25 @@ export default function AvailableToggleScreen() {
   // Último punto que tiene el servidor: sirve para apagar sin GPS.
   const [saved, setSaved] = useState<Point>(null);
   const [reading, setReading] = useState(true);
-  const [readFailed, setReadFailed] = useState(false);
+  const [readFailure, setReadFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{
+    title: string;
+    text: string;
+  } | null>(null);
   const [needsLocation, setNeedsLocation] = useState(false);
 
   const read = useCallback(async () => {
     setReading(true);
-    setReadFailed(false);
+    setReadFailure(null);
     try {
       const { operatorProfile: profile } = await getMe();
       setAvailable(profile?.available ?? false);
       if (profile?.lastLatitude != null && profile.lastLongitude != null) {
         setSaved({ lat: profile.lastLatitude, lng: profile.lastLongitude });
       }
-    } catch {
-      setReadFailed(true);
+    } catch (err: unknown) {
+      setReadFailure(nextStep(err));
     } finally {
       setReading(false);
     }
@@ -63,8 +66,17 @@ export default function AvailableToggleScreen() {
     try {
       await updateLocation(req.payload);
       setAvailable(value);
+      // El servidor ya respondió el estado: sobra el aviso de la consulta.
+      setReadFailure(null);
     } catch (err: unknown) {
-      setFailure(toUserMessage(err, 'No pudimos guardar su disponibilidad.'));
+      setFailure({
+        // Con el mismo valor solo se estaba enviando el punto nuevo.
+        title:
+          value === available
+            ? 'No se actualizó su ubicación.'
+            : 'No se cambió su disponibilidad.',
+        text: nextStep(err),
+      });
     } finally {
       setSaving(false);
     }
@@ -116,16 +128,21 @@ export default function AvailableToggleScreen() {
         />
       </Card>
 
-      {readFailed && (
+      {readFailure && (
         <Alert
           variant="danger"
+          title="No pudimos consultar su disponibilidad."
           actionLabel="Reintentar"
           onAction={() => void read()}
         >
-          No pudimos consultar su disponibilidad.
+          {readFailure}
         </Alert>
       )}
-      {failure && <Alert variant="danger">{failure}</Alert>}
+      {failure && (
+        <Alert variant="danger" title={failure.title}>
+          {failure.text}
+        </Alert>
+      )}
 
       <MapPicker
         label="Su ubicación"
