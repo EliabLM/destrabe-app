@@ -23,7 +23,6 @@ export interface AuthState {
   logout: () => Promise<void>;
   clearLocalSession: () => Promise<void>;
   hydrate: () => Promise<void>;
-  setAuthToken: (token: string | null) => void;
   setUser: (user: AuthUser | null) => void;
 }
 
@@ -98,10 +97,6 @@ export const authStore = create<AuthState>((set, get) => ({
     } else {
       set({ hydrated: true });
     }
-  },
-
-  setAuthToken: (token: string | null) => {
-    set({ token });
   },
 
   setUser: (user: AuthUser | null) => {
