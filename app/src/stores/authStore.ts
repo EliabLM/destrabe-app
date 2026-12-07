@@ -68,12 +68,17 @@ export const authStore = create<AuthState>((set, get) => ({
   hydrate: async () => {
     const token = await secureStorage.getToken();
     if (token) {
-      set({ token, sessionError: null });
+      // `sessionError` se conserva hasta saber algo: un reintento no debe
+      // sacar de Sin conexión a la pantalla de carga.
+      set({ token });
       try {
         const { user, clientProfile, operatorProfile } = await getMe();
+        // Mientras tanto se cerró la sesión o entró otra: no se pisa.
+        if (get().token !== token) return;
         const role = user.role as UserRole;
         void featuresStore.getState().load(user.id);
         set({
+          sessionError: null,
           user: { id: user.id, phone: user.phoneNumber, role },
           role,
           profileReady:
@@ -83,6 +88,7 @@ export const authStore = create<AuthState>((set, get) => ({
               Boolean(clientProfile || operatorProfile)),
         });
       } catch (err: unknown) {
+        if (get().token !== token) return;
         // Solo un 401 invalida la sesión; sin red se conserva y se reintenta.
         const status = (err as { response?: { status?: number } })?.response
           ?.status;
