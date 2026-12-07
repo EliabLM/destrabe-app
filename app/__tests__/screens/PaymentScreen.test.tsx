@@ -1,9 +1,14 @@
 import React from 'react';
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import * as WebBrowser from 'expo-web-browser';
 import { ClientStack } from '../../src/navigation/ClientStack';
 import { featuresStore } from '../../src/stores/featuresStore';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
+
+jest.mock('expo-web-browser', () => ({
+  openBrowserAsync: jest.fn(async () => ({ type: 'opened' })),
+}));
 
 const SERVICE = 'GET /services/s1';
 const QUOTES = 'GET /services/s1/quotes';
@@ -225,5 +230,116 @@ describe('Pago · demostración y resultado', () => {
     expect(
       screen.queryByRole('button', { name: /pagar|Cancelar servicio/i }),
     ).toBeNull();
+  });
+});
+
+describe('Pago · MercadoPago', () => {
+  const INIT = 'POST /payments/p1/init';
+  const URL = 'https://mp.example/checkout';
+  const STARTED: Reply = [200, { gatewayPaymentId: 'pref1', redirectUrl: URL }];
+
+  const pay = async (reply: Reply = STARTED) => {
+    api(service(), { [INIT]: reply });
+    await open();
+    await screen.findByText('Total a pagar');
+    await userEvent.press(button('Pagar $95.000'));
+  };
+
+  const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.clearAllMocks();
+  });
+
+  it('mientras abre MercadoPago no deja repetirlo', async () => {
+    await pay('pending');
+
+    expect(button('Abriendo MercadoPago…')).toBeDisabled();
+  });
+
+  it('abre el pago y al volver lo está verificando', async () => {
+    await pay();
+
+    expect(await screen.findByText('Verificando el pago…')).toBeOnTheScreen();
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(URL);
+  });
+
+  it.each([
+    ['CONFIRMED', 'Pago confirmado'],
+    ['FAILED', 'El pago fue rechazado'],
+  ])('muestra el resultado %s', async (status, title) => {
+    jest.useFakeTimers();
+    await pay();
+    await screen.findByText('Verificando el pago…');
+
+    api(service(status));
+    await wait(3000);
+
+    expect(await screen.findByText(title)).toBeOnTheScreen();
+  });
+
+  it('a los 5 minutos dice que sigue pendiente, sin cobrar otra vez', async () => {
+    jest.useFakeTimers();
+    await pay();
+    await screen.findByText('Verificando el pago…');
+    await wait(5 * 60 * 1000);
+
+    expect(
+      await screen.findByText('El pago sigue pendiente'),
+    ).toBeOnTheScreen();
+    expect(button('Volver al servicio')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /pagar|Reintentar/i })).toBe(
+      null,
+    );
+
+    const { calls } = api(service());
+    await userEvent.press(button('Consultar de nuevo'));
+    expect(calls).toEqual([SERVICE]);
+    expect(screen.getByText('El pago sigue pendiente')).toBeOnTheScreen();
+
+    api(service('CONFIRMED'));
+    await userEvent.press(button('Consultar de nuevo'));
+    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
+  });
+
+  it('si no puede consultar de nuevo lo dice', async () => {
+    jest.useFakeTimers();
+    await pay();
+    await screen.findByText('Verificando el pago…');
+    await wait(5 * 60 * 1000);
+    await screen.findByText('El pago sigue pendiente');
+
+    api('offline');
+    await userEvent.press(button('Consultar de nuevo'));
+
+    expect(
+      await screen.findByText('Sin conexión', { exact: false }),
+    ).toBeOnTheScreen();
+    expect(button('Consultar de nuevo')).toBeEnabled();
+  });
+
+  it.each<[string, Reply, string]>([
+    [
+      'MercadoPago no responde',
+      [502, { code: 'MERCADOPAGO_ERROR' }],
+      'No pudimos comunicarnos con MercadoPago. Inténtelo en unos minutos.',
+    ],
+    [
+      'no llega la dirección de pago',
+      [200, { gatewayPaymentId: 'pref1' }],
+      'Inténtelo en unos minutos.',
+    ],
+  ])('si %s, lo dice y deja reintentar', async (_case, reply, message) => {
+    await pay(reply);
+
+    expect(
+      await screen.findByText('No pudimos iniciar el pago.', {
+        exact: false,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(message, { exact: false })).toBeOnTheScreen();
+    expect(button('Pagar $95.000')).toBeEnabled();
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
   });
 });
