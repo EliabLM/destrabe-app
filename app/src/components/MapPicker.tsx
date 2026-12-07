@@ -57,6 +57,7 @@ export function MapPicker({
 
   const center = initialPickerCenter(point, fallbackCenter ?? defaultCenter());
   const searching = loading && !point;
+  const hasToken = Boolean(process.env.EXPO_PUBLIC_MAPBOX_TOKEN);
   const noGps =
     useGps && !loading && location?.source === 'default' && (!point || asked);
 
@@ -67,7 +68,7 @@ export function MapPicker({
         <Text className="text-caption text-muted-foreground">{hint}</Text>
       )}
 
-      {!process.env.EXPO_PUBLIC_MAPBOX_TOKEN ? (
+      {!hasToken ? (
         <View className="h-56 items-center justify-center gap-2 rounded-lg border border-border bg-muted p-6">
           <Icon as={ImageOff} size={24} className="text-muted-foreground" />
           <Text className="text-center text-body-sm">
@@ -130,7 +131,7 @@ export function MapPicker({
         </View>
       )}
 
-      {noGps && process.env.EXPO_PUBLIC_MAPBOX_TOKEN && (
+      {noGps && hasToken && (
         <Alert variant="neutral">
           No tenemos la ubicación del teléfono. Toque el mapa para marcar dónde
           está.
