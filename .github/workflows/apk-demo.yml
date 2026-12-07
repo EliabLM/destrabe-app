@@ -1,0 +1,119 @@
+# Compila el APK de demo de Android y lo publica en un GitHub Release (#127).
+#
+# - Sin cuenta de Expo ni EAS: `expo prebuild` + `gradlew assembleRelease`.
+# - Firma con la keystore de debug que genera el prebuild (pública): solo demo.
+# - Secretos opcionales del repo:
+#     EXPO_PUBLIC_MAPBOX_TOKEN      sin él, el mapa muestra un marcador de posición.
+#     RNMAPBOX_MAPS_DOWNLOAD_TOKEN  Mapbox ya no lo exige para descargar el SDK.
+# - Solo el job `release` puede escribir en el repo.
+
+name: APK demo
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['demo-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-demo-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  EXPO_PUBLIC_API_URL: https://destrabe.posagil.com
+
+jobs:
+  apk:
+    name: Compilar APK
+    # x86_64: el NDK de Android no tiene toolchain para Linux arm64.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      # actions/checkout v7.0.1, fijado por SHA.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # actions/setup-node v7.2.0, fijado por SHA.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # actions/setup-java v5.7.0, fijado por SHA.
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+      - run: npm run build -w @destrabe/shared
+
+      - name: expo prebuild
+        working-directory: app
+        run: npx expo prebuild --platform android --no-install
+
+      - name: gradlew assembleRelease
+        working-directory: app/android
+        env:
+          EXPO_PUBLIC_MAPBOX_TOKEN: ${{ secrets.EXPO_PUBLIC_MAPBOX_TOKEN }}
+          RNMAPBOX_MAPS_DOWNLOAD_TOKEN: ${{ secrets.RNMAPBOX_MAPS_DOWNLOAD_TOKEN }}
+        run: |
+          [ -n "$EXPO_PUBLIC_MAPBOX_TOKEN" ] || echo "::warning::Sin EXPO_PUBLIC_MAPBOX_TOKEN: el APK sale con el marcador de posición del mapa."
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: El bundle apunta a la API de demo
+        run: |
+          apk=app/android/app/build/outputs/apk/release/app-release.apk
+          unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/bundle"
+          grep -a -q -F "$EXPO_PUBLIC_API_URL" "$RUNNER_TEMP/bundle" \
+            || { echo "El bundle no contiene $EXPO_PUBLIC_API_URL"; exit 1; }
+          echo "El bundle contiene $EXPO_PUBLIC_API_URL"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+          mkdir out && cp "$apk" out/destrabe-demo.apk
+          ls -l out
+
+      # actions/upload-artifact v7.0.2, fijado por SHA.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: destrabe-demo-apk
+          path: out/destrabe-demo.apk
+          if-no-files-found: error
+
+  release:
+    name: Publicar Release
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # actions/download-artifact v8.0.2, fijado por SHA.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: destrabe-demo-apk
+
+      - name: Release con el APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            base="demo-$(TZ=America/Bogota date +%Y%m%d)"
+            tag="$base"
+            n=2
+            while gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; do
+              tag="$base-$n"
+              n=$((n + 1))
+            done
+          fi
+          mv destrabe-demo.apk "destrabe-$tag.apk"
+          gh release create "$tag" "destrabe-$tag.apk" \
+            --target "$GITHUB_SHA" \
+            --title "APK de $tag" \
+            --notes "APK de demo de Android contra $EXPO_PUBLIC_API_URL (commit $GITHUB_SHA). Firmado con la keystore de debug: no es para tiendas."
+          echo "https://github.com/$GH_REPO/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
