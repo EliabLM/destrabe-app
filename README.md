@@ -13,10 +13,11 @@ App móvil de intermediación de servicios de grúa. Modelo de oferta libre (tip
 
 ## Stack
 
-- **App móvil:** React Native (Expo SDK) · TypeScript · React Navigation v7 · Zustand · Axios · Mapbox (`@rnmapbox/maps`) · `socket.io-client`
-- **Backend:** Node.js 20 LTS · Express + TypeScript · Prisma · PostgreSQL 16 (PostGIS) · Socket.io · Better Auth · Zod
+- **App móvil:** React Native (Expo SDK) · TypeScript · React Navigation v7 · Zustand · Axios · Mapbox (`@rnmapbox/maps`)
+- **Backend:** Node.js 20 LTS · Express + TypeScript · Prisma · PostgreSQL 16 (PostGIS) · Better Auth · Zod · Pino (logs JSON)
 - **Servicios externos:** FCM (push) · Plivo (OTP SMS) · Mercado Pago Marketplace (pagos) · Resend (email)
-- **Infra:** Docker Compose + Caddy (HTTPS automático) en Hetzner CX22 · CI/CD vía GitHub Actions
+- **Infra:** imagen Docker desplegada con Coolify (Traefik como proxy HTTPS) · CI en GitHub Actions. Sin Redis ni colas: la expiración de servicios es un barrido en Postgres (ver `docs/runbooks/expiracion-servicios.md`)
+- **Tiempo real:** la app consulta al backend periódicamente (_polling_); no hay WebSockets.
 
 ## Estructura del repositorio
 
@@ -26,7 +27,7 @@ destrabe-app/
 ├── frontend/           # Admin web (MVP)
 ├── backend/            # API Express + TypeScript
 ├── shared/             # @destrabe/shared — tipos y schemas Zod
-├── infra/              # Docker Compose, Caddyfile, deploy
+├── infra/              # Docker Compose de desarrollo (Postgres + PostGIS)
 ├── .github/workflows/  # CI/CD
 └── docs/               # Trazabilidad SDD + arquitectura
     ├── adr/            # Architecture Decision Records
@@ -61,10 +62,9 @@ El proyecto se desarrolla con **SDD (Spec-Driven Development)** y **TDD estricto
 
 ## Feature flags
 
-Toda feature nueva se despliega **detrás de un feature flag**, activa solo
-para una allowlist (el dueño del producto) hasta liberarla a todos. Las
-correcciones de errores y de seguridad no llevan flag. Cómo crear, proteger y
-liberar un flag: [docs/runbooks/feature-flags.md](./docs/runbooks/feature-flags.md).
+El equipo ya no pone las features nuevas detrás de un flag. El mecanismo
+existente sigue disponible y se describe en
+[docs/runbooks/feature-flags.md](./docs/runbooks/feature-flags.md).
 
 ## Empezar
 

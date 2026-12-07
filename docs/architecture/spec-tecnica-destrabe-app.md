@@ -4,6 +4,8 @@
 **Fecha:** Junio 2026  
 **Estado:** Borrador aprobado
 
+> **Nota (DCC-18):** documento histórico del diseño inicial. Redis y BullMQ se retiraron en DCC-19 (la expiración de servicios es un barrido en Postgres; ver `docs/runbooks/expiracion-servicios.md`). El despliegue real es Coolify + Traefik, la app consulta por _polling_ (sin WebSockets) y se instala como _development build_ (no Expo Go). Donde este texto diga otra cosa, manda el README.
+
 ---
 
 ## Tabla de contenido
@@ -67,7 +69,7 @@ La plataforma cobra al cliente y transfiere al operador descontando una comisió
 | Base de datos | PostgreSQL 16                                     | Relacional, ACID, soporte nativo de PostGIS para geo-queries.              |
 | Realtime      | Socket.io (integrado en el mismo proceso Express) | Sin dependencia externa. Suficiente para el volumen inicial.               |
 | Auth          | Better Auth                                       | Open source, self-hostable, agnóstico de proveedor, usa el mismo Postgres. |
-| Jobs / colas  | BullMQ + Redis                                    | Procesamiento async: timeouts de solicitud, notificaciones diferidas.      |
+| Jobs / colas  | ~~BullMQ + Redis~~ (retirado en DCC-19)           | Hoy: barrido periódico en Postgres para los timeouts de solicitud.         |
 | Validación    | Zod                                               | Schemas compartibles con el frontend.                                      |
 
 ### Servicios externos
@@ -112,15 +114,12 @@ La plataforma cobra al cliente y transfiere al operador descontando una comisió
 │                  │     │  Namespaces: /tracking /chat      │
 └────────┬─────────┘     └──────────────────────────────────┘
          │
-    ┌────┴─────────────────────────┐
-    │                              │
-    ▼                              ▼
-┌──────────────┐          ┌──────────────┐
-│  PostgreSQL  │          │    Redis      │
-│  (Prisma)    │          │  (BullMQ +   │
-│              │          │   Socket.io  │
-│  Better Auth │          │   adapter)   │
-│  tables      │          └──────────────┘
+         ▼
+┌──────────────┐
+│  PostgreSQL  │   (Redis retirado en DCC-19:
+│  (Prisma)    │    el barrido de expiración
+│  Better Auth │    corre sobre Postgres)
+│  tables      │
 └──────────────┘
          │
     ┌────┴──────────────────────────────────┐
@@ -135,7 +134,7 @@ La plataforma cobra al cliente y transfiere al operador descontando una comisió
 
 - **Namespace `/tracking`:** el operador emite su posición GPS cada 3 segundos cuando tiene un servicio activo. El cliente suscrito al room `service:{id}` recibe las actualizaciones.
 - **Namespace `/chat`:** mensajes entre cliente y operador dentro de un servicio aceptado. Los mensajes se persisten en Postgres para historial.
-- **Adapter Redis:** necesario cuando se escale a más de una instancia del backend. En la demo puede omitirse y usar el adapter en memoria.
+- **Adapter Redis (descartado):** ya no aplica; no hay Socket.io ni Redis en el stack actual.
 
 ---
 
@@ -171,11 +170,10 @@ gruas-app/
 │       │   │   ├── tracking.socket.ts
 │       │   │   └── chat.socket.ts
 │       │   ├── services/        # Lógica de negocio
-│       │   ├── jobs/            # BullMQ workers
+│       │   ├── jobs/            # Barridos periódicos (Postgres)
 │       │   ├── lib/
 │       │   │   ├── auth.ts      # Better Auth config
 │       │   │   ├── prisma.ts
-│       │   │   ├── redis.ts
 │       │   │   ├── fcm.ts
 │       │   │   └── plivo.ts
 │       │   ├── middleware/
@@ -450,7 +448,7 @@ Estado:    PENDING ──► QUOTED ──► ACTIVE ──► COMPLETED
                                     │
                                     └──► CANCELLED
 
-PENDING:   Cliente crea solicitud. Timer BullMQ: 15 min.
+PENDING:   Cliente crea solicitud. Expira a los 15 min (barrido en Postgres).
            Si expira sin cotizaciones → CANCELLED + push al cliente.
 
 QUOTED:    Primer operador cotiza. Push al cliente: "Tienes una oferta".
@@ -512,11 +510,9 @@ services:
     environment:
       - NODE_ENV=production
       - DATABASE_URL=${DATABASE_URL}
-      - REDIS_URL=${REDIS_URL}
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
     depends_on:
       - postgres
-      - redis
     ports:
       - '3000:3000'
 
@@ -530,15 +526,8 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 
-  redis:
-    image: redis:7-alpine
-    restart: always
-    volumes:
-      - redis_data:/data
-
 volumes:
   postgres_data:
-  redis_data:
 ```
 
 ### Caddyfile
@@ -587,9 +576,6 @@ jobs:
 
 # Base de datos
 DATABASE_URL="postgresql://user:password@localhost:5432/gruas_db"
-
-# Redis
-REDIS_URL="redis://localhost:6379"
 
 # Better Auth
 BETTER_AUTH_SECRET="change-me-32-chars-minimum"
@@ -646,7 +632,7 @@ Usar React Native con Expo SDK.
 
 - Un solo codebase para ambas plataformas.
 - Expo simplifica builds nativos, OTA updates y gestión de permisos (GPS, notificaciones).
-- Expo Go permite testing en dispositivo sin compilar.
+- (Histórico) Se pensó en Expo Go para probar sin compilar; no aplica: `@rnmapbox/maps` exige un _development build_.
 
 **Consecuencias negativas:**
 
@@ -730,17 +716,16 @@ Usar Better Auth con Postgres propio como store de usuarios.
 La app necesita dos canales en tiempo real: tracking GPS del operador y chat cliente-operador. Ambos se activan únicamente cuando un servicio está en estado `ACTIVE`.
 
 **Decisión:**  
-Integrar Socket.io en el mismo proceso del servidor Express. Redis como adapter para escalabilidad futura.
+Integrar Socket.io en el mismo proceso del servidor Express. (Histórico: Redis como adapter, descartado en DCC-19.)
 
 **Consecuencias positivas:**
 
 - Sin servicio adicional que operar en la demo.
 - Latencia mínima (mismo proceso, sin red entre HTTP y WS).
-- El adapter de Redis está disponible como `@socket.io/redis-adapter` — activable sin cambio de código cuando se escale horizontalmente.
 
 **Consecuencias negativas:**
 
-- Si el tráfico WebSocket crece mucho, puede competir con el CPU del proceso HTTP. Mitigación: escalar a múltiples instancias con el adapter Redis.
+- Si el tráfico WebSocket crece mucho, puede competir con el CPU del proceso HTTP. Mitigación: escalar a más instancias.
 
 **Alternativas descartadas:**
 
