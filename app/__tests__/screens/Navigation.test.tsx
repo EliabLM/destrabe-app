@@ -69,11 +69,7 @@ describe('Navegación del operador', () => {
     expect(
       screen.getByRole('heading', { name: 'Servicios cercanos' }),
     ).toBeVisible();
-    expect(
-      await screen.findByText(
-        'Elige un punto en el mapa para buscar servicios',
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText('Elija un punto en el mapa')).toBeVisible();
 
     await user.press(tab('Activo'));
     expect(

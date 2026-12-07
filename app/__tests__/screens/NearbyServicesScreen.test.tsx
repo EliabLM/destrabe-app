@@ -1,0 +1,268 @@
+import React from 'react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+} from '@testing-library/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import * as Location from 'expo-location';
+import { OperatorTabs } from '../../src/navigation/OperatorTabs';
+import { fakeApi, type Reply } from '../helpers/fakeApi';
+
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(),
+  getLastKnownPositionAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+}));
+
+function gps(granted: boolean) {
+  jest
+    .mocked(Location.requestForegroundPermissionsAsync)
+    .mockResolvedValue({ granted } as never);
+  jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue({
+    coords: { latitude: 10.4, longitude: -75.51 },
+  } as never);
+}
+
+const service = (id: string, type: string, quoteCount: number) => ({
+  id,
+  type,
+  status: quoteCount ? 'QUOTED' : 'PENDING',
+  originLat: 10.411,
+  originLng: -75.51,
+  description: `Servicio ${id}`,
+  createdAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+  quoteCount,
+});
+const LIST = [service('s1', 'BREAKDOWN', 0), service('s2', 'TRANSFER', 2)];
+
+const ESTIMATE: Reply = [
+  200,
+  { amount: 95000, commission: 9500, operatorAmount: 85500 },
+];
+const NO_GPS =
+  'No tenemos la ubicación del teléfono. Toque el mapa para marcar dónde está.';
+const OFFLINE = 'Sin conexión. Revise su internet e inténtelo de nuevo.';
+const RANGE = 'El importe debe estar entre $10.000 y $2.000.000.';
+const POST = 'POST /services/s1/quotes';
+
+const api = (routes: Record<string, Reply> = {}) =>
+  fakeApi({
+    'GET /api/me': [200, { operatorProfile: { available: false } }],
+    'GET /services/nearby': [200, LIST],
+    'GET /quotes/estimate': ESTIMATE,
+    ...routes,
+  });
+
+async function open() {
+  await render(
+    <NavigationContainer>
+      <OperatorTabs />
+    </NavigationContainer>,
+  );
+  await userEvent.press(screen.getByRole('tab', { name: 'Cercanos' }));
+}
+
+const button = (name: string) => screen.getByRole('button', { name });
+const send = () => button('Enviar cotización');
+const typeAmount = (text: string) =>
+  fireEvent.changeText(screen.getByLabelText('Importe *'), text);
+
+/** Abre la hoja del primer servicio de la lista. */
+async function openSheet() {
+  await open();
+  await screen.findByText('Servicio s1');
+  await userEvent.press(screen.getAllByRole('button', { name: 'Cotizar' })[0]!);
+}
+
+describe('Servicios cercanos', () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_MAPBOX_TOKEN = 'pk.prueba';
+    gps(true);
+  });
+
+  it('muestra tipo, distancia y número de cotizaciones', async () => {
+    api();
+    await open();
+
+    expect(await screen.findByText('Avería')).toBeVisible();
+    expect(screen.getByText('Traslado')).toBeVisible();
+    expect(screen.getByText('A 1,2 km · Sin cotizaciones')).toBeVisible();
+    expect(screen.getByText('A 1,2 km · 2 cotizaciones')).toBeVisible();
+    expect(screen.getAllByText('Hace 2 min')).toHaveLength(2);
+    expect(screen.getAllByText('Servicios cercanos')).toHaveLength(1);
+  });
+
+  it('sin ubicación avisa y pide elegir un punto', async () => {
+    gps(false);
+    const { calls } = api();
+    await open();
+
+    expect(await screen.findByText(NO_GPS)).toBeVisible();
+    expect(screen.getByText('Elija un punto en el mapa')).toBeVisible();
+    expect(calls).not.toContain('GET /services/nearby');
+
+    await fireEvent(screen.getByTestId('mapbox-map'), 'press', {
+      geometry: { type: 'Point', coordinates: [-75.51, 10.4] },
+    });
+    expect(await screen.findByText('Servicio s1')).toBeVisible();
+  });
+
+  it('mientras consulta muestra la carga', async () => {
+    api({ 'GET /services/nearby': 'pending' });
+    await open();
+
+    expect(await screen.findAllByLabelText('Cargando')).not.toHaveLength(0);
+  });
+
+  it('sin servicios lo dice', async () => {
+    api({ 'GET /services/nearby': [200, []] });
+    await open();
+
+    expect(
+      await screen.findByText('No hay servicios cerca por ahora'),
+    ).toBeVisible();
+  });
+
+  it('si no carga, permite reintentar', async () => {
+    api({ 'GET /services/nearby': 'offline' });
+    await open();
+    expect(await screen.findByText(OFFLINE)).toBeVisible();
+
+    api();
+    await userEvent.press(button('Reintentar'));
+
+    expect(await screen.findByText('Servicio s1')).toBeVisible();
+  });
+
+  it('si falla una actualización, conserva la lista y avisa', async () => {
+    jest.useFakeTimers();
+    api();
+    await open();
+    await screen.findByText('Servicio s1');
+
+    api({ 'GET /services/nearby': 'offline' });
+    await act(() => jest.advanceTimersByTimeAsync(10_000));
+
+    expect(screen.getByText(OFFLINE)).toBeVisible();
+    expect(screen.getByText('Servicio s1')).toBeVisible();
+    jest.useRealTimers();
+  });
+});
+
+describe('Hoja de cotizar', () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_MAPBOX_TOKEN = 'pk.prueba';
+    gps(true);
+  });
+
+  it('se abre sobre la lista y muestra lo que recibe', async () => {
+    const { calls } = api();
+    await openSheet();
+    expect(screen.getByText('Cotizar servicio')).toBeVisible();
+    expect(screen.getByText('Servicio s1')).toBeOnTheScreen();
+    expect(send()).toBeDisabled();
+
+    await typeAmount('95.000');
+
+    expect(await screen.findByText('$85.500')).toBeVisible();
+    expect(screen.getByText('Usted recibe')).toBeVisible();
+    expect(
+      screen.getByText('Total para el cliente $95.000 · Comisión $9.500'),
+    ).toBeVisible();
+    expect(calls.filter((c) => c === 'GET /quotes/estimate')).toHaveLength(1);
+  });
+
+  it('fuera de rango avisa, no calcula y no deja enviar', async () => {
+    const { calls } = api();
+    await openSheet();
+
+    await typeAmount('5000');
+
+    expect(screen.getByText(RANGE)).toBeVisible();
+    expect(send()).toBeDisabled();
+    expect(screen.queryByText('Usted recibe')).not.toBeOnTheScreen();
+    expect(calls).not.toContain('GET /quotes/estimate');
+  });
+
+  it('si no puede calcular lo que recibe, avisa y deja enviar', async () => {
+    api({ 'GET /quotes/estimate': 'offline' });
+    await openSheet();
+
+    await typeAmount('95000');
+
+    expect(
+      await screen.findByText('No pudimos calcular cuánto recibe.'),
+    ).toBeVisible();
+    expect(send()).toBeEnabled();
+  });
+
+  it('enviando no se puede repetir ni cerrar', async () => {
+    api({ [POST]: 'pending' });
+    await openSheet();
+    await typeAmount('95000');
+
+    await userEvent.press(send());
+
+    expect(button('Enviando…')).toBeDisabled();
+    expect(button('Cancelar')).toBeDisabled();
+    expect(button('Cerrar')).toBeDisabled();
+  });
+
+  it('si falla, avisa en la hoja y conserva el importe', async () => {
+    api({ [POST]: 'offline' });
+    await openSheet();
+    await typeAmount('95000');
+
+    await userEvent.press(send());
+
+    expect(await screen.findByText(OFFLINE)).toBeVisible();
+    expect(screen.getByLabelText('Importe *')).toHaveProp('value', '95.000');
+    expect(send()).toBeEnabled();
+  });
+
+  it('al enviar, cierra, avisa y actualiza la lista', async () => {
+    const { calls, bodies } = api({ [POST]: [201, {}] });
+    await openSheet();
+    await typeAmount('95000');
+    await fireEvent.changeText(
+      screen.getByLabelText('Minutos estimados de llegada'),
+      '25',
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText('Nota para el cliente (opcional)'),
+      'Voy en camino',
+    );
+    const before = calls.filter((c) => c === 'GET /services/nearby').length;
+
+    await userEvent.press(send());
+
+    expect(await screen.findByText('Cotización enviada.')).toBeVisible();
+    expect(screen.queryByText('Cotizar servicio')).not.toBeOnTheScreen();
+    expect(bodies[calls.indexOf(POST)]).toEqual({
+      amount: 95000,
+      estimatedMinutes: 25,
+      note: 'Voy en camino',
+    });
+    expect(calls.filter((c) => c === 'GET /services/nearby')).toHaveLength(
+      before + 1,
+    );
+  });
+
+  it('sin estar disponible, lleva a Disponibilidad', async () => {
+    api({ [POST]: [409, { code: 'OPERATOR_NOT_AVAILABLE' }] });
+    await openSheet();
+    await typeAmount('95000');
+
+    await userEvent.press(send());
+
+    expect(
+      await screen.findByText('Póngase disponible para cotizar'),
+    ).toBeVisible();
+    await userEvent.press(button('Ir a Disponibilidad'));
+    expect(screen.getByRole('tab', { name: 'Disponible' })).toBeSelected();
+  });
+});
