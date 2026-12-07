@@ -11,5 +11,5 @@ export function keyboardAvoidingBehavior(): 'padding' {
 /** Mensaje de error de Descripción si pasa del máximo; `null` si es válida. */
 export function descriptionError(text: string): string | null {
   if (text.length <= SERVICE_DESCRIPTION_MAX_LENGTH) return null;
-  return `La descripción no puede pasar de ${SERVICE_DESCRIPTION_MAX_LENGTH} caracteres (llevas ${text.length}).`;
+  return `La descripción admite máximo ${SERVICE_DESCRIPTION_MAX_LENGTH} caracteres (lleva ${text.length}).`;
 }

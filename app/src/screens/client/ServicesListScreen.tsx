@@ -1,25 +1,28 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
-  StyleSheet,
-  RefreshControl,
-} from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { CircleAlert, Inbox, Plus, WifiOff } from 'lucide-react-native';
+import { ServiceCard } from '../../components/ServiceCard';
+import { Alert } from '../../components/ui/alert';
+import { Button } from '../../components/ui/button';
+import { EmptyState } from '../../components/ui/empty-state';
+import { Icon } from '../../components/ui/icon';
+import { SkeletonCard } from '../../components/ui/skeleton';
+import { Text } from '../../components/ui/text';
 import { listMyServices } from '../../lib/apiServices';
 import { createServicesPager } from '../../lib/servicesPager';
-import { formatDate } from '../../lib/format';
 import type { PagerState } from '../../lib/servicesPager';
+import { usePolling } from '../../lib/usePolling';
+import { OFFLINE_MESSAGE } from '../../lib/userMessage';
 import { authStore } from '../../stores/authStore';
-import type { ServiceItem } from '../../stores/servicesStore';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'ServicesList'>;
+
+/** Cada cuánto se reintenta sin conexión. */
+const OFFLINE_RETRY_MS = 5_000;
 
 export default function ServicesListScreen() {
   const nav = useNavigation<Nav>();
@@ -46,6 +49,7 @@ export default function ServicesListScreen() {
   );
   const page = snapshot?.key === authKey ? snapshot.page : pager.state;
   const { items: services, loading, error, initialized, nextCursor } = page;
+  const offline = error === OFFLINE_MESSAGE;
 
   // A focus/identity change starts a fresh traversal. Unmount invalidates late responses.
   useFocusEffect(
@@ -55,147 +59,97 @@ export default function ServicesListScreen() {
     }, [pager]),
   );
 
-  const statusColor: Record<string, string> = {
-    PENDING: '#f57c00',
-    QUOTED: '#1a73e8',
-    ACTIVE: '#4caf50',
-    COMPLETED: '#9e9e9e',
-    CANCELLED: '#d32f2f',
-  };
+  usePolling(() => pager.loadMore({ quiet: true }), OFFLINE_RETRY_MS, offline);
 
-  const renderItem = ({ item }: { item: ServiceItem }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => nav.navigate('ServiceDetail', { serviceId: item.id })}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardType}>
-          {item.type === 'BREAKDOWN' ? 'Avería' : 'Transfer'}
-        </Text>
-        <View
-          style={[
-            styles.badge,
-            { backgroundColor: statusColor[item.status] ?? '#999' },
-          ]}
-        >
-          <Text style={styles.badgeText}>{item.status}</Text>
+  const newService = () => nav.navigate('NewService');
+  const retry = () => void pager.loadMore();
+
+  const content = () => {
+    if (!initialized && error) {
+      return (
+        <EmptyState
+          icon={offline ? WifiOff : CircleAlert}
+          tone="danger"
+          title={offline ? 'Sin conexión' : 'No pudimos cargar sus servicios'}
+          description={
+            offline ? 'Revise su internet e inténtelo de nuevo.' : error
+          }
+          actionLabel="Reintentar"
+          onAction={retry}
+        />
+      );
+    }
+    if (!initialized) {
+      return (
+        <View className="gap-3 p-4">
+          {[0, 1, 2, 3].map((n) => (
+            <SkeletonCard key={n} />
+          ))}
         </View>
-      </View>
-      {item.description && (
-        <Text style={styles.cardDesc} numberOfLines={2}>
-          {item.description}
-        </Text>
-      )}
-      <Text style={styles.cardDate}>
-        {item.createdAt ? formatDate(item.createdAt) : ''}
-      </Text>
-    </TouchableOpacity>
-  );
-
-  if (authKey && !initialized && !error) {
+      );
+    }
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView style={styles.container}>
       <FlatList
         data={services}
-        renderItem={renderItem}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
+        renderItem={({ item }) => (
+          <ServiceCard
+            service={item}
+            onPress={() =>
+              nav.navigate('ServiceDetail', { serviceId: item.id })
+            }
+          />
+        )}
+        // El espacio de abajo es para que el botón no tape la última tarjeta.
+        contentContainerClassName="grow gap-3 p-4 pb-24"
         onEndReached={() => {
           if (nextCursor && !loading && !error) void pager.loadMore();
         }}
         onEndReachedThreshold={0.3}
         ListFooterComponent={
           error ? (
-            <TouchableOpacity
-              onPress={() => void pager.loadMore()}
-              style={styles.center}
-            >
-              <Text style={styles.errorText}>{error}</Text>
-              <Text>Reintentar</Text>
-            </TouchableOpacity>
+            <Alert variant="danger" actionLabel="Reintentar" onAction={retry}>
+              No pudimos cargar más servicios.
+            </Alert>
           ) : loading ? (
-            <ActivityIndicator />
+            <SkeletonCard />
           ) : undefined
         }
         refreshControl={
           <RefreshControl
-            refreshing={loading && initialized}
+            refreshing={false}
             onRefresh={() => void pager.refresh()}
           />
         }
         ListEmptyComponent={
-          !error && initialized ? (
-            <View style={styles.center}>
-              <Text style={styles.emptyText}>Aún no tienes servicios</Text>
-            </View>
-          ) : undefined
+          <EmptyState
+            icon={Inbox}
+            title="Aún no tiene servicios"
+            description="Cuando pida una grúa, aquí verá su estado y las cotizaciones que reciba."
+            actionLabel="Pedir mi primer servicio"
+            onAction={newService}
+          />
         }
       />
+    );
+  };
 
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => nav.navigate('NewService')}
-      >
-        <Text style={styles.fabText}>+</Text>
-      </TouchableOpacity>
+  return (
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      className="flex-1 bg-background"
+    >
+      {content()}
+      {services.length > 0 && !error && (
+        <Button
+          size="lg"
+          className="absolute bottom-7 right-5 shadow-dialog"
+          onPress={newService}
+        >
+          <Icon as={Plus} />
+          <Text>Nuevo servicio</Text>
+        </Button>
+      )}
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { padding: 16, paddingBottom: 80 },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  cardType: { fontSize: 16, fontWeight: '600' },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 12,
-  },
-  badgeText: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  cardDesc: { fontSize: 14, color: '#666', marginBottom: 4 },
-  cardDate: { fontSize: 12, color: '#999' },
-  emptyText: { fontSize: 16, color: '#999' },
-  errorText: { fontSize: 14, color: '#d32f2f', marginBottom: 8 },
-  fab: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#1a73e8',
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-  },
-  fabText: { color: '#fff', fontSize: 28, lineHeight: 30 },
-});
