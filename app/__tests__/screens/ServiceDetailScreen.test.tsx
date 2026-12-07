@@ -247,7 +247,7 @@ describe('Detalle · aceptar', () => {
 
     await accept();
 
-    expect(await screen.findByText('Pagar')).toBeOnTheScreen();
+    expect(await screen.findByText('Pagar $95.000')).toBeOnTheScreen();
   });
 
   it('si el precio cambió, muestra el nuevo antes de decidir', async () => {
@@ -367,7 +367,7 @@ describe('Detalle · después de aceptar', () => {
     expect(screen.getByText('Falta el pago.', { exact: false })).toBeTruthy();
     await userEvent.press(button('Ir a pagar $95.000'));
 
-    expect(await screen.findByText('Pagar')).toBeOnTheScreen();
+    expect(await screen.findByText('Pagar $95.000')).toBeOnTheScreen();
   });
 
   it('pagado: muestra el operador y no pide pagar', async () => {
