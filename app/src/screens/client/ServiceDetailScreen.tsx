@@ -18,10 +18,11 @@ import { AlertDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Text } from '../../components/ui/text';
+import { Toast } from '../../components/ui/toast';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
-import { getService } from '../../lib/apiServices';
+import { getService, updateServiceStatus } from '../../lib/apiServices';
 import {
   listQuotes,
   acceptQuote,
@@ -57,6 +58,8 @@ export default function ServiceDetailScreen() {
   const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
+  const [toast, setToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // Orden de las consultas: una respuesta vieja no pisa a una más nueva.
   const sent = useRef(0);
@@ -159,6 +162,19 @@ export default function ServiceDetailScreen() {
     }
     await fetchServiceAndQuotes();
     setAcceptingId(null);
+  };
+
+  const handleCancel = async () => {
+    setCancel('sending');
+    setActionError(null);
+    try {
+      await updateServiceStatus(serviceId, 'CANCELLED');
+      setToast('Solicitud cancelada.');
+    } catch (err: unknown) {
+      setActionError(toUserMessage(err, 'No pudimos cancelar la solicitud.'));
+    }
+    await fetchServiceAndQuotes();
+    setCancel('idle');
   };
 
   if (!service) {
@@ -308,6 +324,27 @@ export default function ServiceDetailScreen() {
           </Button>
         </Footer>
       )}
+      {open && (
+        <Footer>
+          <Button
+            variant="destructive-outline"
+            disabled={acceptingId !== null}
+            onPress={() => setCancel('asking')}
+          >
+            <Text>Cancelar solicitud</Text>
+          </Button>
+        </Footer>
+      )}
+      <AlertDialog
+        visible={open && cancel !== 'idle'}
+        title="¿Cancelar la solicitud?"
+        description="Los operadores dejarán de verla y no podrá recuperarla."
+        confirmLabel="Sí, cancelar la solicitud"
+        cancelLabel="Seguir esperando"
+        loading={cancel === 'sending'}
+        onConfirm={handleCancel}
+        onCancel={() => setCancel('idle')}
+      />
       <AlertDialog
         visible={notice !== null}
         title={notice?.title ?? ''}
@@ -315,6 +352,7 @@ export default function ServiceDetailScreen() {
         confirmLabel={notice?.button ?? ''}
         onConfirm={() => setNotice(null)}
       />
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </SafeAreaView>
   );
 }
