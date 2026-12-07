@@ -19,6 +19,7 @@ import { getNearbyServices } from '../../lib/apiServices';
 import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { nearbyEmptyMessage } from '../../lib/location';
 import { createQuote } from '../../lib/apiQuotes';
+import { quoteCountLabel } from '../../lib/quoteCount';
 import {
   amountRangeMessage,
   digitsOnly,
@@ -100,32 +101,36 @@ export default function NearbyServicesScreen() {
     }
   };
 
-  const renderService = ({ item }: { item: ServiceItem }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => {
-        setSelectedService(item);
-        setAmount('');
-        setEstimatedMinutes('');
-        setNote('');
-      }}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardType}>
-          {item.type === 'BREAKDOWN' ? 'Avería' : 'Transfer'}
+  const renderService = ({ item }: { item: ServiceItem }) => {
+    const offers = quoteCountLabel(item.quoteCount);
+    return (
+      <TouchableOpacity
+        style={styles.card}
+        onPress={() => {
+          setSelectedService(item);
+          setAmount('');
+          setEstimatedMinutes('');
+          setNote('');
+        }}
+      >
+        <View style={styles.cardHeader}>
+          <Text style={styles.cardType}>
+            {item.type === 'BREAKDOWN' ? 'Avería' : 'Transfer'}
+          </Text>
+          <Text style={styles.cardStatus}>{item.status}</Text>
+        </View>
+        {item.description && (
+          <Text style={styles.cardDesc} numberOfLines={2}>
+            {item.description}
+          </Text>
+        )}
+        <Text style={styles.cardCoords}>
+          {item.originLat.toFixed(4)}, {item.originLng.toFixed(4)}
         </Text>
-        <Text style={styles.cardStatus}>{item.status}</Text>
-      </View>
-      {item.description && (
-        <Text style={styles.cardDesc} numberOfLines={2}>
-          {item.description}
-        </Text>
-      )}
-      <Text style={styles.cardCoords}>
-        {item.originLat.toFixed(4)}, {item.originLng.toFixed(4)}
-      </Text>
-    </TouchableOpacity>
-  );
+        {offers && <Text style={styles.cardOffers}>{offers}</Text>}
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -265,6 +270,12 @@ const styles = StyleSheet.create({
   cardStatus: { fontSize: 12, color: '#f57c00', fontWeight: '600' },
   cardDesc: { fontSize: 14, color: '#666', marginBottom: 4 },
   cardCoords: { fontSize: 12, color: '#999', fontFamily: 'monospace' },
+  cardOffers: {
+    fontSize: 13,
+    color: '#1a73e8',
+    fontWeight: '600',
+    marginTop: 6,
+  },
   emptyText: {
     fontSize: 15,
     color: '#999',
