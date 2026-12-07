@@ -42,13 +42,18 @@ export function createServicesPager(
   const sync = () => {
     if (owner !== identity()) reset();
   };
-  const loadMore = async () => {
+  /** `quiet`: el reintento automático deja el aviso puesto mientras pide. */
+  const loadMore = async ({ quiet = false } = {}) => {
     sync();
+    // Si la persona reintenta con uno en camino, se quita el aviso: se ve la carga.
+    if (!quiet && state.loading && state.error) {
+      emit({ ...state, error: null });
+    }
     if (!owner || state.loading || (state.initialized && !state.nextCursor))
       return;
     const revision = generation;
     const cursor = state.nextCursor ?? undefined;
-    emit({ ...state, loading: true, error: null });
+    emit({ ...state, loading: true, error: quiet ? state.error : null });
     try {
       const page = await fetchPage(cursor);
       if (identity() !== owner || revision !== generation) return;

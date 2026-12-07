@@ -29,7 +29,7 @@ export function ClientStack() {
         name="ServicesList"
         component={ServicesListScreen}
         options={({ navigation }) => ({
-          title: 'Mis Servicios',
+          title: 'Mis servicios',
           headerRight: () => (
             <>
               <Button
@@ -61,7 +61,7 @@ export function ClientStack() {
       <Stack.Screen
         name="NewService"
         component={NewServiceScreen}
-        options={{ title: 'Nuevo Servicio' }}
+        options={{ title: 'Nuevo servicio' }}
       />
       <Stack.Screen
         name="ServiceDetail"
