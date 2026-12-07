@@ -31,6 +31,8 @@ module.exports = {
           foreground: color('foreground'),
         },
         asfalto: color('asfalto'),
+        'disabled-foreground': color('disabled-foreground'),
+        'switch-on': color('switch-on'),
         destructive: pair('destructive'),
         info: pair('info'),
         success: pair('success'),
