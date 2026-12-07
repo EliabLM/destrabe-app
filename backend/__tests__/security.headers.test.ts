@@ -27,7 +27,7 @@ describe('HTTP hardening (DCC-17)', () => {
 
   it('returns an X-Request-Id, reusing a safe incoming one', async () => {
     const generated = await request(app).get('/no-existe');
-    expect(generated.headers['x-request-id']).toMatch(/^[\w-]{36}$/);
+    expect(generated.headers['x-request-id']).toBe(GENERATED_ID);
 
     const reused = await request(app)
       .get('/no-existe')
@@ -37,7 +37,7 @@ describe('HTTP hardening (DCC-17)', () => {
     const replaced = await request(app)
       .get('/no-existe')
       .set('X-Request-Id', 'bad id\twith spaces');
-    expect(replaced.headers['x-request-id']).not.toContain('bad');
+    expect(replaced.headers['x-request-id']).toBe(GENERATED_ID);
   });
 
   it('logs one JSON line per request with the requestId, skipping health probes', async () => {
