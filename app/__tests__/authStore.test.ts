@@ -83,7 +83,7 @@ describe('ciclo de sesión móvil', () => {
     });
   });
 
-  it('abre OperatorStack tras reinicio cuando existe perfil operador además del cliente', async () => {
+  it('abre el recorrido del operador tras reinicio cuando existe perfil operador además del cliente', async () => {
     storage.token = 'signed-token';
     getMeMock.mockResolvedValue({
       user: { id: 'u1', phoneNumber: '+56912345678', role: 'OPERATOR' },
