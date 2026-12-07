@@ -1,0 +1,110 @@
+import React from 'react';
+import {
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+} from '@testing-library/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { UserRole } from '@destrabe/shared';
+import { RootNavigator } from '../../src/navigation/RootStack';
+import { authStore } from '../../src/stores/authStore';
+import { featuresStore } from '../../src/stores/featuresStore';
+import { fakeApi } from '../helpers/fakeApi';
+
+// Sin permiso de ubicación: el operador elige el punto en el mapa.
+jest.mock('expo-location', () => ({
+  requestForegroundPermissionsAsync: async () => ({ granted: false }),
+}));
+
+function signIn(role: UserRole) {
+  authStore.setState({
+    token: 'token-1',
+    user: { id: 'u1', phone: '+573001112233', role },
+    hydrated: true,
+    profileReady: true,
+    sessionError: null,
+  });
+}
+
+const app = () => (
+  <NavigationContainer>
+    <RootNavigator />
+  </NavigationContainer>
+);
+
+const tab = (name: string) => screen.getByRole('tab', { name });
+
+describe('Navegación del operador', () => {
+  beforeEach(() => {
+    signIn(UserRole.OPERATOR);
+    featuresStore.setState({ features: ['serviciosOperador'] });
+  });
+
+  it('muestra las 4 pestañas en orden y abre en Disponible', async () => {
+    await render(app());
+
+    expect(
+      screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel),
+    ).toEqual(['Disponible', 'Cercanos', 'Activo', 'Cuenta']);
+    expect(tab('Disponible')).toBeSelected();
+    expect(tab('Cercanos')).not.toBeSelected();
+    expect(await screen.findByText('No disponible')).toBeVisible();
+  });
+
+  it('cada pestaña abre su pantalla', async () => {
+    fakeApi({ 'GET /api/operator/services': [200, { items: [] }] });
+    const user = userEvent.setup();
+    await render(app());
+
+    await user.press(tab('Cercanos'));
+    expect(tab('Cercanos')).toBeSelected();
+    expect(
+      screen.getByRole('heading', { name: 'Servicios cercanos' }),
+    ).toBeVisible();
+    expect(
+      await screen.findByText(
+        'Elige un punto en el mapa para buscar servicios',
+      ),
+    ).toBeVisible();
+
+    await user.press(tab('Activo'));
+    expect(
+      screen.getByRole('heading', { name: 'Servicio activo' }),
+    ).toBeVisible();
+    expect(
+      await screen.findByText('No tienes un servicio activo en este momento.'),
+    ).toBeVisible();
+
+    await user.press(tab('Cuenta'));
+    expect(await screen.findByText('Eliminar mi cuenta')).toBeVisible();
+
+    await user.press(tab('Disponible'));
+    expect(
+      screen.getByRole('heading', { name: 'Disponibilidad' }),
+    ).toBeVisible();
+    expect(screen.getByText('No disponible')).toBeVisible();
+  });
+
+  it('al volver a Disponible, sigue disponible', async () => {
+    process.env.EXPO_PUBLIC_MAPBOX_TOKEN = 'pk.prueba';
+    fakeApi({
+      'PATCH /api/operator/location': [200, {}],
+      'GET /api/operator/services': [200, { items: [] }],
+    });
+    const user = userEvent.setup();
+    await render(app());
+    await fireEvent(await screen.findByTestId('mapbox-map'), 'press', {
+      geometry: { type: 'Point', coordinates: [-75.5, 10.4] },
+    });
+    await fireEvent(screen.getByRole('switch'), 'valueChange', true);
+    expect(
+      await screen.findByText('Recibirás notificaciones de servicios cercanos'),
+    ).toBeVisible();
+
+    await user.press(tab('Activo'));
+    await user.press(tab('Disponible'));
+
+    expect(screen.getByRole('switch')).toHaveProp('value', true);
+  });
+});
