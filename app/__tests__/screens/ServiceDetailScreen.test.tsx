@@ -433,3 +433,133 @@ describe('Detalle · después de aceptar', () => {
     expect(screen.queryByRole('button')).not.toBeOnTheScreen();
   });
 });
+
+describe('Detalle · cancelar la solicitud', () => {
+  const CANCEL = 'PATCH /services/s1/status';
+  const TITLE = '¿Cancelar la solicitud?';
+  const CONFIRM = 'Sí, cancelar la solicitud';
+  const ask = async () => {
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'Cancelar solicitud' }),
+    );
+  };
+
+  it.each(['PENDING', 'QUOTED'])('se ofrece en %s', async (status) => {
+    detail([200, service({ status })]);
+
+    await open();
+
+    expect(
+      await screen.findByRole('button', { name: 'Cancelar solicitud' }),
+    ).toBeOnTheScreen();
+  });
+
+  it.each(['ACTIVE', 'COMPLETED', 'CANCELLED'])(
+    'no se ofrece en %s',
+    async (status) => {
+      detail([200, service({ status })]);
+
+      await open();
+      await screen.findByText('El carro no prende.');
+
+      expect(
+        screen.queryByRole('button', { name: 'Cancelar solicitud' }),
+      ).not.toBeOnTheScreen();
+    },
+  );
+
+  it('pide confirmar y «Seguir esperando» no envía nada', async () => {
+    const { calls } = detail();
+    await open();
+
+    await ask();
+
+    expect(screen.getByText(TITLE)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Los operadores dejarán de verla y no podrá recuperarla.',
+      ),
+    ).toBeOnTheScreen();
+    await userEvent.press(button('Seguir esperando'));
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(calls).not.toContain(CANCEL);
+  });
+
+  it('al confirmar cancela y lo muestra', async () => {
+    detail();
+    await open();
+    await ask();
+    const { calls, bodies } = detail(
+      [200, service({ status: 'CANCELLED' })],
+      [200, []],
+      { [CANCEL]: [200, {}] },
+    );
+
+    await userEvent.press(button(CONFIRM));
+
+    expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
+    expect(screen.getByText('Solicitud cancelada.')).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(bodies[calls.indexOf(CANCEL)]).toEqual({ status: 'CANCELLED' });
+  });
+
+  it('mientras cancela no deja repetir', async () => {
+    const { calls } = quoted({ [CANCEL]: 'pending' });
+    await open();
+    await ask();
+
+    await userEvent.press(button(CONFIRM));
+    await userEvent.press(button(CONFIRM));
+
+    expect(button(CONFIRM)).toBeBusy();
+    expect(calls.filter((c) => c === CANCEL)).toHaveLength(1);
+  });
+
+  it('mientras acepta una cotización no se puede cancelar', async () => {
+    quoted({ 'POST /quotes/q1/accept': 'pending' });
+    await open();
+    await screen.findByText('$95.000');
+
+    await userEvent.press(
+      screen.getAllByRole('button', { name: 'Aceptar' })[0]!,
+    );
+
+    expect(button('Cancelar solicitud')).toBeDisabled();
+  });
+
+  it('si no se puede, dice por qué y se actualiza', async () => {
+    const { calls } = detail(undefined, undefined, {
+      [CANCEL]: [409, { code: 'INVALID_TRANSITION' }],
+    });
+    await open();
+    await ask();
+
+    await userEvent.press(button(CONFIRM));
+
+    expect(
+      await screen.findByText(
+        'Esta acción ya no está disponible para el servicio.',
+        { exact: false },
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(screen.queryByText('Solicitud cancelada.')).not.toBeOnTheScreen();
+    expect(calls.slice(calls.indexOf(CANCEL))).toContain(SERVICE);
+  });
+
+  it('si el servicio deja de estar abierto, la confirmación se cierra', async () => {
+    jest.useFakeTimers();
+    detail();
+    await open();
+    await screen.findByText('Esperando cotizaciones');
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(button('Cancelar solicitud'));
+
+    detail([200, service({ status: 'CANCELLED' })]);
+    await wait();
+
+    expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+  });
+});
