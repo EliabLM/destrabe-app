@@ -13,6 +13,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { listMyServices } from '../../lib/apiServices';
 import { createServicesPager } from '../../lib/servicesPager';
+import { formatDate } from '../../lib/format';
 import type { PagerState } from '../../lib/servicesPager';
 import { authStore } from '../../stores/authStore';
 import type { ServiceItem } from '../../stores/servicesStore';
@@ -86,9 +87,7 @@ export default function ServicesListScreen() {
         </Text>
       )}
       <Text style={styles.cardDate}>
-        {item.createdAt
-          ? new Date(item.createdAt).toLocaleDateString('es-CL')
-          : ''}
+        {item.createdAt ? formatDate(item.createdAt) : ''}
       </Text>
     </TouchableOpacity>
   );

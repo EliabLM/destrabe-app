@@ -1,4 +1,5 @@
 import { QUOTE_AMOUNT_MAX_COP, QUOTE_AMOUNT_MIN_COP } from '@destrabe/shared';
+import { formatCop } from './format';
 
 /** Deja solo los dígitos: quita separadores de miles, espacios y letras. */
 export function digitsOnly(text: string): string {
@@ -11,17 +12,12 @@ export function parseAmount(text: string): number | null {
   return digits ? Number.parseInt(digits, 10) : null;
 }
 
-/** Pesos COP con separador de miles, p. ej. `$2.000.000`. */
-export function formatCOP(amount: number): string {
-  return `$${new Intl.NumberFormat('es-CO').format(amount)}`;
-}
-
 /** Mensaje si el importe está fuera del rango que acepta el backend; si no, `null`. */
 export function amountRangeMessage(amount: number): string | null {
   if (amount >= QUOTE_AMOUNT_MIN_COP && amount <= QUOTE_AMOUNT_MAX_COP) {
     return null;
   }
-  return `El importe debe estar entre ${formatCOP(QUOTE_AMOUNT_MIN_COP)} y ${formatCOP(QUOTE_AMOUNT_MAX_COP)}.`;
+  return `El importe debe estar entre ${formatCop(QUOTE_AMOUNT_MIN_COP)} y ${formatCop(QUOTE_AMOUNT_MAX_COP)}.`;
 }
 
 /** Aviso tras enviar: `replaced` es true cuando el backend respondió 200. */

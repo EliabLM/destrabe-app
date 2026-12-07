@@ -26,7 +26,8 @@ import {
 } from '../../lib/apiQuotes';
 import type { QuoteItem } from '../../lib/apiQuotes';
 import type { ServiceItem } from '../../stores/servicesStore';
-import { formatCop, paymentTarget } from '../../lib/paymentFlow';
+import { paymentTarget } from '../../lib/paymentFlow';
+import { formatCop } from '../../lib/format';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'ServiceDetail'>;
 type Route = RouteProp<ClientStackParamList, 'ServiceDetail'>;

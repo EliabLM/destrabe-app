@@ -2,23 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   canCompleteService,
   canSimulatePayment,
-  formatCop,
   paymentTarget,
 } from '../../app/src/lib/paymentFlow';
-
-describe('formatCop', () => {
-  it('muestra pesos enteros con separador de miles', () => {
-    expect(formatCop(50000)).toBe('$ 50.000');
-    expect(formatCop(1234567)).toBe('$ 1.234.567');
-    expect(formatCop(999)).toBe('$ 999');
-    expect(formatCop(0)).toBe('$ 0');
-  });
-
-  it('redondea importes no enteros y conserva el signo', () => {
-    expect(formatCop(1500.6)).toBe('$ 1.501');
-    expect(formatCop(-2500)).toBe('-$ 2.500');
-  });
-});
 
 describe('paymentTarget', () => {
   const active = { id: 's1', status: 'ACTIVE' };
