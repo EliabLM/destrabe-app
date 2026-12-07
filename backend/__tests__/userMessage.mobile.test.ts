@@ -63,4 +63,27 @@ describe('toUserMessage', () => {
     };
     expect(toUserMessage(net)).toMatch(/^Sin conexión/);
   });
+
+  it('los mensajes de sesión, permiso y cotización van en usted', () => {
+    expect(toUserMessage(http(401))).toBe(
+      'Su sesión expiró. Inicie sesión de nuevo.',
+    );
+    expect(toUserMessage(http(403))).toBe('No tiene permiso para hacer esto.');
+    expect(toUserMessage(http(404))).toBe('No encontramos lo que busca.');
+    expect(toUserMessage(http(409, { code: 'QUOTE_CHANGED' }))).toBe(
+      'La cotización cambió. Revísela antes de aceptar.',
+    );
+  });
+
+  it('los mensajes genéricos dicen qué pasó sin la palabra "error"', () => {
+    expect(toUserMessage(http(500))).toBe(
+      'El servidor no respondió. Inténtelo más tarde.',
+    );
+    expect(toUserMessage(http(500, { code: 'INTERNAL_ERROR' }))).toBe(
+      'El servidor no respondió. Inténtelo más tarde.',
+    );
+    expect(toUserMessage(new Error('boom'))).toBe(
+      'No pudimos hacerlo. Inténtelo de nuevo.',
+    );
+  });
 });

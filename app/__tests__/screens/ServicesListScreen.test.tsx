@@ -157,7 +157,7 @@ describe('Mis servicios', () => {
       await screen.findByText('No pudimos cargar sus servicios'),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText('Error del servidor. Inténtelo más tarde.'),
+      screen.getByText('El servidor no respondió. Inténtelo más tarde.'),
     ).toBeOnTheScreen();
     list(page([service('s1')]));
 

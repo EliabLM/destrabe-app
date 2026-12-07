@@ -137,7 +137,7 @@ describe('Detalle · carga', () => {
       await screen.findByText('No pudimos cargar el servicio'),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText('Error del servidor. Inténtelo más tarde.'),
+      screen.getByText('El servidor no respondió. Inténtelo más tarde.'),
     ).toBeOnTheScreen();
     detail();
 
@@ -301,9 +301,12 @@ describe('Detalle · aceptar', () => {
     await accept();
 
     expect(
-      await screen.findByText('Error del servidor. Inténtelo más tarde.', {
-        exact: false,
-      }),
+      await screen.findByText(
+        'El servidor no respondió. Inténtelo más tarde.',
+        {
+          exact: false,
+        },
+      ),
     ).toBeOnTheScreen();
     expect(screen.getAllByRole('button', { name: 'Aceptar' })[0]).toBeEnabled();
   });
