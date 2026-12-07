@@ -151,7 +151,8 @@ jobs:
         run: |
           comm=$(docker exec destrabe cat /proc/1/comm)
           echo "PID 1: $comm"
-          [ "$comm" = node ]
+          # Node renombra el hilo principal a "node-MainThread"; un `sh` no pasa.
+          case "$comm" in node|node-MainThread) ;; *) exit 1 ;; esac
       - name: El HEALTHCHECK está declarado y llega a healthy
         run: |
           docker inspect -f '{{json .Config.Healthcheck.Test}}' destrabe | grep -q health/live
