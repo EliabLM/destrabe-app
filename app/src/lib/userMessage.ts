@@ -31,7 +31,7 @@ const CODE_MESSAGES: Record<string, string> = {
   PAYMENT_PENDING: 'El pago debe confirmarse antes de completar el servicio.',
   ALREADY_PROCESSED: 'Este pago ya fue procesado.',
   MERCADOPAGO_ERROR:
-    'No pudimos comunicarnos con MercadoPago. Inténtalo en unos minutos.',
+    'No pudimos comunicarnos con MercadoPago. Inténtelo en unos minutos.',
   INTERNAL_ERROR: 'Error del servidor. Inténtelo más tarde.',
 };
 

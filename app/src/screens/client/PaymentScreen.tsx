@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View, ActivityIndicator } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,6 +10,7 @@ import {
   CircleCheck,
   CircleX,
   ExternalLink,
+  Hourglass,
   Lock,
   WifiOff,
 } from 'lucide-react-native';
@@ -40,34 +41,40 @@ type Nav = NativeStackNavigationProp<ClientStackParamList, 'Payment'>;
 type Route = RouteProp<ClientStackParamList, 'Payment'>;
 
 /** En qué va la acción en curso; el resultado sale de `payment.status`. */
-type PaymentState =
-  'idle' | 'processing' | 'initiating' | 'browser' | 'polling' | 'timeout';
+type Step = 'idle' | 'processing' | 'opening' | 'verifying' | 'unconfirmed';
 
-const POLL_INTERVAL = 3000;
-const TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
+/** Aviso de una acción que no salió. */
+interface Problem {
+  title?: string;
+  text: string;
+}
 
-const STATUS_MSGS = {
-  initiating: 'Iniciando pago...',
-  browser: 'Completa el pago en el navegador...',
-  polling: 'Verificando estado del pago...',
-  timeout: 'Pago pendiente, revisa más tarde',
-};
+const POLL_MS = 3000;
+const GIVE_UP_MS = 5 * 60 * 1000;
+
+const isSettled = ({ payment }: ServiceItem) =>
+  Boolean(payment) && payment?.status !== 'PENDING';
 
 export default function PaymentScreen() {
   const nav = useNavigation<Nav>();
   const route = useRoute<Route>();
   const { serviceId, paymentId } = route.params;
 
-  const [state, setState] = useState<PaymentState>('idle');
-  const [error, setError] = useState<string | null>(null);
   const [service, setService] = useState<ServiceItem | null>(null);
   const [truckType, setTruckType] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [step, setStep] = useState<Step>('idle');
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [checking, setChecking] = useState(false);
   const features = featuresStore((s) => s.features);
-  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const startTimeRef = useRef<number>(0);
-  const payment = service?.payment ?? null;
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   /** Importes y estado salen del backend; la app no los recalcula. */
   const load = useCallback(async () => {
@@ -88,76 +95,65 @@ export default function PaymentScreen() {
     void load();
   }, [load]);
 
-  // Cleanup timers on unmount
+  // Verifica al volver de MercadoPago; al salir del paso se detiene.
   useEffect(() => {
-    return () => {
-      if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
-  const stopPolling = () => {
-    if (pollTimerRef.current) {
-      clearInterval(pollTimerRef.current);
-      pollTimerRef.current = null;
-    }
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-  };
-
-  const pollPayment = () => {
-    startTimeRef.current = Date.now();
-    setState('polling');
-
-    // Timeout after 5 minutes
-    timeoutRef.current = setTimeout(() => {
-      stopPolling();
-      setState('timeout');
-    }, TIMEOUT_MS);
-
-    pollTimerRef.current = setInterval(async () => {
+    if (step !== 'verifying') return;
+    let active = true;
+    const check = async () => {
       try {
         const fresh = await getService(serviceId);
-        if (fresh.payment && fresh.payment.status !== 'PENDING') {
-          stopPolling();
-          setService(fresh);
-          setState('idle');
-        }
-        // else keep polling
+        if (!active || !isSettled(fresh)) return false;
+        setService(fresh);
+        setStep('idle');
+        return true;
       } catch {
-        // ignore polling errors
+        return false; // Se vuelve a intentar en la siguiente consulta.
       }
-    }, POLL_INTERVAL);
-  };
+    };
+    void check();
+    const poll = setInterval(check, POLL_MS);
+    const giveUp = setTimeout(async () => {
+      clearInterval(poll);
+      // Los relojes se pausan con la app en segundo plano: se mira otra vez.
+      if (!(await check()) && active) setStep('unconfirmed');
+    }, GIVE_UP_MS);
+    return () => {
+      active = false;
+      clearInterval(poll);
+      clearTimeout(giveUp);
+    };
+  }, [step, serviceId]);
 
   const handlePay = async () => {
-    setState('initiating');
-    setError(null);
+    setStep('opening');
+    setProblem(null);
     try {
-      const result = await initPayment(paymentId);
-      if (!result.redirectUrl) {
-        setError('No se pudo obtener la URL de pago');
-        setState('idle');
+      const { redirectUrl } = await initPayment(paymentId);
+      if (!mounted.current) return;
+      if (!redirectUrl) {
+        setProblem({
+          title: 'No pudimos iniciar el pago.',
+          text: 'Inténtelo en unos minutos.',
+        });
+        setStep('idle');
         return;
       }
-
-      // Open the MP sandbox in the system browser
-      setState('browser');
-      await WebBrowser.openBrowserAsync(result.redirectUrl);
-
-      // Browser closed — start polling
-      pollPayment();
+      // En Android resuelve al abrir; el cliente vuelve a la app a mano.
+      await WebBrowser.openBrowserAsync(redirectUrl);
+      setStep('verifying');
     } catch (err: unknown) {
-      setError(toUserMessage(err, 'Error al iniciar pago'));
-      setState('idle');
+      setProblem({
+        title: 'No pudimos iniciar el pago.',
+        text: toUserMessage(err, 'Inténtelo en unos minutos.'),
+      });
+      await load();
+      setStep('idle');
     }
   };
 
   const handleSimulate = async (result: SimulatedResult) => {
-    setState('processing');
-    setError(null);
+    setStep('processing');
+    setProblem(null);
     try {
       const { status } = await simulatePayment(paymentId, result);
       setService((current) =>
@@ -166,16 +162,27 @@ export default function PaymentScreen() {
           : current,
       );
     } catch (err: unknown) {
-      setError(toUserMessage(err, 'No pudimos enviar el pago.'));
+      setProblem({ text: toUserMessage(err, 'No pudimos enviar el pago.') });
       await load();
     }
-    setState('idle');
+    setStep('idle');
   };
 
-  const showSimulation = canSimulatePayment(
-    features,
-    payment?.status ?? 'PENDING',
-  );
+  /** Solo consulta: con el pago pendiente no se inicia otro cobro. */
+  const checkAgain = async () => {
+    setChecking(true);
+    setProblem(null);
+    try {
+      const fresh = await getService(serviceId);
+      if (isSettled(fresh)) {
+        setService(fresh);
+        setStep('idle');
+      }
+    } catch (err: unknown) {
+      setProblem({ text: toUserMessage(err) });
+    }
+    setChecking(false);
+  };
 
   // Tras aceptar, Pago reemplaza al detalle: `popTo` lo abre aunque no esté.
   const backToService = () => nav.popTo('ServiceDetail', { serviceId });
@@ -209,6 +216,7 @@ export default function PaymentScreen() {
     );
   }
 
+  const { payment } = service;
   if (!payment) {
     return (
       <Screen>
@@ -224,7 +232,7 @@ export default function PaymentScreen() {
 
   const total = formatCop(payment.amount);
 
-  if (state === 'processing') {
+  if (step === 'processing') {
     return (
       <Screen>
         <Waiting title="Procesando el pago…">No cierre la app.</Waiting>
@@ -232,18 +240,35 @@ export default function PaymentScreen() {
     );
   }
 
-  if (state !== 'idle') {
+  if (step === 'verifying') {
     return (
       <Screen>
-        <View className="flex-1 items-center justify-center gap-4 p-6">
-          {state !== 'timeout' && <ActivityIndicator size="large" />}
-          <Text>{STATUS_MSGS[state]}</Text>
-          {state === 'timeout' && (
-            <Button onPress={handlePay}>
-              <Text>Reintentar</Text>
-            </Button>
-          )}
-        </View>
+        <Waiting title="Verificando el pago…">
+          Si ya pagó en MercadoPago, espere unos segundos. Revisamos cada 3
+          segundos.
+        </Waiting>
+      </Screen>
+    );
+  }
+
+  if (step === 'unconfirmed') {
+    return (
+      <Screen>
+        <EmptyState
+          icon={Hourglass}
+          tone="warning"
+          title="El pago sigue pendiente"
+          description="Aún no recibimos la confirmación de MercadoPago. Consulte de nuevo antes de volver a pagar, para no pagar dos veces."
+        />
+        <Footer>
+          {problem && <Alert variant="danger">{problem.text}</Alert>}
+          <Button size="lg" loading={checking} onPress={checkAgain}>
+            <Text>Consultar de nuevo</Text>
+          </Button>
+          <Button variant="ghost" onPress={backToService}>
+            <Text>Volver al servicio</Text>
+          </Button>
+        </Footer>
       </Screen>
     );
   }
@@ -284,6 +309,9 @@ export default function PaymentScreen() {
     );
   }
 
+  const demo = canSimulatePayment(features, payment.status);
+  const opening = step === 'opening';
+
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-3.5 p-4">
@@ -303,7 +331,7 @@ export default function PaymentScreen() {
             </Text>
           </View>
         </Card>
-        {showSimulation ? (
+        {demo ? (
           <Alert variant="warning" title="Pago de demostración.">
             No se cobra dinero.
           </Alert>
@@ -316,10 +344,14 @@ export default function PaymentScreen() {
             </Text>
           </View>
         )}
-        {error && <Alert variant="danger">{error}</Alert>}
+        {problem && (
+          <Alert variant="danger" title={problem.title}>
+            {problem.text}
+          </Alert>
+        )}
       </ScrollView>
       <Footer>
-        {showSimulation ? (
+        {demo ? (
           <>
             <Button size="lg" onPress={() => handleSimulate('approved')}>
               <Text>Simular pago aprobado</Text>
@@ -332,13 +364,15 @@ export default function PaymentScreen() {
             </Button>
           </>
         ) : (
-          <Button size="lg" onPress={handlePay}>
-            <Text>Pagar {total}</Text>
-            <Icon
-              as={ExternalLink}
-              size={18}
-              className="text-primary-foreground"
-            />
+          <Button size="lg" loading={opening} onPress={handlePay}>
+            <Text>{opening ? 'Abriendo MercadoPago…' : `Pagar ${total}`}</Text>
+            {!opening && (
+              <Icon
+                as={ExternalLink}
+                size={18}
+                className="text-primary-foreground"
+              />
+            )}
           </Button>
         )}
       </Footer>
@@ -357,7 +391,13 @@ function Screen({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Waiting({ title, children }: { title: string; children: string }) {
+function Waiting({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <View className="flex-1 items-center justify-center gap-3 p-6">
       <ActivityIndicator size="large" className="text-asfalto" />
