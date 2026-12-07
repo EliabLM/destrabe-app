@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  act,
-  render,
-  screen,
-  userEvent,
-} from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { UserRole } from '@destrabe/shared';
 import { ClientStack } from '../../src/navigation/ClientStack';
@@ -33,6 +28,35 @@ const detail = (
   quotes: Reply = [200, []],
   extra: Record<string, Reply> = {},
 ) => fakeApi({ [SERVICE]: svc, [QUOTES]: quotes, ...extra });
+
+const quote = (id: string, amount: number, extra: object = {}) => ({
+  id,
+  amount,
+  estimatedMinutes: 25,
+  note: null,
+  operator: {
+    truckType: 'Grúa de plataforma',
+    licensePlate: 'TKM482',
+    rating: 0,
+  },
+  ...extra,
+});
+
+/** Un servicio Cotizado con sus cotizaciones. */
+const quoted = (extra: Record<string, Reply> = {}) =>
+  detail(
+    [200, service({ status: 'QUOTED' })],
+    [
+      200,
+      [
+        quote('q1', 95000, { note: 'Llego por la avenida.' }),
+        quote('q2', 120000, {
+          operator: { truckType: 'Grúa de gancho', licensePlate: 'SXV318' },
+        }),
+      ],
+    ],
+    extra,
+  );
 
 const open = () =>
   render(
@@ -120,5 +144,62 @@ describe('Detalle · carga', () => {
     await userEvent.press(button('Reintentar'));
 
     expect(await screen.findByText('El carro no prende.')).toBeOnTheScreen();
+  });
+});
+
+describe('Detalle · solicitud abierta', () => {
+  it('muestra el servicio completo en español', async () => {
+    const description = 'El carro no prende, parece la batería. '.repeat(5);
+    detail([200, service({ type: 'TRANSFER', description })]);
+
+    await open();
+
+    const text = await screen.findByText(description.trim(), { exact: false });
+    expect(text.props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('Traslado')).toBeOnTheScreen();
+    expect(screen.getByText('Pendiente')).toBeOnTheScreen();
+    expect(screen.getByText('10.4236, -75.5478')).toBeOnTheScreen();
+    expect(screen.getByText('30-sept-2026')).toBeOnTheScreen();
+  });
+
+  it('sin cotizaciones dice que está esperando y se actualiza sola', async () => {
+    jest.useFakeTimers();
+    detail();
+    await open();
+    expect(await screen.findByText('Esperando cotizaciones')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Los operadores cercanos ya ven su solicitud. Esta pantalla se actualiza sola.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Si no acepta una cotización en 15 minutos, la solicitud se cancela.',
+      ),
+    ).toBeOnTheScreen();
+
+    quoted();
+    await wait();
+
+    expect(await screen.findByText('2 cotizaciones')).toBeOnTheScreen();
+    expect(screen.queryByText('Esperando cotizaciones')).not.toBeOnTheScreen();
+  });
+
+  it('muestra cada cotización con vehículo, placa y solo el total', async () => {
+    quoted();
+
+    await open();
+
+    expect(await screen.findByText('$95.000')).toBeOnTheScreen();
+    expect(screen.getByText('$120.000')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Grúa de plataforma · Placa TKM482'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Grúa de gancho · Placa SXV318')).toBeOnTheScreen();
+    expect(screen.getByText('Llego por la avenida.')).toBeOnTheScreen();
+    expect(screen.getByText('Cotizado')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(2);
+    expect(screen.getAllByText(/\$/)).toHaveLength(2);
+    expect(screen.queryByText(/comisión|⭐/i)).not.toBeOnTheScreen();
   });
 });
