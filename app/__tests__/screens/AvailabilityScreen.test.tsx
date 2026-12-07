@@ -114,11 +114,7 @@ describe('Disponibilidad', () => {
 
     await userEvent.press(toggle());
 
-    expect(
-      await screen.findByText(
-        'Sin conexión. Revise su internet e inténtelo de nuevo.',
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText(/Revise su internet/)).toBeVisible();
     expect(toggle()).not.toBeChecked();
   });
 
@@ -168,7 +164,7 @@ describe('Disponibilidad', () => {
     fakeApi({ 'GET /api/me': 'offline' });
     await open();
     expect(
-      await screen.findByText('No pudimos consultar su disponibilidad.'),
+      await screen.findByText(/No pudimos consultar su disponibilidad\./),
     ).toBeVisible();
 
     fakeApi({

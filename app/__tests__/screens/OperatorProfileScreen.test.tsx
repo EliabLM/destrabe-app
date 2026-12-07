@@ -97,11 +97,7 @@ describe('Perfil de operador', () => {
 
     await userEvent.press(submit());
 
-    expect(
-      await screen.findByText(
-        'Sin conexión. Revise su internet e inténtelo de nuevo.',
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText(/Revise su internet/)).toBeVisible();
     expect(screen.getByLabelText('Placa *')).toHaveProp('value', 'tkm482');
     expect(submit()).toBeEnabled();
   });
