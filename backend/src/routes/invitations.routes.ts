@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import {
   issueOperatorInvitationSchema,
   redeemOperatorInvitationSchema,
@@ -10,11 +10,15 @@ import {
 } from '../services/operatorInvitation';
 
 export const invitationRouter = Router();
-invitationRouter.use((_req, res, next) => {
+// Solo estos prefijos pasan por `requireAuth`: una ruta /api/* desconocida
+// debe llegar a `notFound` (404), no morir en un 401 (#25).
+const noStore: RequestHandler = (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
-});
-invitationRouter.use(requireAuth);
+};
+for (const prefix of ['/admin/operator-invitations', '/operator/invitations']) {
+  invitationRouter.use(prefix, noStore, requireAuth);
+}
 
 const unauth = { error: 'Unauthorized', code: 'UNAUTHORIZED' };
 const forbidden = { error: 'Forbidden', code: 'FORBIDDEN' };

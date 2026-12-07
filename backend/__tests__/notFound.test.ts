@@ -12,3 +12,18 @@ describe('notFound middleware', () => {
     expect(res.body.code).toBe('NOT_FOUND');
   });
 });
+
+describe('notFound bajo /api (#25)', () => {
+  it('responde 404 a una ruta /api desconocida, sin sesión', async () => {
+    const res = await request(app).get('/api/no-existe');
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NOT_FOUND');
+  });
+
+  it('las invitaciones siguen exigiendo sesión (401)', async () => {
+    const res = await request(app)
+      .post('/api/admin/operator-invitations')
+      .send({});
+    expect(res.status).toBe(401);
+  });
+});

@@ -19,21 +19,32 @@ import {
  *
  * Fields:
  * - `truckType` (string, required): tipo de vehículo (ej. "grúa", "plataforma")
- * - `licensePlate` (string, required): placa del vehículo (sin validación formato en Demo)
+ * - `licensePlate` (string, required): placa del vehículo (normalizada; formato colombiano AAA123 o AAA12B)
  * - `photoUrl` (string, optional): URL https de foto del operador/vehículo
  * - `available` (boolean, optional, default false): disponible para tomar servicios
  * - `lastLatitude` (number, optional): última latitud conocida
  * - `lastLongitude` (number, optional): última longitud conocida
  */
+/**
+ * Placa colombiana (#25): se recorta, se pasa a mayúsculas y se quitan espacios
+ * y guiones. Acepta `AAA123` (carro) y `AAA12B` (moto).
+ */
+export const licensePlateSchema = z
+  .string()
+  .max(LICENSE_PLATE_MAX_LENGTH)
+  .transform((v) => v.replace(/[\s-]/g, '').toUpperCase())
+  .pipe(
+    z
+      .string()
+      .regex(/^[A-Z]{3}\d{2}[A-Z\d]$/, 'licensePlate has invalid format'),
+  );
+
 export const createOperatorProfileSchema = z.object({
   truckType: z
     .string()
     .min(1, 'truckType is required')
     .max(TRUCK_TYPE_MAX_LENGTH),
-  licensePlate: z
-    .string()
-    .min(1, 'licensePlate is required')
-    .max(LICENSE_PLATE_MAX_LENGTH),
+  licensePlate: licensePlateSchema,
   photoUrl: httpsUrlSchema.optional(),
   available: z.boolean().optional().default(false),
   lastLatitude: latitudeSchema.optional(),
