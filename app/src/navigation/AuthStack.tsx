@@ -16,7 +16,7 @@ export function AuthStack() {
       <Stack.Screen
         name="Phone"
         component={PhoneScreen}
-        options={{ title: 'Ingresar' }}
+        options={{ title: 'Ingresar', headerShown: false }}
       />
       <Stack.Screen
         name="Code"
