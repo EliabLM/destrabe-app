@@ -52,10 +52,8 @@ describe('Perfil de operador', () => {
     api();
     await open();
 
-    expect(
-      screen.getAllByRole('heading', { name: 'Perfil de operador' }),
-    ).toHaveLength(1);
-    expect(screen.queryByText('Perfil de Operador')).not.toBeOnTheScreen();
+    // El encabezado es nativo y Jest no lo dibuja: el cuerpo no lo repite.
+    expect(screen.queryByText(/perfil de operador/i)).not.toBeOnTheScreen();
     expect(screen.getByText('Formato AAA123 o AAA12B.')).toBeVisible();
     expect(submit()).toBeDisabled();
     expect(
