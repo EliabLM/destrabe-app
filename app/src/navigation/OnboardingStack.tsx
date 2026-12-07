@@ -33,7 +33,7 @@ export function OnboardingStack() {
       <Stack.Screen
         name="OperatorProfile"
         component={OperatorProfileScreen}
-        options={{ title: 'Perfil Operador' }}
+        options={{ title: 'Perfil de operador' }}
       />
     </Stack.Navigator>
   );
