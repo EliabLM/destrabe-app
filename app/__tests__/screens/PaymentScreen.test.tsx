@@ -135,3 +135,95 @@ describe('Pago · carga y resumen', () => {
     expect(screen.queryByText(/Simular/)).not.toBeOnTheScreen();
   });
 });
+
+describe('Pago · demostración y resultado', () => {
+  const SIMULATE = 'POST /payments/p1/simulate';
+
+  const simulate = async (choice: string, reply: Reply) => {
+    demo();
+    const sent = api(service(), { [SIMULATE]: reply });
+    await open();
+    await screen.findByText('Total a pagar');
+    await userEvent.press(button(choice));
+    return sent;
+  };
+
+  it('mientras se envía no deja repetirlo', async () => {
+    await simulate('Simular pago aprobado', 'pending');
+
+    expect(screen.getByText('Procesando el pago…')).toBeOnTheScreen();
+    expect(screen.getByText('No cierre la app.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Simular/ })).toBeNull();
+  });
+
+  it('aprobado: confirma con el total pagado', async () => {
+    const { calls, bodies } = await simulate('Simular pago aprobado', [
+      200,
+      { id: 'p1', status: 'CONFIRMED' },
+    ]);
+
+    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Pagó $95.000. El operador ya puede completar el servicio.',
+      ),
+    ).toBeOnTheScreen();
+    expect(bodies[calls.indexOf(SIMULATE)]).toEqual({ result: 'approved' });
+    expectNoCommission();
+  });
+
+  it('rechazado: lo dice', async () => {
+    await simulate('Simular rechazo', [200, { id: 'p1', status: 'FAILED' }]);
+
+    expect(await screen.findByText('El pago fue rechazado')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Puede intentarlo de nuevo o cancelar el servicio.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('si no se pudo enviar lo dice y deja repetirlo', async () => {
+    await simulate('Simular pago aprobado', 'offline');
+
+    expect(
+      await screen.findByText('Sin conexión', { exact: false }),
+    ).toBeOnTheScreen();
+    expect(button('Simular pago aprobado')).toBeEnabled();
+  });
+
+  it('si el pago ya se había procesado, muestra cómo quedó', async () => {
+    demo();
+    api(service(), { [SIMULATE]: [409, { code: 'ALREADY_PROCESSED' }] });
+    await open();
+    await screen.findByText('Total a pagar');
+    api(service('CONFIRMED'), {
+      [SIMULATE]: [409, { code: 'ALREADY_PROCESSED' }],
+    });
+
+    await userEvent.press(button('Simular pago aprobado'));
+
+    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
+  });
+
+  it('desde el resultado vuelve al servicio', async () => {
+    api(service('CONFIRMED'));
+    await open();
+    await screen.findByText('Pago confirmado');
+
+    await userEvent.press(button('Volver al servicio'));
+
+    expect(await screen.findByText('Cotización aceptada')).toBeOnTheScreen();
+  });
+
+  it('con el servicio cancelado no ofrece pagar', async () => {
+    api(service('FAILED', 'CANCELLED'));
+    await open();
+
+    expect(
+      await screen.findByText('Este servicio fue cancelado'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('No hay nada que pagar.')).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: /pagar|Cancelar servicio/i }),
+    ).toBeNull();
+  });
+});
