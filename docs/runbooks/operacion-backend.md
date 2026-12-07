@@ -33,4 +33,4 @@ Las sondas que responden bien no se registran en el log; si una falla (por ejemp
 
 - La imagen arranca con `backend/docker-entrypoint.sh`: aplica las migraciones y, si terminan bien, hace `exec node`. Node queda como PID 1 y recibe las señales.
 - Con `SIGTERM` o `SIGINT` el proceso deja de aceptar conexiones, espera las peticiones en curso, cierra los procesos de fondo registrados en `steps` (`backend/src/server.ts`), desconecta Prisma y sale con 0. Si algo falla sale con 1; si tarda más de 8 s, fuerza la salida con 1 (Docker manda `SIGKILL` a los 10 s).
-- Hoy `steps` tiene el barrido de expiración de servicios (DCC-07): se detiene antes de cerrar la BD. Un proceso de fondo nuevo se añade ahí.
+- Hoy `steps` tiene el barrido de expiración de servicios (DCC-07) y la limpieza de `Verification` y `Session` caducadas (#25, cada hora): ambos se detienen antes de cerrar la BD. Un proceso de fondo nuevo se añade ahí.
