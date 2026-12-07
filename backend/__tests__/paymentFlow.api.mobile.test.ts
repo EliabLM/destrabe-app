@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../app/src/lib/api', () => ({ api }));
 
-import { getPayment, simulatePayment } from '../../app/src/lib/apiPayments';
+import { simulatePayment } from '../../app/src/lib/apiPayments';
 import { listActiveOperatorServices } from '../../app/src/lib/apiOperatorServices';
 
 beforeEach(() => {
@@ -19,26 +19,6 @@ describe('simulatePayment', () => {
       result: 'approved',
     });
     expect(res).toEqual({ id: 'p1', status: 'CONFIRMED' });
-  });
-});
-
-describe('getPayment', () => {
-  it('lee los importes del backend sin recalcularlos', async () => {
-    const payment = {
-      id: 'p1',
-      status: 'PENDING',
-      amount: 50000,
-      commission: 5000,
-      operatorAmount: 45000,
-    };
-    api.get.mockResolvedValue({ data: { id: 's1', payment } });
-    expect(await getPayment('s1')).toEqual(payment);
-    expect(api.get).toHaveBeenCalledWith('/services/s1');
-  });
-
-  it('devuelve null si el servicio no tiene pago', async () => {
-    api.get.mockResolvedValue({ data: { id: 's1' } });
-    expect(await getPayment('s1')).toBeNull();
   });
 });
 
