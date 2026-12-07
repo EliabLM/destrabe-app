@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { toUserMessage } from '../../lib/userMessage';
 import {
   View,
@@ -14,6 +14,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import LocationPicker from '../../components/LocationPicker';
 import { getNearbyServices } from '../../lib/apiServices';
 import { keyboardAvoidingBehavior } from '../../lib/keyboard';
@@ -42,7 +43,6 @@ export default function NearbyServicesScreen() {
   const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(
     null,
   );
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchNearby = useCallback(async () => {
     if (!origin) {
@@ -59,14 +59,14 @@ export default function NearbyServicesScreen() {
     }
   }, [origin]);
 
-  // Initial fetch + polling every 10s
-  useEffect(() => {
-    fetchNearby();
-    pollingRef.current = setInterval(fetchNearby, 10000);
-    return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
-    };
-  }, [fetchNearby]);
+  // Consulta al abrir y cada 10 s, solo mientras la pestaña está a la vista.
+  useFocusEffect(
+    useCallback(() => {
+      fetchNearby();
+      const id = setInterval(fetchNearby, 10000);
+      return () => clearInterval(id);
+    }, [fetchNearby]),
+  );
 
   const handleCreateQuote = async () => {
     const value = parseAmount(amount);
