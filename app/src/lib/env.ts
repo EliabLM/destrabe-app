@@ -4,9 +4,8 @@ const envSchema = z.object({
   EXPO_PUBLIC_API_URL: z
     .string()
     .url('EXPO_PUBLIC_API_URL must be a valid URL'),
-  EXPO_PUBLIC_MAPBOX_TOKEN: z
-    .string()
-    .min(1, 'EXPO_PUBLIC_MAPBOX_TOKEN is required'),
+  // Opcional: sin token, el mapa muestra un marcador de posición.
+  EXPO_PUBLIC_MAPBOX_TOKEN: z.string().optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
