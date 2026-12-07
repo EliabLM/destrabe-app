@@ -1,3 +1,5 @@
+import { configure } from '@testing-library/react-native';
+
 // Dobles de los módulos nativos que no existen en Jest.
 jest.mock('expo-secure-store', () => {
   const values = new Map<string, string>();
@@ -17,3 +19,7 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+
+// En el CI, sin caché, la primera pantalla puede tardar más del segundo que
+// espera React Native Testing Library por defecto.
+configure({ asyncUtilTimeout: 5000 });

@@ -73,16 +73,17 @@
     "testMatch": [
       "<rootDir>/__tests__/**/*.test.tsx"
     ],
-    "setupFiles": [
+    "setupFilesAfterEnv": [
       "<rootDir>/__tests__/helpers/setup.ts"
     ],
     "transformIgnorePatterns": [
-      "/node_modules/(?!(react-native|@react-native|expo|@expo|@expo-google-fonts|@react-navigation|standard-navigation|nativewind|@rn-primitives|lucide-react-native))",
+      "/node_modules/(?!(react-native|@react-native|expo|@expo|@expo-google-fonts|@react-navigation|standard-navigation|nativewind|@rn-primitives))",
       "/node_modules/react-native-reanimated/plugin/",
       "/node_modules/@react-native/babel-preset/"
     ],
     "moduleNameMapper": {
-      "\\.css$": "<rootDir>/__tests__/helpers/css.ts"
+      "\\.css$": "<rootDir>/__tests__/helpers/css.ts",
+      "^lucide-react-native$": "<rootDir>/../node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
     }
   }
 }
