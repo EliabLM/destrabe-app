@@ -138,13 +138,13 @@ function limitError(reason: SmsLimitReason, phone: string): APIError {
     return new APIError('SERVICE_UNAVAILABLE', {
       code: 'SMS_DAILY_CAP_REACHED',
       message:
-        'No podemos enviar más códigos por SMS hoy. Inténtalo de nuevo mañana.',
+        'No podemos enviar más códigos por SMS hoy. Inténtelo de nuevo mañana.',
     });
   }
   return new APIError('TOO_MANY_REQUESTS', {
     code: 'TOO_MANY_OTP_REQUESTS',
     message:
-      'Has pedido demasiados códigos. Espera un poco antes de pedir otro.',
+      'Ha pedido demasiados códigos. Espere un poco antes de pedir otro.',
   });
 }
 
@@ -160,7 +160,7 @@ function busyError(): APIError {
   return new APIError('SERVICE_UNAVAILABLE', {
     code: 'SMS_TEMPORARILY_UNAVAILABLE',
     message:
-      'No pudimos enviar el código ahora. Inténtalo de nuevo en unos minutos.',
+      'No pudimos enviar el código ahora. Inténtelo de nuevo en unos minutos.',
   });
 }
 

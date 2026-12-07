@@ -90,5 +90,5 @@ export async function sendOtp(phone: string, code: string): Promise<void> {
     );
     return;
   }
-  await sendSms(phone, `destrabe: tu código es ${code}. Vence en 5 min.`);
+  await sendSms(phone, `destrabe: su código es ${code}. Vence en 5 min.`);
 }
