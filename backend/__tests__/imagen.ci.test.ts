@@ -13,7 +13,11 @@ describe('imagen Docker (DCC-29)', () => {
   });
 
   it('no instala curl ni wget', () => {
-    expect(dockerfile).not.toMatch(/\b(curl|wget)\b/);
+    const sinComentarios = dockerfile
+      .split('\n')
+      .filter((l) => !l.trimStart().startsWith('#'))
+      .join('\n');
+    expect(sinComentarios).not.toMatch(/\b(curl|wget)\b/);
   });
 });
 
