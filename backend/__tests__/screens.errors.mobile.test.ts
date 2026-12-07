@@ -36,7 +36,7 @@ describe('pantallas: sesión y ADMIN', () => {
     expect(read('screens/OfflineScreen.tsx')).toContain('Reintentar');
     expect(read('screens/OfflineScreen.tsx')).toContain('Cerrar sesión');
     expect(read('screens/AdminScreen.tsx')).toContain(
-      'Usa el panel de administración',
+      'Use el panel de administración',
     );
   });
   it('CodeScreen reenvía el código con cuenta atrás', () => {
