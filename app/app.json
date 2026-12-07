@@ -3,14 +3,14 @@
     "name": "destrabe",
     "slug": "destrabe",
     "version": "0.1.0",
-    "orientation": "portrait",
+    "orientation": "diagonal",
     "scheme": "destrabe",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.destrabe.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Destrabe usa tu ubicación mientras la app está abierta para ubicar tu servicio de grúa."
+        "NSLocationWhenInUseUsageDescription": "Destrabe usa tu ubicaci\u00f3n mientras la app est\u00e1 abierta para ubicar tu servicio de gr\u00faa."
       }
     },
     "android": {
@@ -24,7 +24,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Destrabe usa tu ubicación mientras la app está abierta para ubicar tu servicio de grúa."
+          "locationWhenInUsePermission": "Destrabe usa tu ubicaci\u00f3n mientras la app est\u00e1 abierta para ubicar tu servicio de gr\u00faa."
         }
       ],
       [
