@@ -17,7 +17,7 @@ import { formatAgo, formatDistance } from '../../lib/format';
 import { distanceKm } from '../../lib/location';
 import { quoteSuccessMessage } from '../../lib/quoteAmount';
 import { quoteCountLabel } from '../../lib/quoteCount';
-import { toUserMessage } from '../../lib/userMessage';
+import { nextStep, toUserMessage } from '../../lib/userMessage';
 import type { OperatorTabParamList } from '../../navigation/OperatorTabs';
 import type { ServiceItem } from '../../stores/servicesStore';
 
@@ -32,7 +32,7 @@ export default function NearbyServicesScreen() {
   const [origin, setOrigin] = useState<Point>(null);
   // `null`: todavía no ha llegado la primera respuesta para este punto.
   const [services, setServices] = useState<ServiceItem[] | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
   const [selected, setSelected] = useState<ServiceItem | null>(null);
   const [sent, setSent] = useState<{ title: string; text: string } | null>(
     null,
@@ -50,7 +50,7 @@ export default function NearbyServicesScreen() {
       setFailure(null);
     } catch (err: unknown) {
       if (request !== latest.current) return;
-      setFailure(toUserMessage(err));
+      setFailure(err);
     }
   }, [origin]);
 
@@ -62,6 +62,12 @@ export default function NearbyServicesScreen() {
       return () => clearInterval(id);
     }, [fetchNearby]),
   );
+
+  // Reintento pedido por la persona: el aviso se quita ya, no al responder.
+  const retry = () => {
+    setFailure(null);
+    void fetchNearby();
+  };
 
   const pick = (lat: number, lng: number) => {
     setServices(null);
@@ -120,9 +126,9 @@ export default function NearbyServicesScreen() {
           icon={CircleAlert}
           tone="danger"
           title="No pudimos cargar los servicios"
-          description={failure}
+          description={toUserMessage(failure)}
           actionLabel="Reintentar"
-          onAction={() => void fetchNearby()}
+          onAction={retry}
         />
       );
     }
@@ -153,7 +159,16 @@ export default function NearbyServicesScreen() {
               longitude={origin?.lng ?? null}
               onPick={pick}
             />
-            {failure && services && <Alert variant="danger">{failure}</Alert>}
+            {failure && services ? (
+              <Alert
+                variant="danger"
+                title="No se actualizó la lista."
+                actionLabel="Reintentar"
+                onAction={retry}
+              >
+                {nextStep(failure)}
+              </Alert>
+            ) : null}
           </View>
         }
         ListEmptyComponent={emptyState()}

@@ -147,7 +147,7 @@ describe('Servicios cercanos', () => {
     api({ 'GET /services/nearby': 'offline' });
     await act(() => jest.advanceTimersByTimeAsync(10_000));
 
-    expect(screen.getByText(OFFLINE)).toBeVisible();
+    expect(screen.getByText(/Revise su internet/)).toBeVisible();
     expect(screen.getByText('Servicio s1')).toBeVisible();
     jest.useRealTimers();
   });
@@ -195,7 +195,7 @@ describe('Hoja de cotizar', () => {
     await typeAmount('95000');
 
     expect(
-      await screen.findByText('No pudimos calcular cuánto recibe.'),
+      await screen.findByText(/No pudimos calcular cuánto recibe\./),
     ).toBeVisible();
     expect(send()).toBeEnabled();
   });
@@ -219,7 +219,7 @@ describe('Hoja de cotizar', () => {
 
     await userEvent.press(send());
 
-    expect(await screen.findByText(OFFLINE)).toBeVisible();
+    expect(await screen.findByText(/Revise su internet/)).toBeVisible();
     expect(screen.getByLabelText('Importe *')).toHaveProp('value', '95.000');
     expect(send()).toBeEnabled();
   });

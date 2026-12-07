@@ -12,8 +12,8 @@ Destrabe es una aplicación de Eliab López Murillo que conecta a personas que n
 
 ## 2. Cuenta
 
-- Para usar la app necesitas un teléfono celular colombiano y ser mayor de edad.
-- Te identificamos con un código que enviamos por SMS. Eres responsable de lo que se haga con tu cuenta.
+- Para usar la app necesita un teléfono celular colombiano y ser mayor de edad.
+- Lo identificamos con un código que enviamos por SMS. Usted es responsable de lo que se haga con su cuenta.
 - Los operadores entran con una invitación y deben dar datos veraces de su vehículo.
 
 ## 3. Cómo funciona
@@ -24,7 +24,7 @@ Destrabe es una aplicación de Eliab López Murillo que conecta a personas que n
 
 ## 4. Uso aceptable
 
-No uses la app para suplantar a otra persona, dar información falsa, acosar, hacer solicitudes falsas, ni para fines ilegales. Podemos suspender cuentas que incumplan estos términos.
+No use la app para suplantar a otra persona, dar información falsa, acosar, hacer solicitudes falsas, ni para fines ilegales. Podemos suspender cuentas que incumplan estos términos.
 
 ## 5. Responsabilidad
 
@@ -32,12 +32,12 @@ Destrabe pone la plataforma, pero no garantiza la disponibilidad de operadores n
 
 ## 6. Datos personales
 
-Tratamos tus datos según el [Aviso de privacidad](/legal/privacidad). Al crear tu cuenta aceptas ambos textos.
+Tratamos sus datos según el [Aviso de privacidad](/legal/privacidad). Al crear su cuenta acepta ambos textos.
 
 ## 7. Eliminar la cuenta
 
-Puedes eliminar tu cuenta desde la app. No puedes hacerlo mientras tengas un servicio activo.
+Puede eliminar su cuenta desde la app. No puede hacerlo mientras tenga un servicio activo.
 
 ## 8. Cambios y ley aplicable
 
-Podemos cambiar estos términos y te pediremos aceptar la nueva versión. Se rigen por las leyes de Colombia. [Ciudad y fuero por definir]
+Podemos cambiar estos términos y le pediremos aceptar la nueva versión. Se rigen por las leyes de Colombia. [Ciudad y fuero por definir]

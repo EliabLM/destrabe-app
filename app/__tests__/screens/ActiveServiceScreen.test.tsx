@@ -175,11 +175,7 @@ describe('Servicio activo', () => {
 
     await userEvent.press(complete());
 
-    expect(
-      await screen.findByText(
-        'El pago debe confirmarse antes de completar el servicio.',
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText(/El pago debe confirmarse/)).toBeVisible();
     expect(complete()).toBeEnabled();
   });
 });

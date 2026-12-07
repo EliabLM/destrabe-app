@@ -24,6 +24,22 @@ function inline(text: string): string {
     .replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
 }
 
+/**
+ * Colores y tipografía de la app (`app/global.css`). Las fuentes se usan si el
+ * teléfono las tiene: la página no carga nada de terceros. El primer párrafo es
+ * la marca de plantilla y la cita, la nota de borrador.
+ */
+const STYLE = `
+:root{color-scheme:light}
+body{font-family:Inter,system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem;font-size:16px;line-height:1.5;background:#F4F6F8;color:#111827}
+h1,h2{font-family:Archivo,system-ui,sans-serif;line-height:1.25}
+h1{font-size:24px}
+h2{font-size:18px;margin-top:1.5rem}
+h1+p{font-size:13px;color:#4B5563}
+a{color:#0B4DB3}
+body>p:first-child,blockquote{margin:1rem 0;padding:.75rem 1rem;border-radius:8px;background:#FFF1D1;color:#7A4B00;font-size:14px}
+`;
+
 /** Markdown mínimo (títulos, listas, citas y párrafos) a una página HTML. */
 export function renderLegalHtml(title: string, markdown: string): string {
   const out: string[] = [];
@@ -57,7 +73,7 @@ export function renderLegalHtml(title: string, markdown: string): string {
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
-<style>body{font-family:system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem;line-height:1.5;color:#222}blockquote{margin:1rem 0;padding:.5rem 1rem;background:#fff7e0;border-left:4px solid #e0a800}</style>
+<style>${STYLE}</style>
 </head><body>
 ${out.join('\n')}
 </body></html>

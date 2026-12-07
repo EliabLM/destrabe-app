@@ -5,7 +5,7 @@ export class ActiveServiceError extends Error {
   readonly code = 'ACTIVE_SERVICE';
   constructor() {
     super(
-      'Tienes un servicio activo; termínalo o cancélalo antes de eliminar tu cuenta',
+      'Tiene un servicio activo; termínelo o cancélelo antes de eliminar su cuenta',
     );
   }
 }

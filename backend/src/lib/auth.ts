@@ -80,7 +80,7 @@ export const auth = betterAuth({
         if (!existing) {
           throw new APIError('BAD_REQUEST', {
             message:
-              'Debes aceptar los términos de uso y el aviso de privacidad',
+              'Debe aceptar los términos de uso y el aviso de privacidad',
             code: 'TERMS_NOT_ACCEPTED',
           });
         }

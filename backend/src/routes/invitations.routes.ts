@@ -43,7 +43,7 @@ invitationRouter.post('/admin/operator-invitations', async (req, res) => {
     if (result.status === 'limited')
       return res
         .status(429)
-        .json({ error: 'Inténtalo más tarde', code: 'RATE_LIMITED' });
+        .json({ error: 'Inténtelo más tarde', code: 'RATE_LIMITED' });
     // Única exposición del secreto; nunca incluir digest, teléfono ni metadata de DB.
     return res
       .status(201)
@@ -70,7 +70,7 @@ invitationRouter.post('/operator/invitations/redeem', async (req, res) => {
     if (result === 'limited')
       return res
         .status(429)
-        .json({ error: 'Inténtalo más tarde', code: 'RATE_LIMITED' });
+        .json({ error: 'Inténtelo más tarde', code: 'RATE_LIMITED' });
     if (result === 'invalid') return res.status(400).json(invalid);
     return res.status(200).json({ redeemed: true });
   } catch {

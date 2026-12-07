@@ -51,3 +51,20 @@ describe('renderLegalHtml', () => {
     expect(html).toContain('<title>T</title>');
   });
 });
+
+describe('estilo de las páginas legales (#139)', () => {
+  const html = renderLegalHtml('T', '# Uno');
+
+  it('usa los colores y la tipografía de la app', () => {
+    // Tokens de app/global.css: fondo, texto, enlace y aviso.
+    for (const color of ['#F4F6F8', '#111827', '#0B4DB3', '#FFF1D1']) {
+      expect(html).toContain(color);
+    }
+    expect(html).toMatch(/font-family:\s*Inter,/);
+    expect(html).toMatch(/font-family:\s*Archivo,/);
+  });
+
+  it('no carga nada de terceros', () => {
+    expect(html).not.toMatch(/https?:\/\/|@import|<script|<link/);
+  });
+});

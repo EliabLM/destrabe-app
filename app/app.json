@@ -10,7 +10,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.destrabe.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Destrabe usa tu ubicación mientras la app está abierta para ubicar tu servicio de grúa."
+        "NSLocationWhenInUseUsageDescription": "Destrabe usa su ubicación mientras la app está abierta para ubicar su servicio de grúa."
       }
     },
     "android": {
@@ -24,7 +24,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Destrabe usa tu ubicación mientras la app está abierta para ubicar tu servicio de grúa."
+          "locationWhenInUsePermission": "Destrabe usa su ubicación mientras la app está abierta para ubicar su servicio de grúa."
         }
       ],
       [
