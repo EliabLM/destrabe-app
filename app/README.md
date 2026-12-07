@@ -196,7 +196,7 @@ Para validar la app manualmente, necesitas **dos dispositivos o emuladores** (un
 ### Flujo completo Gherkin
 
 1. **Auth** — Ambos usuarios:
-   - Ingresar teléfono E.164 → "Enviar código"
+   - Escribir los 10 dígitos del celular (el +57 ya está), marcar la casilla → "Enviar código"
    - Ingresar código 6 dígitos → "Verificar"
    - La app persiste el token y navega según el rol
 

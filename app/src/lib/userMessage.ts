@@ -1,22 +1,22 @@
 /** Mensajes en español por `code` del backend (`{ error, code }`). */
 const CODE_MESSAGES: Record<string, string> = {
   INVALID_PHONE_NUMBER:
-    'Ingresa un número móvil colombiano (+57 3XX XXX XXXX).',
+    'Ingrese un número móvil colombiano (+57 3XX XXX XXXX).',
   TOO_MANY_OTP_REQUESTS:
-    'Demasiados intentos. Espera unos minutos antes de pedir otro código.',
+    'Demasiados intentos. Espere unos minutos antes de pedir otro código.',
   SMS_DAILY_CAP_REACHED:
-    'Se alcanzó el límite diario de códigos. Inténtalo mañana.',
+    'Se alcanzó el límite diario de códigos. Inténtelo mañana.',
   SMS_TEMPORARILY_UNAVAILABLE:
-    'No pudimos enviar el código ahora. Inténtalo en unos minutos.',
+    'No pudimos enviar el código ahora. Inténtelo en unos minutos.',
   OTP_LOGIN_RESTRICTED:
     'Por ahora el ingreso está limitado a cuentas de prueba.',
-  INVALID_OTP: 'El código es incorrecto.',
-  OTP_EXPIRED: 'El código venció. Pide uno nuevo.',
-  TOO_MANY_ATTEMPTS: 'Demasiados intentos. Pide un código nuevo.',
-  TERMS_NOT_ACCEPTED: 'Debes aceptar los términos y el aviso de privacidad.',
-  RATE_LIMITED: 'Demasiadas solicitudes. Inténtalo más tarde.',
-  VALIDATION_ERROR: 'Revisa los datos ingresados.',
-  BAD_REQUEST: 'Revisa los datos ingresados.',
+  INVALID_OTP: 'El código es incorrecto. Revíselo o pida uno nuevo.',
+  OTP_EXPIRED: 'El código venció. Pida uno nuevo.',
+  TOO_MANY_ATTEMPTS: 'Demasiados intentos. Pida un código nuevo.',
+  TERMS_NOT_ACCEPTED: 'Debe aceptar los términos y el aviso de privacidad.',
+  RATE_LIMITED: 'Demasiadas solicitudes. Inténtelo más tarde.',
+  VALIDATION_ERROR: 'Revise los datos ingresados.',
+  BAD_REQUEST: 'Revise los datos ingresados.',
   INVALID_TRANSITION: 'Esta acción ya no está disponible para el servicio.',
   INVALID_INVITATION: 'La invitación no es válida o ya se usó.',
   PROFILE_ALREADY_EXISTS: 'Ya tienes un perfil creado.',
@@ -32,19 +32,19 @@ const CODE_MESSAGES: Record<string, string> = {
   ALREADY_PROCESSED: 'Este pago ya fue procesado.',
   MERCADOPAGO_ERROR:
     'No pudimos comunicarnos con MercadoPago. Inténtalo en unos minutos.',
-  INTERNAL_ERROR: 'Error del servidor. Inténtalo más tarde.',
+  INTERNAL_ERROR: 'Error del servidor. Inténtelo más tarde.',
 };
 
 const STATUS_MESSAGES: Record<number, string> = {
   401: 'Tu sesión expiró. Inicia sesión de nuevo.',
   403: 'No tienes permiso para hacer esto.',
   404: 'No encontramos lo que buscas.',
-  429: 'Demasiadas solicitudes. Inténtalo más tarde.',
+  429: 'Demasiadas solicitudes. Inténtelo más tarde.',
 };
 
 export const OFFLINE_MESSAGE =
-  'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
-const GENERIC_MESSAGE = 'Ocurrió un error. Inténtalo de nuevo.';
+  'Sin conexión. Revise su internet e inténtelo de nuevo.';
+const GENERIC_MESSAGE = 'Ocurrió un error. Inténtelo de nuevo.';
 
 interface ErrorLike {
   isAxiosError?: boolean;
@@ -65,7 +65,7 @@ export function toUserMessage(err: unknown, fallback?: string): string {
   const status = e.response?.status;
   if (typeof status === 'number') {
     if (STATUS_MESSAGES[status]) return STATUS_MESSAGES[status];
-    if (status >= 500) return 'Error del servidor. Inténtalo más tarde.';
+    if (status >= 500) return 'Error del servidor. Inténtelo más tarde.';
   }
   return fallback ?? GENERIC_MESSAGE;
 }

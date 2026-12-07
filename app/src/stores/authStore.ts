@@ -14,11 +14,15 @@ export interface AuthState {
   profileReady: boolean;
   /** `unreachable`: hay token pero no se pudo validar (sin red o 5xx). */
   sessionError: 'unreachable' | null;
-  login: (token: string, user: AuthUser) => Promise<void>;
+  /** `welcome`: el cliente pasa primero por la bienvenida. */
+  login: (
+    token: string,
+    user: AuthUser,
+    options?: { welcome?: boolean },
+  ) => Promise<void>;
   logout: () => Promise<void>;
   clearLocalSession: () => Promise<void>;
   hydrate: () => Promise<void>;
-  setAuthToken: (token: string | null) => void;
   setUser: (user: AuthUser | null) => void;
 }
 
@@ -30,11 +34,11 @@ export const authStore = create<AuthState>((set, get) => ({
   profileReady: false,
   sessionError: null,
 
-  login: async (token: string, user: AuthUser) => {
+  login: async (token, user, options) => {
     await secureStorage.setToken(token);
     await secureStorage.setUserId(user.id);
     // CLIENT profile is lazy-created on first service; treat as ready.
-    const profileReady = user.role === 'CLIENT';
+    const profileReady = user.role === 'CLIENT' && !options?.welcome;
     set({ token, user, role: user.role, hydrated: true, profileReady });
     void featuresStore.getState().load(user.id);
   },
@@ -93,10 +97,6 @@ export const authStore = create<AuthState>((set, get) => ({
     } else {
       set({ hydrated: true });
     }
-  },
-
-  setAuthToken: (token: string | null) => {
-    set({ token });
   },
 
   setUser: (user: AuthUser | null) => {
