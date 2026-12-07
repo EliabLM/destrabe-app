@@ -85,9 +85,7 @@ describe('Cuenta', () => {
     ['Términos de uso', '/legal/terminos'],
     ['Aviso de privacidad', '/legal/privacidad'],
   ])('abre %s', async (name, path) => {
-    const openURL = jest
-      .spyOn(Linking, 'openURL')
-      .mockResolvedValue(undefined);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await open();
 
     await press(name);
