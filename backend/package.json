@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "prisma migrate deploy --schema=prisma/schema.prisma && node dist/server.js",
+    "start": "prisma migrate deploy --config=../prisma.config.ts && node dist/server.js",
     "test": "vitest run",
     "flags:check": "tsx src/scripts/checkFeatureFlags.ts"
   },
   "dependencies": {
     "@destrabe/shared": "*",
-    "@prisma/client": "^5.22.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "better-auth": "^1.7.27",
     "cors": "^2.8.5",
     "express": "^5.3.0",
@@ -19,7 +20,7 @@
     "mercadopago": "~3.6.2",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
-    "prisma": "^5.22.0",
+    "prisma": "^7.10.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

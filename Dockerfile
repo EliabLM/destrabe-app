@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json
 COPY shared/package.json shared/package.json
 COPY app/package.json app/package.json
+COPY prisma.config.ts ./
 COPY backend/prisma backend/prisma
 RUN npm ci
 COPY tsconfig.base.json ./
@@ -25,6 +26,7 @@ COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json
 COPY shared/package.json shared/package.json
 COPY app/package.json app/package.json
+COPY prisma.config.ts ./
 COPY backend/prisma backend/prisma
 RUN npm ci --omit=dev --workspace=@destrabe/backend --workspace=@destrabe/shared \
     && npx prisma generate --schema=backend/prisma/schema.prisma

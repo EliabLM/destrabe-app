@@ -10,7 +10,7 @@ import {
   vi,
 } from 'vitest';
 import request from 'supertest';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 import { captured } from '../helpers/mockLogger';
 
 vi.mock('../../src/lib/logger', async (orig) =>
@@ -42,7 +42,7 @@ const DEMO_PHONE = '+573007000001';
 const OTHER_PHONE = '+573007000002';
 const FIVE_MINUTES = 5 * 60_000;
 
-const db = new PrismaClient();
+const db = createPrismaClient();
 const loadedPrismas: { $disconnect: () => Promise<void> }[] = [];
 const fetchMock = vi.fn();
 

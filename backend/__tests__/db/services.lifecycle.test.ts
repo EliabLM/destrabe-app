@@ -9,7 +9,7 @@ import {
   afterAll,
 } from 'vitest';
 import request from 'supertest';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
 /**
@@ -45,7 +45,7 @@ vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
 
 // ─── Prisma dedicado para limpieza/siembra (no se mockea: db smoke) ──────────
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const TABLES = [
   'Review',
