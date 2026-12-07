@@ -52,3 +52,23 @@ describe('descripción de Nuevo servicio (REQ-KB-002)', () => {
     expect(descriptionError('')).toBeNull();
   });
 });
+
+describe('modal de cotización del operador (REQ-KB-003)', () => {
+  const code = readFileSync(
+    join(SRC, 'screens/operator/NearbyServicesScreen.tsx'),
+    'utf8',
+  );
+  const modal = code.slice(code.indexOf('<Modal'), code.indexOf('</Modal>'));
+
+  it('envuelve el contenido en KeyboardAvoidingView con el helper', () => {
+    expect(modal).toContain('<KeyboardAvoidingView');
+    expect(modal).toContain('behavior={keyboardAvoidingBehavior()}');
+  });
+  it('desplaza el formulario con toques que no cierran el teclado', () => {
+    expect(modal).toContain('<ScrollView');
+    expect(modal).toContain('keyboardShouldPersistTaps="handled"');
+  });
+  it('no usa header de stack: sin offset', () => {
+    expect(code).not.toContain('useHeaderHeight');
+  });
+});
