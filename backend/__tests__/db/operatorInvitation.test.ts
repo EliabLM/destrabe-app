@@ -1,4 +1,13 @@
-import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { prisma, resetDb } from './helpers';
@@ -11,8 +20,19 @@ const phone = '+573012345678';
 beforeAll(async () => {
   await prisma.$connect();
 });
-beforeEach(resetDb);
+// Reloj fijo (#30): solo Date, para no tocar los timers que usan pg y Prisma.
+const NOW = new Date('2026-12-01T12:00:00.000Z');
+beforeEach(async () => {
+  vi.useRealTimers();
+  await resetDb();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterAll(async () => {
+  vi.useRealTimers();
   await resetDb();
   await prisma.$disconnect();
 });
@@ -32,14 +52,14 @@ async function users() {
     data: {
       userId: client.id,
       token: `session-${client.id}`,
-      expiresAt: new Date(Date.now() + 3600000),
+      expiresAt: new Date(Date.now() + 7 * 86400000),
     },
   });
   const adminSession = await prisma.session.create({
     data: {
       userId: admin.id,
       token: `session-${admin.id}`,
-      expiresAt: new Date(Date.now() + 3600000),
+      expiresAt: new Date(Date.now() + 7 * 86400000),
     },
   });
   return { admin, client, session, adminSession };
@@ -101,6 +121,19 @@ describe('invitación y canje en DB aislada', () => {
     expect(
       (await prisma.user.findUniqueOrThrow({ where: { id: client.id } })).role,
     ).toBe('CLIENT');
+  });
+  it('el límite de vencimiento es exacto: 1 ms antes canjea, a la hora exacta no', async () => {
+    const { admin, session, adminSession } = await users();
+    const first = await issueInvitation(admin.id, phone, adminSession.id);
+    if (first.status !== 'issued') throw new Error('fixture');
+    expect(first.expiresAt.getTime()).toBe(NOW.getTime() + 86400000);
+    vi.setSystemTime(first.expiresAt.getTime());
+    expect(await redeemInvitation(session.id, first.token)).toBe('invalid');
+    vi.setSystemTime(NOW);
+    const second = await issueInvitation(admin.id, phone, adminSession.id);
+    if (second.status !== 'issued') throw new Error('fixture');
+    vi.setSystemTime(second.expiresAt.getTime() - 1);
+    expect(await redeemInvitation(session.id, second.token)).toBe('redeemed');
   });
   it('deniega issuer no ADMIN y roles OPERATOR/ADMIN al canjear', async () => {
     const { admin, client, session, adminSession } = await users();
