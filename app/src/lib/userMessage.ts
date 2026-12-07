@@ -23,28 +23,28 @@ const CODE_MESSAGES: Record<string, string> = {
   OPERATOR_PROFILE_REQUIRED: 'Primero complete su perfil de operador.',
   OPERATOR_NOT_AVAILABLE: 'Debe estar disponible para enviar cotizaciones.',
   ALREADY_ACCEPTED: 'Este servicio ya aceptó otra cotización.',
-  QUOTE_CHANGED: 'La cotización cambió. Revísala antes de aceptar.',
+  QUOTE_CHANGED: 'La cotización cambió. Revísela antes de aceptar.',
   SERVICE_EXPIRED: 'El servicio venció.',
-  NOT_FOUND: 'No encontramos lo que buscas.',
-  FORBIDDEN: 'No tienes permiso para hacer esto.',
-  UNAUTHORIZED: 'Tu sesión expiró. Inicia sesión de nuevo.',
+  NOT_FOUND: 'No encontramos lo que busca.',
+  FORBIDDEN: 'No tiene permiso para hacer esto.',
+  UNAUTHORIZED: 'Su sesión expiró. Inicie sesión de nuevo.',
   PAYMENT_PENDING: 'El pago debe confirmarse antes de completar el servicio.',
   ALREADY_PROCESSED: 'Este pago ya fue procesado.',
   MERCADOPAGO_ERROR:
     'No pudimos comunicarnos con MercadoPago. Inténtelo en unos minutos.',
-  INTERNAL_ERROR: 'Error del servidor. Inténtelo más tarde.',
+  INTERNAL_ERROR: 'El servidor no respondió. Inténtelo más tarde.',
 };
 
 const STATUS_MESSAGES: Record<number, string> = {
-  401: 'Tu sesión expiró. Inicia sesión de nuevo.',
-  403: 'No tienes permiso para hacer esto.',
-  404: 'No encontramos lo que buscas.',
+  401: 'Su sesión expiró. Inicie sesión de nuevo.',
+  403: 'No tiene permiso para hacer esto.',
+  404: 'No encontramos lo que busca.',
   429: 'Demasiadas solicitudes. Inténtelo más tarde.',
 };
 
 export const OFFLINE_MESSAGE =
   'Sin conexión. Revise su internet e inténtelo de nuevo.';
-const GENERIC_MESSAGE = 'Ocurrió un error. Inténtelo de nuevo.';
+const GENERIC_MESSAGE = 'No pudimos hacerlo. Inténtelo de nuevo.';
 
 interface ErrorLike {
   isAxiosError?: boolean;
@@ -65,7 +65,7 @@ export function toUserMessage(err: unknown, fallback?: string): string {
   const status = e.response?.status;
   if (typeof status === 'number') {
     if (STATUS_MESSAGES[status]) return STATUS_MESSAGES[status];
-    if (status >= 500) return 'Error del servidor. Inténtelo más tarde.';
+    if (status >= 500) return 'El servidor no respondió. Inténtelo más tarde.';
   }
   return fallback ?? GENERIC_MESSAGE;
 }
