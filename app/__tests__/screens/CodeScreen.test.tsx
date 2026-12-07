@@ -135,10 +135,18 @@ describe('Ingreso · código', () => {
   });
 
   it('deja pedir otro código después de la espera', async () => {
+    const start = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
     const { calls } = await open();
-    expect(
-      screen.getByRole('button', { name: /Reenviar código en \d+ s/ }),
-    ).toBeDisabled();
+    const waiting = (left: string) =>
+      screen.findByRole('button', { name: `Reenviar código en ${left}` });
+    expect(await waiting('1:00')).toBeDisabled();
+
+    clock.mockReturnValue(start + 18_000);
+    expect(await waiting('0:42')).toBeDisabled();
+
+    clock.mockReturnValue(start + 51_000);
+    expect(await waiting('0:09')).toBeDisabled();
 
     await skipResendWait();
     await userEvent.press(
@@ -146,9 +154,7 @@ describe('Ingreso · código', () => {
     );
 
     expect(calls).toEqual([SEND, SEND]);
-    expect(
-      screen.getByRole('button', { name: /Reenviar código en \d+ s/ }),
-    ).toBeDisabled();
+    expect(await waiting('1:00')).toBeDisabled();
   });
 
   it('si no se pudo reenviar, lo avisa', async () => {

@@ -33,6 +33,10 @@ const CODE_ERRORS = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 /** `/api/me` falló tras verificar el código. */
 class SessionCheckError extends Error {}
 
+/** Segundos como `m:ss`. */
+const minutesSeconds = (total: number) =>
+  `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+
 export default function CodeScreen({ route, navigation }: Props) {
   const { phoneNumber } = route.params;
   const [code, setCode] = useState('');
@@ -186,7 +190,7 @@ export default function CodeScreen({ route, navigation }: Props) {
             <Icon as={RefreshCw} size={20} />
             <Text>
               {secondsLeft > 0
-                ? `Reenviar código en ${secondsLeft} s`
+                ? `Reenviar código en ${minutesSeconds(secondsLeft)}`
                 : 'Reenviar código'}
             </Text>
           </Button>
