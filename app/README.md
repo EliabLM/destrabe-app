@@ -31,7 +31,7 @@ Copia el archivo de ejemplo:
 cp .env.example .env
 ```
 
-Las siguientes variables **runtime** son necesarias (validadas al startup por la app):
+Variables **runtime**. La app valida `EXPO_PUBLIC_API_URL` al arrancar; sin `EXPO_PUBLIC_MAPBOX_TOKEN` arranca igual y el mapa muestra un marcador de posición:
 
 | Variable                   | Descripción                   | Ejemplo                 |
 | -------------------------- | ----------------------------- | ----------------------- |
@@ -145,6 +145,17 @@ eas build -p android --profile preview
 ```
 
 Instala el APK desde el enlace o QR igual que en el paso 3. Arranca sin PC y usa las variables del entorno `preview` de EAS.
+
+## APK de demo sin cuenta de Expo (GitHub Actions)
+
+El workflow `APK demo` (`.github/workflows/apk-demo.yml`) compila el APK contra `https://destrabe.posagil.com` y lo publica en un Release.
+
+1. Lánzalo en GitHub → Actions → **APK demo** → _Run workflow_, o sube un tag `demo-*`.
+2. En el teléfono, abre el Release `demo-AAAAMMDD`, descarga el `.apk` e instálalo (permite "instalar apps de origen desconocido").
+
+Va firmado con la keystore de debug: sirve para la demo, no para una tienda.
+
+Para tener mapa, crea el secreto `EXPO_PUBLIC_MAPBOX_TOKEN` (token público `pk.`) en Settings → Secrets and variables → Actions y vuelve a lanzar el workflow. `RNMAPBOX_MAPS_DOWNLOAD_TOKEN` es opcional.
 
 ## Backend
 
