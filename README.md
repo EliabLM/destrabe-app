@@ -84,6 +84,8 @@ npm run lint                         # eslint flat
 npm run format                       # prettier --write
 ```
 
+Prisma 7 no carga `.env` por su cuenta: `prisma.config.ts` lee `DATABASE_URL` del entorno, así que expórtala en la terminal (o cárgala con tu gestor de entorno) antes de `db:migrate` o `prisma generate`/`migrate`.
+
 Health check: `GET http://localhost:3000/health` → `{ "status": "ok" }`.
 
 ## Autenticación (OTP teléfono)
