@@ -11,6 +11,7 @@ import {
 import { CircleAlert, WifiOff } from 'lucide-react-native';
 import { EmptyState } from '../../components/ui/empty-state';
 import { Skeleton, SkeletonCard } from '../../components/ui/skeleton';
+import { Footer } from '../../components/Footer';
 import { QuoteCard } from '../../components/QuoteCard';
 import { ServiceCard } from '../../components/ServiceCard';
 import { Alert } from '../../components/ui/alert';
@@ -354,13 +355,6 @@ export default function ServiceDetailScreen() {
       />
       <Toast message={toast} onDismiss={() => setToast(null)} />
     </SafeAreaView>
-  );
-}
-
-/** Acciones fijas al pie de la pantalla. */
-function Footer({ children }: { children: React.ReactNode }) {
-  return (
-    <View className="gap-2 border-t border-border bg-card p-4">{children}</View>
   );
 }
 

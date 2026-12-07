@@ -1,27 +1,32 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { toUserMessage } from '../../lib/userMessage';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollView, View, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import * as WebBrowser from 'expo-web-browser';
+import { CircleAlert, ExternalLink, Lock, WifiOff } from 'lucide-react-native';
+import { Footer } from '../../components/Footer';
+import { Alert } from '../../components/ui/alert';
+import { Button } from '../../components/ui/button';
+import { Card } from '../../components/ui/card';
+import { EmptyState } from '../../components/ui/empty-state';
+import { Icon } from '../../components/ui/icon';
+import { SkeletonCard } from '../../components/ui/skeleton';
+import { Text } from '../../components/ui/text';
 import {
   initPayment,
-  getPayment,
   simulatePayment,
-  type PaymentInfo,
   type SimulatedResult,
 } from '../../lib/apiPayments';
-import { featuresStore } from '../../stores/featuresStore';
-import { canSimulatePayment } from '../../lib/paymentFlow';
+import { listQuotes } from '../../lib/apiQuotes';
+import { getService } from '../../lib/apiServices';
 import { formatCop } from '../../lib/format';
+import { canSimulatePayment } from '../../lib/paymentFlow';
+import { serviceTypeLabel } from '../../lib/status';
+import { OFFLINE_MESSAGE, toUserMessage } from '../../lib/userMessage';
+import { featuresStore } from '../../stores/featuresStore';
+import type { ServiceItem } from '../../stores/servicesStore';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'Payment'>;
@@ -56,31 +61,38 @@ export default function PaymentScreen() {
 
   const [state, setState] = useState<PaymentState>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [payment, setPayment] = useState<PaymentInfo | null>(null);
+  const [service, setService] = useState<ServiceItem | null>(null);
+  const [truckType, setTruckType] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const features = featuresStore((s) => s.features);
   const simulatedEnabled = features.includes('pagoSimulado');
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startTimeRef = useRef<number>(0);
+  const payment = service?.payment ?? null;
 
-  // Importes y estado salen del backend; la app no los recalcula.
-  useEffect(() => {
-    let cancelled = false;
-    getPayment(serviceId)
-      .then((p) => {
-        if (cancelled || !p) return;
-        setPayment(p);
-        if (p.status === 'CONFIRMED') setState('confirmed');
-        else if (p.status === 'FAILED' || p.status === 'CANCELLED')
-          setState('failed');
-      })
-      .catch(() => {
-        // Sin detalle: la pantalla sigue con el flujo normal.
-      });
-    return () => {
-      cancelled = true;
-    };
+  /** Importes y estado salen del backend; la app no los recalcula. */
+  const load = useCallback(async () => {
+    try {
+      const fresh = await getService(serviceId);
+      setService(fresh);
+      setLoadError(null);
+      const status = fresh.payment?.status;
+      if (status === 'CONFIRMED') setState('confirmed');
+      else if (status === 'FAILED' || status === 'CANCELLED')
+        setState('failed');
+      // El vehículo solo completa el resumen: si falla, queda el tipo.
+      const quotes = await listQuotes(serviceId).catch(() => []);
+      const accepted = quotes.find((q) => q.id === fresh.acceptedQuoteId);
+      setTruckType(accepted?.operator?.truckType ?? null);
+    } catch (err: unknown) {
+      setLoadError(toUserMessage(err));
+    }
   }, [serviceId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -113,7 +125,7 @@ export default function PaymentScreen() {
 
     pollTimerRef.current = setInterval(async () => {
       try {
-        const payment = await getPayment(serviceId);
+        const payment = (await getService(serviceId)).payment;
         if (!payment) return;
 
         if (payment.status === 'CONFIRMED') {
@@ -161,8 +173,6 @@ export default function PaymentScreen() {
     setError(null);
     try {
       await simulatePayment(paymentId, result);
-      const fresh = await getPayment(serviceId);
-      if (fresh) setPayment(fresh);
       setState(result === 'approved' ? 'confirmed' : 'failed');
     } catch (err: unknown) {
       setError(toUserMessage(err, 'Error al simular el pago'));
@@ -179,135 +189,131 @@ export default function PaymentScreen() {
     nav.goBack();
   };
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.inner}>
-        <Text style={styles.title}>Pago</Text>
+  const retryLoad = () => {
+    setLoadError(null);
+    void load();
+  };
 
-        {payment && (
-          <View style={styles.amounts}>
-            <Text style={styles.amountMain}>{formatCop(payment.amount)}</Text>
+  if (!service) {
+    const offline = loadError === OFFLINE_MESSAGE;
+    return (
+      <Screen>
+        {!loadError ? (
+          <View className="p-4">
+            <SkeletonCard />
+          </View>
+        ) : (
+          <EmptyState
+            icon={offline ? WifiOff : CircleAlert}
+            tone="danger"
+            title={offline ? 'Sin conexión' : 'No pudimos cargar el pago'}
+            description={
+              offline ? 'Revise su internet e inténtelo de nuevo.' : loadError
+            }
+            actionLabel="Reintentar"
+            onAction={retryLoad}
+          />
+        )}
+      </Screen>
+    );
+  }
+
+  const total = payment ? formatCop(payment.amount) : '';
+
+  if (state !== 'idle') {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center gap-4 p-6">
+          {(state === 'initiating' ||
+            state === 'browser' ||
+            state === 'polling') && <ActivityIndicator size="large" />}
+          <Text>{STATUS_MSGS[state]}</Text>
+          {(state === 'timeout' ||
+            (state === 'failed' && !simulatedEnabled)) && (
+            <Button onPress={handlePay}>
+              <Text>Reintentar</Text>
+            </Button>
+          )}
+          {(state === 'confirmed' ||
+            (state === 'failed' && simulatedEnabled)) && (
+            <Button onPress={handleGoBack}>
+              <Text>Volver</Text>
+            </Button>
+          )}
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <ScrollView contentContainerClassName="gap-3.5 p-4">
+        <Card className="gap-3.5">
+          <Text className="font-semibold text-body-sm text-muted-foreground">
+            Total a pagar
+          </Text>
+          <Text className="font-heading text-[40px] leading-[44px]">
+            {total}
+          </Text>
+          <View className="flex-row justify-between gap-3 border-t border-border pt-3.5">
+            <Text className="text-body-sm text-muted-foreground">Servicio</Text>
+            <Text className="flex-1 text-right font-semibold text-body-sm">
+              {[serviceTypeLabel(service.type), truckType]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          </View>
+        </Card>
+        {showSimulation ? (
+          <Alert variant="warning" title="Pago de demostración.">
+            No se cobra dinero.
+          </Alert>
+        ) : (
+          <View className="flex-row gap-2">
+            <Icon as={Lock} size={18} className="text-muted-foreground" />
+            <Text className="flex-1 text-body-sm text-muted-foreground">
+              Al tocar Pagar se abre MercadoPago en el navegador. Cuando
+              termine, vuelva a Destrabe y verificamos el pago.
+            </Text>
           </View>
         )}
-
-        {state === 'idle' && showSimulation && (
+        {error && <Alert variant="danger">{error}</Alert>}
+      </ScrollView>
+      <Footer>
+        {showSimulation ? (
           <>
-            <Text style={styles.demoNotice}>
-              Pago de demostración, no se cobra dinero
-            </Text>
-            {error && <Text style={styles.error}>{error}</Text>}
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => handleSimulate('approved')}
-            >
-              <Text style={styles.buttonText}>Simular pago aprobado</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.button, styles.rejectButton]}
+            <Button size="lg" onPress={() => handleSimulate('approved')}>
+              <Text>Simular pago aprobado</Text>
+            </Button>
+            <Button
+              variant="outline"
               onPress={() => handleSimulate('rejected')}
             >
-              <Text style={styles.buttonText}>Simular rechazo</Text>
-            </TouchableOpacity>
+              <Text>Simular rechazo</Text>
+            </Button>
           </>
+        ) : (
+          <Button size="lg" onPress={handlePay}>
+            <Text>Pagar {total}</Text>
+            <Icon
+              as={ExternalLink}
+              size={18}
+              className="text-primary-foreground"
+            />
+          </Button>
         )}
-
-        {state === 'idle' && !showSimulation && (
-          <>
-            <Text style={styles.description}>
-              Presiona "Pagar" para abrir MercadoPago y completar la
-              transacción.
-            </Text>
-            {error && <Text style={styles.error}>{error}</Text>}
-            <TouchableOpacity style={styles.button} onPress={handlePay}>
-              <Text style={styles.buttonText}>Pagar</Text>
-            </TouchableOpacity>
-          </>
-        )}
-
-        {(state === 'initiating' ||
-          state === 'browser' ||
-          state === 'polling') && (
-          <View style={styles.statusBox}>
-            <ActivityIndicator size="large" color="#1a73e8" />
-            <Text style={styles.statusText}>{STATUS_MSGS[state]}</Text>
-          </View>
-        )}
-
-        {state === 'confirmed' && (
-          <View style={styles.statusBox}>
-            <Text style={styles.confirmedIcon}>✅</Text>
-            <Text style={styles.statusText}>{STATUS_MSGS.confirmed}</Text>
-            <TouchableOpacity style={styles.button} onPress={handleGoBack}>
-              <Text style={styles.buttonText}>Volver</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {state === 'failed' && (
-          <View style={styles.statusBox}>
-            <Text style={styles.failedIcon}>❌</Text>
-            <Text style={styles.statusText}>{STATUS_MSGS.failed}</Text>
-            {!simulatedEnabled && (
-              <TouchableOpacity style={styles.button} onPress={handlePay}>
-                <Text style={styles.buttonText}>Reintentar</Text>
-              </TouchableOpacity>
-            )}
-            {simulatedEnabled && (
-              <TouchableOpacity style={styles.button} onPress={handleGoBack}>
-                <Text style={styles.buttonText}>Volver</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-
-        {state === 'timeout' && (
-          <View style={styles.statusBox}>
-            <Text style={styles.timeoutIcon}>⏰</Text>
-            <Text style={styles.statusText}>{STATUS_MSGS.timeout}</Text>
-            <TouchableOpacity style={styles.button} onPress={handlePay}>
-              <Text style={styles.buttonText}>Reintentar</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
-    </SafeAreaView>
+      </Footer>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  inner: { flex: 1, paddingHorizontal: 24, justifyContent: 'center' },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 16 },
-  description: {
-    fontSize: 16,
-    color: '#666',
-    marginBottom: 24,
-    lineHeight: 22,
-  },
-  error: { color: '#d32f2f', marginBottom: 12 },
-  amounts: { marginBottom: 24 },
-  amountMain: { fontSize: 32, fontWeight: 'bold', color: '#1a73e8' },
-  demoNotice: {
-    fontSize: 15,
-    color: '#8a6d00',
-    backgroundColor: '#fff8e1',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  rejectButton: { backgroundColor: '#d32f2f', marginTop: 12 },
-  statusBox: { alignItems: 'center', gap: 16 },
-  statusText: { fontSize: 18, color: '#333', textAlign: 'center' },
-  confirmedIcon: { fontSize: 48, marginBottom: 8 },
-  failedIcon: { fontSize: 48, marginBottom: 8 },
-  timeoutIcon: { fontSize: 48, marginBottom: 8 },
-  button: {
-    backgroundColor: '#1a73e8',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    minWidth: 200,
-  },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-});
+function Screen({ children }: { children: React.ReactNode }) {
+  return (
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      className="flex-1 bg-background"
+    >
+      {children}
+    </SafeAreaView>
+  );
+}
