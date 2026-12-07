@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { BootScreen } from '../components/BootScreen';
 import { authStore } from '../stores/authStore';
 import { AuthStack } from './AuthStack';
 import { OnboardingStack } from './OnboardingStack';
@@ -8,19 +8,11 @@ import { OperatorTabs } from './OperatorTabs';
 import OfflineScreen from '../screens/OfflineScreen';
 import AdminScreen from '../screens/AdminScreen';
 
-function LoadingScreen() {
-  return (
-    <View style={styles.center}>
-      <ActivityIndicator size="large" />
-    </View>
-  );
-}
-
 /**
  * RootNavigator conditionally renders the correct stack
  * based on authStore state:
  *  - No token              → AuthStack
- *  - Token + no user       → loading, o Sin conexión si no se pudo validar
+ *  - Token + no user       → arranque, o Sin conexión si no se pudo validar
  *  - ADMIN                 → aviso de panel de administración
  *  - Token + user + no profile → OnboardingStack
  *  - CLIENT (profile ready) → ClientStack
@@ -42,7 +34,7 @@ export function RootNavigator() {
   }
 
   if (loading) {
-    return <LoadingScreen />;
+    return <BootScreen />;
   }
 
   if (!user) {
@@ -67,11 +59,3 @@ export function RootNavigator() {
 
   return <AuthStack />;
 }
-
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-});

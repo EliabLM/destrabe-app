@@ -31,6 +31,9 @@ describe('entorno de la app', () => {
 
   it('sigue exigiendo la URL de la API', async () => {
     const result = await loadWith({});
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({
+      ok: false,
+      missing: 'Falta EXPO_PUBLIC_API_URL o no es una URL válida.',
+    });
   });
 });

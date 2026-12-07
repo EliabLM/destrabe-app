@@ -30,7 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1a1a2e"
+          "backgroundColor": "#111827"
         }
       ],
       "expo-web-browser"

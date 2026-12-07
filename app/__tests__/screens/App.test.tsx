@@ -23,6 +23,7 @@ describe('arranque de la app', () => {
     await render(<App />);
 
     expect(screen.queryByText('Enviar código')).not.toBeOnTheScreen();
+    expect(screen.getByText('Destrabe')).toBeOnTheScreen();
   });
 
   it('con las fuentes listas muestra el ingreso', async () => {

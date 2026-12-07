@@ -12,10 +12,8 @@ vi.mock('../../app/src/stores/authStore', () => ({
   authStore: (select: (state: typeof navigationState) => unknown) =>
     select(navigationState),
 }));
-vi.mock('react-native', () => ({
-  View: () => null,
-  ActivityIndicator: () => null,
-  StyleSheet: { create: (styles: object) => styles },
+vi.mock('../../app/src/components/BootScreen', () => ({
+  BootScreen: () => null,
 }));
 vi.mock('../../app/src/screens/OfflineScreen', () => ({
   default: () => null,

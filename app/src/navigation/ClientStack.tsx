@@ -1,5 +1,4 @@
 import React from 'react';
-import { Button as NativeButton } from 'react-native';
 import { User } from 'lucide-react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import ServicesListScreen from '../screens/client/ServicesListScreen';
@@ -31,20 +30,14 @@ export function ClientStack() {
         options={({ navigation }) => ({
           title: 'Mis servicios',
           headerRight: () => (
-            <>
-              <Button
-                variant="ghost"
-                size="icon"
-                accessibilityLabel="Cuenta"
-                onPress={() => navigation.navigate('Account')}
-              >
-                <Icon as={User} />
-              </Button>
-              <NativeButton
-                title="Ser operador"
-                onPress={() => navigation.navigate('OperatorInvitation')}
-              />
-            </>
+            <Button
+              variant="ghost"
+              size="icon"
+              accessibilityLabel="Cuenta"
+              onPress={() => navigation.navigate('Account')}
+            >
+              <Icon as={User} />
+            </Button>
           ),
         })}
       />
@@ -56,7 +49,7 @@ export function ClientStack() {
       <Stack.Screen
         name="OperatorInvitation"
         component={OperatorInvitationScreen}
-        options={{ title: 'Invitación de operador' }}
+        options={{ title: 'Ser operador' }}
       />
       <Stack.Screen
         name="NewService"

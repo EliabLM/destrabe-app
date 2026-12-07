@@ -1,113 +1,248 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
-  Text,
-  TouchableOpacity,
-  Alert,
-  Linking,
-  StyleSheet,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { deleteAccount } from '../lib/apiMe';
-import { toUserMessage } from '../lib/userMessage';
+  ChevronRight,
+  ExternalLink,
+  FileText,
+  KeyRound,
+  LogOut,
+  ShieldCheck,
+  Trash2,
+  Truck,
+  User,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { UserRole, type LegalDocSlug } from '@destrabe/shared';
+import { Alert } from '../components/ui/alert';
+import { AlertDialog } from '../components/ui/alert-dialog';
+import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { Icon } from '../components/ui/icon';
+import { Text } from '../components/ui/text';
+import { deleteAccount, getMe } from '../lib/apiMe';
 import { legalUrl } from '../lib/legal';
+import { displayMobile } from '../lib/phone';
+import { cn } from '../lib/utils';
+import type { ClientStackParamList } from '../navigation/ClientStack';
 import { authStore } from '../stores/authStore';
 
-function openLegal(slug: 'privacidad' | 'terminos') {
+const DELETE_FAILED = 'No pudimos eliminar la cuenta.';
+
+function openLegal(slug: LegalDocSlug) {
   const base = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
   void Linking.openURL(legalUrl(base, slug));
 }
 
-/** Cuenta (cliente y operador): textos legales y eliminar la cuenta (DCC-14). */
+function Row({
+  icon,
+  label,
+  trailing,
+  disabled,
+  onPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  trailing?: LucideIcon;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      role="button"
+      disabled={disabled}
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      onPress={onPress}
+      className="min-h-14 flex-row items-center gap-3 px-4 active:bg-muted"
+    >
+      <Icon as={icon} />
+      <Text className={cn('flex-1', disabled && 'text-disabled-foreground')}>
+        {label}
+      </Text>
+      {trailing && (
+        <Icon as={trailing} size={18} className="text-muted-foreground" />
+      )}
+    </Pressable>
+  );
+}
+
+/** El operador ve además su vehículo; si no carga, basta el rol. */
+function useVehicle(isOperator: boolean) {
+  const [vehicle, setVehicle] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isOperator) return;
+    getMe()
+      .then(({ operatorProfile }) => {
+        if (!operatorProfile) return;
+        const { truckType, licensePlate } = operatorProfile;
+        setVehicle([truckType, licensePlate].filter(Boolean).join(' · '));
+      })
+      .catch(() => {});
+  }, [isOperator]);
+  return vehicle;
+}
+
+/** Cuenta (cliente y operador): datos, textos legales, salir y eliminar. */
 export default function AccountScreen() {
   const phone = authStore((s) => s.user?.phone);
+  const isOperator = authStore((s) => s.user?.role === UserRole.OPERATOR);
+  const vehicle = useVehicle(isOperator);
+  // Solo el cliente navega desde aquí; el operador la ve como pestaña.
+  const navigation =
+    useNavigation<NativeStackNavigationProp<ClientStackParamList>>();
+  const [dialog, setDialog] = useState<'logout' | 'delete' | 'active' | null>(
+    null,
+  );
   const [deleting, setDeleting] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
-  const confirmDelete = () => {
-    Alert.alert(
-      'Eliminar mi cuenta',
-      'Se borrarán tu teléfono, tu nombre y tus ubicaciones y se cerrará tu sesión. Los servicios y pagos se conservan sin tus datos. No se puede deshacer.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => void doDelete(),
-        },
-      ],
-    );
-  };
-
-  const confirmLogout = () => {
-    Alert.alert('Cerrar sesión', '¿Quieres cerrar tu sesión?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Cerrar sesión',
-        onPress: () => void authStore.getState().logout(),
-      },
-    ]);
-  };
+  const close = () => setDialog(null);
 
   const doDelete = async () => {
+    close();
+    setFailure(null);
     setDeleting(true);
     try {
       await deleteAccount();
       await authStore.getState().clearLocalSession();
     } catch (err: unknown) {
-      const status = (err as { response?: { status?: number } })?.response
-        ?.status;
-      const msg =
-        status === 409
-          ? 'Tienes un servicio activo. Termínalo o cancélalo antes de eliminar tu cuenta.'
-          : toUserMessage(err, 'No se pudo eliminar la cuenta.');
-      Alert.alert('Error', msg);
+      const { response } = (err ?? {}) as { response?: { status?: number } };
+      if (response?.status === 409) {
+        setDialog('active');
+      } else {
+        setFailure(
+          response
+            ? `${DELETE_FAILED} Inténtelo de nuevo en unos minutos.`
+            : `${DELETE_FAILED} Revise su internet e inténtelo de nuevo.`,
+        );
+      }
       setDeleting(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {phone ? <Text style={styles.subtitle}>{phone}</Text> : null}
+    <View className="flex-1 bg-background">
+      <ScrollView contentContainerClassName="grow gap-4 p-4">
+        <Card className="flex-row items-center gap-3.5">
+          <View
+            className={cn(
+              'size-[52px] items-center justify-center rounded-full',
+              isOperator ? 'bg-info' : 'bg-secondary',
+            )}
+          >
+            <Icon
+              as={isOperator ? Truck : User}
+              size={26}
+              className={isOperator ? 'text-info-foreground' : undefined}
+            />
+          </View>
+          <View className="flex-1">
+            {phone && (
+              <Text className="font-semibold text-h3">
+                {displayMobile(phone)}
+              </Text>
+            )}
+            <Text className="text-body-sm text-muted-foreground">
+              {isOperator
+                ? ['Operador', vehicle].filter(Boolean).join(' · ')
+                : 'Cliente'}
+            </Text>
+          </View>
+        </Card>
 
-      <TouchableOpacity
-        style={styles.row}
-        onPress={() => openLegal('terminos')}
-      >
-        <Text style={styles.rowText}>Términos de uso</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.row}
-        onPress={() => openLegal('privacidad')}
-      >
-        <Text style={styles.rowText}>Aviso de privacidad</Text>
-      </TouchableOpacity>
+        <View className="overflow-hidden rounded-lg border border-border bg-card">
+          {!isOperator && (
+            <Row
+              icon={KeyRound}
+              label="Ser operador"
+              trailing={ChevronRight}
+              disabled={deleting}
+              onPress={() => navigation.navigate('OperatorInvitation')}
+            />
+          )}
+          <Row
+            icon={FileText}
+            label="Términos de uso"
+            trailing={ExternalLink}
+            onPress={() => openLegal('terminos')}
+          />
+          <Row
+            icon={ShieldCheck}
+            label="Aviso de privacidad"
+            trailing={ExternalLink}
+            onPress={() => openLegal('privacidad')}
+          />
+        </View>
 
-      <TouchableOpacity style={styles.row} onPress={confirmLogout}>
-        <Text style={styles.rowText}>Cerrar sesión</Text>
-      </TouchableOpacity>
+        <View className="overflow-hidden rounded-lg border border-border bg-card">
+          <Row
+            icon={LogOut}
+            label="Cerrar sesión"
+            disabled={deleting}
+            onPress={() => setDialog('logout')}
+          />
+        </View>
 
-      <TouchableOpacity
-        style={styles.danger}
-        onPress={confirmDelete}
-        disabled={deleting}
-      >
-        <Text style={styles.dangerText}>Eliminar mi cuenta</Text>
-      </TouchableOpacity>
-    </SafeAreaView>
+        <View className="flex-1" />
+        {failure && (
+          <Alert
+            variant="danger"
+            actionLabel="Reintentar"
+            onAction={() => setDialog('delete')}
+          >
+            {failure}
+          </Alert>
+        )}
+        <Button
+          variant="destructive-outline"
+          loading={deleting}
+          onPress={() => setDialog('delete')}
+        >
+          {!deleting && (
+            <Icon as={Trash2} size={18} className="text-danger-foreground" />
+          )}
+          <Text>{deleting ? 'Eliminando cuenta…' : 'Eliminar mi cuenta'}</Text>
+        </Button>
+        <Text className="text-center text-caption text-muted-foreground">
+          Borra sus datos personales. Los servicios y pagos se conservan sin sus
+          datos.
+        </Text>
+      </ScrollView>
+
+      <AlertDialog
+        visible={dialog === 'logout'}
+        title="¿Cerrar sesión?"
+        description="Para volver a entrar le pediremos un código nuevo por SMS."
+        confirmLabel="Cerrar sesión"
+        onConfirm={() => {
+          close();
+          void authStore.getState().logout();
+        }}
+        onCancel={close}
+      />
+      <AlertDialog
+        visible={dialog === 'delete'}
+        title="¿Eliminar su cuenta?"
+        description={
+          <>
+            Se borran su teléfono, su nombre y sus ubicaciones, y se cierra su
+            sesión. Los servicios y pagos se conservan sin sus datos.{' '}
+            <Text className="font-semibold">No se puede deshacer.</Text>
+          </>
+        }
+        confirmLabel="Eliminar mi cuenta"
+        confirmVariant="destructive"
+        onConfirm={() => void doDelete()}
+        onCancel={close}
+      />
+      <AlertDialog
+        visible={dialog === 'active'}
+        title="Todavía no puede eliminar su cuenta"
+        description="Tiene un servicio activo. Termínelo o cancélelo antes de eliminar su cuenta."
+        confirmLabel="Entendido"
+        onConfirm={close}
+      />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', padding: 24 },
-  subtitle: { fontSize: 16, color: '#666', marginBottom: 24 },
-  row: { paddingVertical: 14, borderBottomWidth: 1, borderColor: '#eee' },
-  rowText: { fontSize: 16, color: '#1a73e8' },
-  danger: {
-    marginTop: 32,
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#d32f2f',
-  },
-  dangerText: { color: '#d32f2f', fontSize: 16, fontWeight: '600' },
-});
