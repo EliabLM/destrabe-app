@@ -31,6 +31,8 @@ jobs:
       - run: npm run doctor -w @destrabe/app
       - run: npm run build -w @destrabe/backend
       - run: npm test
+      # Pruebas de pantalla (Jest + jest-expo).
+      - run: npm test -w @destrabe/app
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
