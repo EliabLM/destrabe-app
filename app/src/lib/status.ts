@@ -40,3 +40,8 @@ export function statusStyle(
 export function paymentLabel(status: string): string {
   return statusStyle('payment', status).label;
 }
+
+/** Nombre en pantalla del tipo de servicio; en el código sigue siendo TRANSFER. */
+export function serviceTypeLabel(type: string): string {
+  return type === 'BREAKDOWN' ? 'Avería' : 'Traslado';
+}
