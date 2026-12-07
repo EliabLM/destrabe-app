@@ -135,3 +135,30 @@ describe('Navegación del operador', () => {
     jest.useRealTimers();
   });
 });
+
+describe('Navegación del cliente', () => {
+  beforeEach(() => {
+    signIn(UserRole.CLIENT);
+    fakeApi({ 'GET /services': [200, { items: [], nextCursor: null }] });
+  });
+
+  it('no tiene pestañas', async () => {
+    await render(app());
+
+    expect(
+      await screen.findByText('Aún no tienes servicios'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('tab')).not.toBeOnTheScreen();
+  });
+
+  it('abre Cuenta desde el icono del encabezado', async () => {
+    const user = userEvent.setup();
+    await render(app());
+
+    const icon = await screen.findByRole('button', { name: 'Cuenta' });
+    expect(screen.queryByText('Cuenta')).not.toBeOnTheScreen();
+    await user.press(icon);
+
+    expect(await screen.findByText('Eliminar mi cuenta')).toBeOnTheScreen();
+  });
+});
