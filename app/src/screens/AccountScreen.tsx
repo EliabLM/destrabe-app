@@ -13,7 +13,7 @@ import { legalUrl } from '../lib/legal';
 import { authStore } from '../stores/authStore';
 
 function openLegal(slug: 'privacidad' | 'terminos') {
-  const base = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3001';
+  const base = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
   void Linking.openURL(legalUrl(base, slug));
 }
 

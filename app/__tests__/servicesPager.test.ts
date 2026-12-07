@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createServicesPager } from '../../app/src/lib/servicesPager';
+import { createServicesPager } from '../src/lib/servicesPager';
 
 const item = (id: string) => ({
   id,

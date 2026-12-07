@@ -6,7 +6,7 @@ const storage = vi.hoisted(() => ({
 }));
 const getMeMock = vi.hoisted(() => vi.fn());
 const signOutMock = vi.hoisted(() => vi.fn());
-vi.mock('../../app/src/lib/secureStorage', () => ({
+vi.mock('../src/lib/secureStorage', () => ({
   secureStorage: {
     getToken: async () => storage.token,
     setToken: async (token: string) => {
@@ -21,16 +21,16 @@ vi.mock('../../app/src/lib/secureStorage', () => ({
     },
   },
 }));
-vi.mock('../../app/src/lib/apiMe', () => ({ getMe: getMeMock }));
-vi.mock('../../app/src/lib/apiAuth', () => ({ otpSignOut: signOutMock }));
+vi.mock('../src/lib/apiMe', () => ({ getMe: getMeMock }));
+vi.mock('../src/lib/apiAuth', () => ({ otpSignOut: signOutMock }));
 const featuresLoadMock = vi.hoisted(() => vi.fn());
 const featuresResetMock = vi.hoisted(() => vi.fn());
-vi.mock('../../app/src/stores/featuresStore', () => ({
+vi.mock('../src/stores/featuresStore', () => ({
   featuresStore: {
     getState: () => ({ load: featuresLoadMock, reset: featuresResetMock }),
   },
 }));
-import { authStore } from '../../app/src/stores/authStore';
+import { authStore } from '../src/stores/authStore';
 import { UserRole } from '@destrabe/shared';
 
 beforeEach(() => {
