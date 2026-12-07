@@ -62,7 +62,8 @@ El proyecto se desarrolla con **SDD (Spec-Driven Development)** y **TDD estricto
 
 ## Feature flags
 
-El equipo ya no pone las features nuevas detrás de un flag. El mecanismo
+Mientras no haya clientes pagos en producción, las features nuevas no se
+ponen detrás de un flag: no se exige, para desplegar más rápido. El mecanismo
 existente sigue disponible y se describe en
 [docs/runbooks/feature-flags.md](./docs/runbooks/feature-flags.md).
 

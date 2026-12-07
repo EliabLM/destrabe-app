@@ -1,16 +1,24 @@
 # Feature flags por usuario
 
-Las features nuevas se despliegan en producción **apagadas para todos menos
-para una allowlist** (en la práctica, el dueño del producto). Cuando están
-bien, se liberan a todos. No hay servicios externos: el estado vive en la
-variable de entorno `FEATURE_FLAGS` del backend.
+Mecanismo para desplegar una feature **apagada para todos menos para una
+allowlist** (en la práctica, el dueño del producto) y liberarla a todos cuando
+esté bien. No hay servicios externos: el estado vive en la variable de entorno
+`FEATURE_FLAGS` del backend.
 
 ## Qué va detrás de un flag
 
-- **Sí:** toda feature nueva visible para el usuario (pantallas, botones,
-  endpoints nuevos, cambios de comportamiento de negocio).
-- **No:** correcciones de errores, parches de seguridad, refactors y cambios
-  de infraestructura. Esos se despliegan directamente.
+**Hoy ninguna feature está obligada a llevar flag.** Decisión de Eliab
+(6-dic-2026): mientras no haya clientes pagos en producción, las features
+nuevas se despliegan directamente, sin flag, para ir más rápido. El mecanismo
+y los flags existentes (incluido `serviciosOperador`) se quedan.
+
+- **Opcional:** un flag es una herramienta, no un requisito. Úsalo solo si una
+  feature concreta lo justifica (p. ej. probarla en producción con una
+  allowlist antes de abrirla).
+- **Se revisa la regla** cuando haya clientes pagos en producción; a partir de
+  ahí volverá a valorarse exigir flags para las features visibles.
+- Correcciones, parches de seguridad, refactors e infraestructura nunca llevan
+  flag.
 
 ## Piezas
 
