@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
+const API_URL_MESSAGE = 'Falta EXPO_PUBLIC_API_URL o no es una URL válida.';
+
 const envSchema = z.object({
-  EXPO_PUBLIC_API_URL: z
-    .string()
-    .url('EXPO_PUBLIC_API_URL must be a valid URL'),
+  EXPO_PUBLIC_API_URL: z.string(API_URL_MESSAGE).url(API_URL_MESSAGE),
   // Opcional: sin token, el mapa muestra un marcador de posición.
   EXPO_PUBLIC_MAPBOX_TOKEN: z.string().optional(),
 });
