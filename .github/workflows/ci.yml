@@ -86,6 +86,20 @@ jobs:
   docker:
     name: Imagen Docker (Node 26)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: imresamu/postgis:16-3.4
+        env:
+          POSTGRES_USER: destrabe_ci
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: destrabe_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U destrabe_ci -d destrabe_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -102,3 +116,62 @@ jobs:
           v=$(docker run --rm destrabe-backend:ci node --version)
           echo "node $v"
           [[ "$v" == v26.* ]]
+      # DCC-29: arranque y apagado como los describe DCC-17. Valores de prueba,
+      # sin secretos reales. Red del host para llegar al Postgres del servicio.
+      - name: Arranca la imagen con Postgres
+        run: |
+          docker run -d --name destrabe --network host \
+            --health-interval 2s --health-start-period 1s \
+            -e NODE_ENV=production \
+            -e PORT=3000 \
+            -e DATABASE_URL='postgresql://destrabe_ci:ci_only_password@127.0.0.1:5432/destrabe_ci?schema=public' \
+            -e BETTER_AUTH_SECRET=ci_only_secret_ci_only_secret_ci_only \
+            -e BETTER_AUTH_URL=https://api.ci.invalid \
+            -e CORS_ORIGIN=https://app.ci.invalid \
+            -e PAYMENT_GATEWAY=stub \
+            -e PAYMENT_WEBHOOK_TOKEN=ci_only_token \
+            destrabe-backend:ci
+      - name: /health/live y /health/ready responden 200
+        run: |
+          for i in $(seq 1 60); do
+            if [ "$(docker inspect -f '{{.State.Running}}' destrabe)" != true ]; then
+              echo "El contenedor salió (¿falló la migración?)"
+              docker logs destrabe
+              exit 1
+            fi
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/health/live || true)
+            [ "$code" = 200 ] && break
+            sleep 1
+          done
+          [ "$code" = 200 ] || { echo "/health/live: $code"; docker logs destrabe; exit 1; }
+          ready=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/health/ready)
+          echo "/health/ready: $ready"
+          [ "$ready" = 200 ]
+      - name: Node es el PID 1
+        run: |
+          comm=$(docker exec destrabe cat /proc/1/comm)
+          echo "PID 1: $comm"
+          [ "$comm" = node ]
+      - name: El HEALTHCHECK está declarado y llega a healthy
+        run: |
+          docker inspect -f '{{json .Config.Healthcheck.Test}}' destrabe | grep -q health/live
+          for i in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' destrabe)
+            [ "$status" = healthy ] && break
+            sleep 1
+          done
+          echo "estado: $status"
+          [ "$status" = healthy ]
+      - name: docker stop apaga en orden (código 0, menos de 10 s)
+        run: |
+          start=$(date +%s)
+          docker stop destrabe
+          elapsed=$(( $(date +%s) - start ))
+          code=$(docker inspect -f '{{.State.ExitCode}}' destrabe)
+          echo "código $code en ${elapsed}s"
+          docker logs destrabe 2>&1 | grep 'shutdown complete'
+          [ "$code" = 0 ]
+          [ "$elapsed" -lt 10 ]
+      - name: Log del contenedor si algo falló
+        if: failure()
+        run: docker logs destrabe || true
