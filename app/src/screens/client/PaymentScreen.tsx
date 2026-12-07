@@ -5,7 +5,14 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import * as WebBrowser from 'expo-web-browser';
-import { CircleAlert, ExternalLink, Lock, WifiOff } from 'lucide-react-native';
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  ExternalLink,
+  Lock,
+  WifiOff,
+} from 'lucide-react-native';
 import { Footer } from '../../components/Footer';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
@@ -23,7 +30,7 @@ import { listQuotes } from '../../lib/apiQuotes';
 import { getService } from '../../lib/apiServices';
 import { formatCop } from '../../lib/format';
 import { canSimulatePayment } from '../../lib/paymentFlow';
-import { serviceTypeLabel } from '../../lib/status';
+import { paymentLabel, serviceTypeLabel } from '../../lib/status';
 import { OFFLINE_MESSAGE, toUserMessage } from '../../lib/userMessage';
 import { featuresStore } from '../../stores/featuresStore';
 import type { ServiceItem } from '../../stores/servicesStore';
@@ -32,26 +39,18 @@ import type { ClientStackParamList } from '../../navigation/ClientStack';
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'Payment'>;
 type Route = RouteProp<ClientStackParamList, 'Payment'>;
 
+/** En qué va la acción en curso; el resultado sale de `payment.status`. */
 type PaymentState =
-  | 'idle'
-  | 'initiating'
-  | 'browser'
-  | 'polling'
-  | 'confirmed'
-  | 'failed'
-  | 'timeout';
+  'idle' | 'processing' | 'initiating' | 'browser' | 'polling' | 'timeout';
 
 const POLL_INTERVAL = 3000;
 const TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 
-const STATUS_MSGS: Record<PaymentState, string> = {
-  idle: '',
+const STATUS_MSGS = {
   initiating: 'Iniciando pago...',
   browser: 'Completa el pago en el navegador...',
   polling: 'Verificando estado del pago...',
-  confirmed: '✅ Pago confirmado con éxito',
-  failed: '❌ El pago falló',
-  timeout: '⏰ Pago pendiente, revisa más tarde',
+  timeout: 'Pago pendiente, revisa más tarde',
 };
 
 export default function PaymentScreen() {
@@ -65,7 +64,6 @@ export default function PaymentScreen() {
   const [truckType, setTruckType] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const features = featuresStore((s) => s.features);
-  const simulatedEnabled = features.includes('pagoSimulado');
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startTimeRef = useRef<number>(0);
@@ -77,10 +75,6 @@ export default function PaymentScreen() {
       const fresh = await getService(serviceId);
       setService(fresh);
       setLoadError(null);
-      const status = fresh.payment?.status;
-      if (status === 'CONFIRMED') setState('confirmed');
-      else if (status === 'FAILED' || status === 'CANCELLED')
-        setState('failed');
       // El vehículo solo completa el resumen: si falla, queda el tipo.
       const quotes = await listQuotes(serviceId).catch(() => []);
       const accepted = quotes.find((q) => q.id === fresh.acceptedQuoteId);
@@ -125,18 +119,11 @@ export default function PaymentScreen() {
 
     pollTimerRef.current = setInterval(async () => {
       try {
-        const payment = (await getService(serviceId)).payment;
-        if (!payment) return;
-
-        if (payment.status === 'CONFIRMED') {
+        const fresh = await getService(serviceId);
+        if (fresh.payment && fresh.payment.status !== 'PENDING') {
           stopPolling();
-          setState('confirmed');
-        } else if (
-          payment.status === 'FAILED' ||
-          payment.status === 'CANCELLED'
-        ) {
-          stopPolling();
-          setState('failed');
+          setService(fresh);
+          setState('idle');
         }
         // else keep polling
       } catch {
@@ -169,15 +156,20 @@ export default function PaymentScreen() {
   };
 
   const handleSimulate = async (result: SimulatedResult) => {
-    setState('initiating');
+    setState('processing');
     setError(null);
     try {
-      await simulatePayment(paymentId, result);
-      setState(result === 'approved' ? 'confirmed' : 'failed');
+      const { status } = await simulatePayment(paymentId, result);
+      setService((current) =>
+        current?.payment
+          ? { ...current, payment: { ...current.payment, status } }
+          : current,
+      );
     } catch (err: unknown) {
-      setError(toUserMessage(err, 'Error al simular el pago'));
-      setState('idle');
+      setError(toUserMessage(err, 'No pudimos enviar el pago.'));
+      await load();
     }
+    setState('idle');
   };
 
   const showSimulation = canSimulatePayment(
@@ -185,9 +177,8 @@ export default function PaymentScreen() {
     payment?.status ?? 'PENDING',
   );
 
-  const handleGoBack = () => {
-    nav.goBack();
-  };
+  // Tras aceptar, Pago reemplaza al detalle: `popTo` lo abre aunque no esté.
+  const backToService = () => nav.popTo('ServiceDetail', { serviceId });
 
   const retryLoad = () => {
     setLoadError(null);
@@ -218,29 +209,77 @@ export default function PaymentScreen() {
     );
   }
 
-  const total = payment ? formatCop(payment.amount) : '';
+  if (!payment) {
+    return (
+      <Screen>
+        <EmptyState
+          icon={CircleAlert}
+          title="Este servicio no tiene un pago"
+          actionLabel="Volver al servicio"
+          onAction={backToService}
+        />
+      </Screen>
+    );
+  }
+
+  const total = formatCop(payment.amount);
+
+  if (state === 'processing') {
+    return (
+      <Screen>
+        <Waiting title="Procesando el pago…">No cierre la app.</Waiting>
+      </Screen>
+    );
+  }
 
   if (state !== 'idle') {
     return (
       <Screen>
         <View className="flex-1 items-center justify-center gap-4 p-6">
-          {(state === 'initiating' ||
-            state === 'browser' ||
-            state === 'polling') && <ActivityIndicator size="large" />}
+          {state !== 'timeout' && <ActivityIndicator size="large" />}
           <Text>{STATUS_MSGS[state]}</Text>
-          {(state === 'timeout' ||
-            (state === 'failed' && !simulatedEnabled)) && (
+          {state === 'timeout' && (
             <Button onPress={handlePay}>
               <Text>Reintentar</Text>
             </Button>
           )}
-          {(state === 'confirmed' ||
-            (state === 'failed' && simulatedEnabled)) && (
-            <Button onPress={handleGoBack}>
-              <Text>Volver</Text>
-            </Button>
-          )}
         </View>
+      </Screen>
+    );
+  }
+
+  const cancelled = service.status === 'CANCELLED';
+  if (payment.status !== 'PENDING' || cancelled) {
+    return (
+      <Screen>
+        {payment.status === 'CONFIRMED' ? (
+          <EmptyState
+            icon={CircleCheck}
+            tone="success"
+            title="Pago confirmado"
+            description={`Pagó ${total}. El operador ya puede completar el servicio.`}
+          />
+        ) : cancelled ? (
+          <EmptyState
+            icon={CircleX}
+            title="Este servicio fue cancelado"
+            description="No hay nada que pagar."
+          />
+        ) : payment.status === 'FAILED' ? (
+          <EmptyState
+            icon={CircleX}
+            tone="danger"
+            title="El pago fue rechazado"
+            description="Puede intentarlo de nuevo o cancelar el servicio."
+          />
+        ) : (
+          <EmptyState icon={CircleAlert} title={paymentLabel(payment.status)} />
+        )}
+        <Footer>
+          <Button size="lg" onPress={backToService}>
+            <Text>Volver al servicio</Text>
+          </Button>
+        </Footer>
       </Screen>
     );
   }
@@ -315,5 +354,19 @@ function Screen({ children }: { children: React.ReactNode }) {
     >
       {children}
     </SafeAreaView>
+  );
+}
+
+function Waiting({ title, children }: { title: string; children: string }) {
+  return (
+    <View className="flex-1 items-center justify-center gap-3 p-6">
+      <ActivityIndicator size="large" className="text-asfalto" />
+      <Text role="heading" className="text-center font-heading text-h2">
+        {title}
+      </Text>
+      <Text className="max-w-xs text-center text-muted-foreground">
+        {children}
+      </Text>
+    </View>
   );
 }
