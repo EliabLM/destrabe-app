@@ -4,4 +4,4 @@
 # SIGTERM directamente para el apagado ordenado.
 set -eu
 ./node_modules/.bin/prisma migrate deploy --schema=backend/prisma/schema.prisma
-node backend/dist/server.js
+exec node backend/dist/server.js
