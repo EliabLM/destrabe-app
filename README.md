@@ -14,7 +14,7 @@ App móvil de intermediación de servicios de grúa. Modelo de oferta libre (tip
 ## Stack
 
 - **App móvil:** React Native (Expo SDK) · TypeScript · React Navigation v7 · Zustand · Axios · Mapbox (`@rnmapbox/maps`)
-- **Backend:** Node.js 20 LTS · Express + TypeScript · Prisma · PostgreSQL 16 (PostGIS) · Better Auth · Zod · Pino (logs JSON)
+- **Backend:** Node.js 26 · Express + TypeScript · Prisma · PostgreSQL 16 (PostGIS) · Better Auth · Zod · Pino (logs JSON)
 - **Servicios externos:** FCM (push) · Plivo (OTP SMS) · Mercado Pago Marketplace (pagos) · Resend (email)
 - **Infra:** imagen Docker desplegada con Coolify (Traefik como proxy HTTPS) · CI en GitHub Actions. Sin Redis ni colas: la expiración de servicios es un barrido en Postgres (ver `docs/runbooks/expiracion-servicios.md`)
 - **Tiempo real:** la app consulta al backend periódicamente (_polling_); no hay WebSockets.
