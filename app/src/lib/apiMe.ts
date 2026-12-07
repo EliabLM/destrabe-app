@@ -28,9 +28,13 @@ export interface MeResponse {
 /**
  * Get current user with profiles.
  * GET /api/me
+ * `token`: para validar una sesión antes de guardarla.
  */
-export async function getMe(): Promise<MeResponse> {
-  const res = await api.get<MeResponse>('/api/me');
+export async function getMe(token?: string): Promise<MeResponse> {
+  const res = await api.get<MeResponse>(
+    '/api/me',
+    token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+  );
   return res.data;
 }
 

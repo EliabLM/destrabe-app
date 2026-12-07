@@ -79,27 +79,24 @@ export default function CodeScreen({ route, navigation }: Props) {
     try {
       const res = await otpVerify(phoneNumber, code);
 
-      // Usar el Bearer para validar /api/me antes de persistir o navegar.
-      authStore.getState().setAuthToken(res.token);
-      try {
-        const me = await getMe();
-        const role = me.user.role as UserRole;
-        // Primera vez: cliente sin perfil (sin servicios) que no la ha visto.
-        const welcome =
-          role === UserRole.CLIENT &&
-          !me.clientProfile &&
-          !(await secureStorage.wasWelcomed(me.user.id));
-        await authStore
-          .getState()
-          .login(
-            res.token,
-            { id: me.user.id, phone: me.user.phoneNumber, role },
-            { welcome },
-          );
-      } catch {
-        await authStore.getState().clearLocalSession();
+      // Validar el token antes de guardarlo: si entra antes al estado,
+      // RootStack desmonta esta pantalla y el aviso se pierde.
+      const me = await getMe(res.token).catch(() => {
         throw new SessionCheckError();
-      }
+      });
+      const role = me.user.role as UserRole;
+      // Primera vez: cliente sin perfil (sin servicios) que no la ha visto.
+      const welcome =
+        role === UserRole.CLIENT &&
+        !me.clientProfile &&
+        !(await secureStorage.wasWelcomed(me.user.id));
+      await authStore
+        .getState()
+        .login(
+          res.token,
+          { id: me.user.id, phone: me.user.phoneNumber, role },
+          { welcome },
+        );
     } catch (err: unknown) {
       const apiCode = isAxiosError(err) ? err.response?.data?.code : undefined;
       if (CODE_ERRORS.includes(apiCode)) {
