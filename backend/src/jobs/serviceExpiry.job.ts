@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
 import { notifyClient } from '../lib/notifications';
 import { canTransition } from '../services/serviceMachine';
+import { startPeriodicJob, type PeriodicJob } from './periodic';
 
 /**
  * Expiración de servicios (DCC-07 / DCC-19).
@@ -68,48 +69,20 @@ export async function expireOverdueServices(): Promise<number> {
   return expired.length;
 }
 
-export interface ServiceExpirySweeper {
-  /**
-   * Cancela el intervalo y espera a que termine el barrido en curso (si lo
-   * hay), para no perder las notificaciones de ese lote al apagar.
-   */
-  stop(): Promise<void>;
-}
+export type ServiceExpirySweeper = PeriodicJob;
 
 /**
- * Ejecuta `run` al arrancar y luego cada `intervalMs`. Si una ejecución sigue
- * en curso cuando llega la siguiente, la salta. Los errores se registran y el
- * barrido continúa en el siguiente intervalo.
+ * Ejecuta `run` al arrancar y luego cada `intervalMs`; ver `startPeriodicJob`.
  */
 export function startServiceExpirySweeper(
   intervalMs: number,
   run: () => Promise<unknown> = expireOverdueServices,
 ): ServiceExpirySweeper {
-  let current: Promise<void> | undefined;
-  const tick = () => {
-    if (current) return;
-    current = (async () => {
-      try {
-        await run();
-      } catch (err) {
-        log.error(
-          { event: 'service_expiry_failed', err },
-          'expiry sweep failed',
-        );
-      } finally {
-        current = undefined;
-      }
-    })();
-  };
-
-  tick();
-  const timer = setInterval(tick, intervalMs);
-  // No impide que el proceso termine (p. ej. al apagar el servidor).
-  timer.unref();
-  return {
-    stop: async () => {
-      clearInterval(timer);
-      await current;
-    },
-  };
+  return startPeriodicJob(
+    intervalMs,
+    run,
+    log,
+    'service_expiry_failed',
+    'expiry sweep failed',
+  );
 }

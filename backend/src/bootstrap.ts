@@ -6,10 +6,13 @@ import {
   startServiceExpirySweeper,
   type ServiceExpirySweeper,
 } from './jobs/serviceExpiry.job';
+import { startAuthCleanup, type AuthCleanup } from './jobs/authCleanup.job';
 
 export interface RunningServer {
   server: Server;
   expirySweeper: ServiceExpirySweeper;
+  /** Limpieza periódica de `Verification` y `Session` caducadas (#25). */
+  authCleanup: AuthCleanup;
   /** Detiene el barrido (esperando el que esté en curso) y cierra el servidor HTTP. */
   close(): Promise<void>;
 }
@@ -25,6 +28,7 @@ export function startServer(
   env: StartEnv,
   startSweeper: (intervalMs: number) => ServiceExpirySweeper = (ms) =>
     startServiceExpirySweeper(ms),
+  startCleanup: () => AuthCleanup = () => startAuthCleanup(),
 ): RunningServer {
   const app = createApp();
   const server = app.listen(env.PORT, () => {
@@ -34,12 +38,14 @@ export function startServer(
     );
   });
   const expirySweeper = startSweeper(env.SERVICE_EXPIRY_SWEEP_SECONDS * 1000);
+  const authCleanup = startCleanup();
 
   return {
     server,
     expirySweeper,
+    authCleanup,
     close: async () => {
-      await expirySweeper.stop();
+      await Promise.all([expirySweeper.stop(), authCleanup.stop()]);
       await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });
