@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { toUserMessage } from '../../lib/userMessage';
+import { OFFLINE_MESSAGE, toUserMessage } from '../../lib/userMessage';
 import {
   View,
   Text,
@@ -12,9 +12,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   useFocusEffect,
+  useIsFocused,
   useNavigation,
   useRoute,
 } from '@react-navigation/native';
+import { CircleAlert, WifiOff } from 'lucide-react-native';
+import { EmptyState } from '../../components/ui/empty-state';
+import { Skeleton, SkeletonCard } from '../../components/ui/skeleton';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
@@ -32,6 +36,11 @@ import { formatCop } from '../../lib/format';
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'ServiceDetail'>;
 type Route = RouteProp<ClientStackParamList, 'ServiceDetail'>;
 
+const POLL_MS = 5_000;
+
+/** Por qué no hay nada que mostrar. */
+type LoadError = { missing: true } | { missing: false; message: string };
+
 export default function ServiceDetailScreen() {
   const nav = useNavigation<Nav>();
   const route = useRoute<Route>();
@@ -39,25 +48,41 @@ export default function ServiceDetailScreen() {
 
   const [service, setService] = useState<ServiceItem | null>(null);
   const [quotes, setQuotes] = useState<QuoteItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Orden de las consultas: una respuesta vieja no pisa a una más nueva.
+  const sent = useRef(0);
+  const applied = useRef(0);
 
   const shouldPoll =
     service?.status === 'PENDING' || service?.status === 'QUOTED';
+  const offline =
+    !service &&
+    loadError?.missing === false &&
+    loadError.message === OFFLINE_MESSAGE;
 
   const fetchServiceAndQuotes = useCallback(async () => {
+    const order = ++sent.current;
     try {
       const [svc, qs] = await Promise.all([
         getService(serviceId),
         listQuotes(serviceId),
       ]);
+      if (order < applied.current) return;
+      applied.current = order;
       setService(svc);
       setQuotes(qs);
-    } catch {
-      // silently ignore polling errors
-    } finally {
-      setLoading(false);
+      setLoadError(null);
+    } catch (err: unknown) {
+      // Con datos en pantalla se conservan; sin ellos se explica el fallo.
+      if (order < applied.current) return;
+      const status = (err as { response?: { status?: number } }).response
+        ?.status;
+      setLoadError(
+        status === 404
+          ? { missing: true }
+          : { missing: false, message: toUserMessage(err) },
+      );
     }
   }, [serviceId]);
 
@@ -68,20 +93,19 @@ export default function ServiceDetailScreen() {
     }, [fetchServiceAndQuotes]),
   );
 
-  // Polling every 5s while service is PENDING or QUOTED
+  // Cada 5 s mientras algo pueda cambiar y la pantalla esté a la vista.
+  const focused = useIsFocused();
+  const polling = focused && (shouldPoll || offline);
   useEffect(() => {
-    if (shouldPoll) {
-      pollingRef.current = setInterval(() => {
-        fetchServiceAndQuotes();
-      }, 5000);
-    }
-    return () => {
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current);
-        pollingRef.current = null;
-      }
-    };
-  }, [shouldPoll, fetchServiceAndQuotes]);
+    if (!polling) return;
+    const id = setInterval(fetchServiceAndQuotes, POLL_MS);
+    return () => clearInterval(id);
+  }, [polling, fetchServiceAndQuotes]);
+
+  const retry = () => {
+    setLoadError(null);
+    void fetchServiceAndQuotes();
+  };
 
   const handleAccept = async (quoteId: string, expectedAmount: number) => {
     setAcceptingId(quoteId);
@@ -124,22 +148,41 @@ export default function ServiceDetailScreen() {
 
   const payTarget = service ? paymentTarget(service) : null;
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   if (!service) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>Servicio no encontrado</Text>
-        </View>
+      <SafeAreaView
+        edges={['bottom', 'left', 'right']}
+        className="flex-1 bg-background"
+      >
+        {!loadError ? (
+          <View className="gap-3.5 p-4">
+            <SkeletonCard />
+            <Skeleton className="h-3.5 w-32" />
+            <SkeletonCard />
+          </View>
+        ) : loadError.missing ? (
+          <EmptyState
+            icon={CircleAlert}
+            tone="warning"
+            title="No encontramos este servicio"
+            description="Puede que ya no exista o que no sea suyo."
+            actionLabel="Volver a mis servicios"
+            onAction={() => nav.popTo('ServicesList')}
+          />
+        ) : (
+          <EmptyState
+            icon={offline ? WifiOff : CircleAlert}
+            tone="danger"
+            title={offline ? 'Sin conexión' : 'No pudimos cargar el servicio'}
+            description={
+              offline
+                ? 'Revise su internet e inténtelo de nuevo.'
+                : loadError.message
+            }
+            actionLabel="Reintentar"
+            onAction={retry}
+          />
+        )}
       </SafeAreaView>
     );
   }
