@@ -9,7 +9,7 @@ import {
   afterAll,
 } from 'vitest';
 import request from 'supertest';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 
 /**
  * T9 — Flujo OTP end-to-end (db smoke TDD / REQ-006, REQ-007, REQ-010).
@@ -65,7 +65,7 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
 
 // Cliente Prisma dedicado para limpieza (no se mockea: T9 es db smoke).
-const cleanupPrisma = new PrismaClient();
+const cleanupPrisma = createPrismaClient();
 
 const AUTH_TABLES = [
   'Message',

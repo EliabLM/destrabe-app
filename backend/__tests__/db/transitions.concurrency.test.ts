@@ -8,7 +8,7 @@ import {
   afterAll,
 } from 'vitest';
 import request from 'supertest';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 import {
   ServiceStatus,
   ServiceType,
@@ -41,7 +41,7 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
 vi.mock('../../src/lib/notifications', () => ({ notifyClient: vi.fn() }));
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const TABLES = [
   'SmsSendLog',

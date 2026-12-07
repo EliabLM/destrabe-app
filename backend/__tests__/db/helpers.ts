@@ -1,6 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 
-export const prisma = new PrismaClient();
+export const prisma = createPrismaClient();
 
 // Tablas del dominio (cambio-002) + identidad (cambio-003 / Better Auth).
 // TRUNCATE ... CASCADE resuelve dependencias entre tablas sin importar el orden.

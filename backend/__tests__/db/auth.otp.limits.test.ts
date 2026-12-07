@@ -10,7 +10,7 @@ import {
   vi,
 } from 'vitest';
 import request from 'supertest';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 import { captured as logs } from '../helpers/mockLogger';
 
 vi.mock('../../src/lib/logger', async (orig) =>
@@ -41,7 +41,7 @@ const { captured, sendOtpMock } = vi.hoisted(() => {
 });
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
 
-const db = new PrismaClient();
+const db = createPrismaClient();
 const loadedPrismas: { $disconnect: () => Promise<void> }[] = [];
 
 const ENV_KEYS = [

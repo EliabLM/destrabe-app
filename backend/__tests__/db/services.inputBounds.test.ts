@@ -11,7 +11,7 @@ import {
 import request from 'supertest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 import {
   NEARBY_MAX_RADIUS_KM,
   NEARBY_MAX_RESULTS,
@@ -43,7 +43,7 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
 }));
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const TABLES = [
   'SmsSendLog',

@@ -9,7 +9,7 @@ import {
   afterAll,
 } from 'vitest';
 import request from 'supertest';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
 /**
@@ -40,7 +40,7 @@ vi.mock('../../src/lib/notifications', () => ({
   notifyClient: notifyClientMock,
 }));
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const TABLES = [
   'SmsSendLog',

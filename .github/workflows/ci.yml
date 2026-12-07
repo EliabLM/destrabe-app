@@ -74,11 +74,10 @@ jobs:
       - name: Deriva schema.prisma ↔ migraciones
         run: |
           echo 'CREATE DATABASE destrabe_shadow' \
-            | npx prisma db execute --url "$DATABASE_URL" --stdin
+            | npx prisma db execute --stdin
           npx prisma migrate diff \
             --from-migrations backend/prisma/migrations \
-            --to-schema-datamodel backend/prisma/schema.prisma \
-            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --to-schema backend/prisma/schema.prisma \
             --exit-code
       - run: npx prisma migrate deploy --schema=backend/prisma/schema.prisma
       # Unit + DB con los umbrales de vitest.config.ts: falla si se bajan.

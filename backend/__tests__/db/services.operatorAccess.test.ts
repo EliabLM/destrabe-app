@@ -11,7 +11,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import request from 'supertest';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
 /**
@@ -37,7 +37,7 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
 }));
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const TABLES = [
   'SmsSendLog',
