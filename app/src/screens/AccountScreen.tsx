@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  ChevronRight,
   ExternalLink,
   FileText,
+  KeyRound,
   LogOut,
   ShieldCheck,
   Trash2,
@@ -21,6 +25,7 @@ import { deleteAccount, getMe } from '../lib/apiMe';
 import { legalUrl } from '../lib/legal';
 import { displayMobile } from '../lib/phone';
 import { cn } from '../lib/utils';
+import type { ClientStackParamList } from '../navigation/ClientStack';
 import { authStore } from '../stores/authStore';
 
 const DELETE_FAILED = 'No pudimos eliminar la cuenta.';
@@ -83,6 +88,9 @@ export default function AccountScreen() {
   const phone = authStore((s) => s.user?.phone);
   const isOperator = authStore((s) => s.user?.role === UserRole.OPERATOR);
   const vehicle = useVehicle(isOperator);
+  // Solo el cliente navega desde aquí; el operador la ve como pestaña.
+  const navigation =
+    useNavigation<NativeStackNavigationProp<ClientStackParamList>>();
   const [dialog, setDialog] = useState<'logout' | 'delete' | 'active' | null>(
     null,
   );
@@ -144,6 +152,15 @@ export default function AccountScreen() {
         </Card>
 
         <View className="overflow-hidden rounded-lg border border-border bg-card">
+          {!isOperator && (
+            <Row
+              icon={KeyRound}
+              label="Ser operador"
+              trailing={ChevronRight}
+              disabled={deleting}
+              onPress={() => navigation.navigate('OperatorInvitation')}
+            />
+          )}
           <Row
             icon={FileText}
             label="Términos de uso"
