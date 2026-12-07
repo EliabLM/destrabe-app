@@ -1,23 +1,25 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Switch,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-} from 'react-native';
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { createOperatorProfileSchema } from '@destrabe/shared';
+import { Alert } from '../../components/ui/alert';
+import { Button } from '../../components/ui/button';
+import { Card } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { Switch } from '../../components/ui/switch';
+import { Text } from '../../components/ui/text';
 import { createOperatorProfile } from '../../lib/apiOnboarding';
-import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
+import { keyboardAvoidingBehavior } from '../../lib/keyboard';
+import { apiErrorMessage } from '../../lib/inputErrors';
 import { authStore } from '../../stores/authStore';
+
+/** Texto junto a cada campo que no pasa la validación del backend. */
+const FIELD_ERRORS: Record<string, string> = {
+  truckType: 'El tipo de vehículo admite máximo 60 caracteres.',
+  licensePlate: 'Revise la placa: formato AAA123 o AAA12B, sin guiones.',
+  photoUrl: 'Debe empezar por https://',
+};
 
 export default function OperatorProfileScreen() {
   const headerHeight = useHeaderHeight();
@@ -25,144 +27,136 @@ export default function OperatorProfileScreen() {
   const [licensePlate, setLicensePlate] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [available, setAvailable] = useState(false);
+  const [invalid, setInvalid] = useState<string[]>([]);
+  const [failure, setFailure] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Corta un segundo toque que llegue antes de redibujar el botón.
+  const sending = useRef(false);
 
   const canSubmit =
     truckType.trim().length > 0 && licensePlate.trim().length > 0;
+  const fieldError = (field: string) =>
+    invalid.includes(field) ? FIELD_ERRORS[field] : null;
+  /** Al corregir un campo se quita su aviso. */
+  const edit =
+    (field: string, set: (text: string) => void) => (text: string) => {
+      set(text);
+      setInvalid((fields) => fields.filter((f) => f !== field));
+    };
 
   const handleSubmit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || sending.current) return;
     const input = {
       truckType: truckType.trim(),
       licensePlate: licensePlate.trim(),
       photoUrl: photoUrl.trim() || undefined,
       available,
     };
-    const invalid = validationMessage(createOperatorProfileSchema, input);
-    if (invalid) {
-      Alert.alert('Datos inválidos', invalid);
-      return;
-    }
+    const result = createOperatorProfileSchema.safeParse(input);
+    setFailure(null);
+    setInvalid(
+      result.success
+        ? []
+        : result.error.issues.map((issue) => String(issue.path[0])),
+    );
+    if (!result.success) return;
+    sending.current = true;
     setSubmitting(true);
     try {
       await createOperatorProfile(input);
-      // Profile created → RootStack re-renders to OperatorTabs
+      // Perfil creado → RootStack pasa a las pestañas del operador.
       authStore.setState({ profileReady: true });
     } catch (err: unknown) {
-      Alert.alert('Error', apiErrorMessage(err, 'Error al crear perfil'));
-    } finally {
+      setFailure(apiErrorMessage(err, 'No pudimos crear su perfil.'));
+      sending.current = false;
       setSubmitting(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      className="flex-1 bg-background"
+    >
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={keyboardAvoidingBehavior()}
         keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerClassName="gap-5 p-4"
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.title}>Perfil de Operador</Text>
-          <Text style={styles.subtitle}>
-            Completa los datos de tu vehículo para comenzar.
+          <Text className="text-body-sm text-muted-foreground">
+            Estos datos los ven los clientes cuando reciben su cotización.
           </Text>
 
-          <Text style={styles.label}>Tipo de vehículo *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ej. Camión plano, Grúa, etc."
+          <Input
+            label="Tipo de vehículo *"
+            placeholder="Ej.: grúa de plataforma, grúa de gancho"
             value={truckType}
-            onChangeText={setTruckType}
-            autoCapitalize="words"
+            onChangeText={edit('truckType', setTruckType)}
+            error={fieldError('truckType')}
+            disabled={submitting}
           />
 
-          <Text style={styles.label}>Patente *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ej. ABC123"
+          <Input
+            label="Placa *"
+            placeholder="Ej.: ABC123"
+            help="Formato AAA123 o AAA12B."
             value={licensePlate}
-            onChangeText={setLicensePlate}
+            onChangeText={edit('licensePlate', setLicensePlate)}
+            error={fieldError('licensePlate')}
+            disabled={submitting}
             autoCapitalize="characters"
           />
 
-          <Text style={styles.label}>Foto del vehículo (URL)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="https://..."
+          <Input
+            label="Foto del vehículo (enlace, opcional)"
+            placeholder="https://…"
             value={photoUrl}
-            onChangeText={setPhotoUrl}
+            onChangeText={edit('photoUrl', setPhotoUrl)}
+            error={fieldError('photoUrl')}
+            disabled={submitting}
             keyboardType="url"
             autoCapitalize="none"
           />
-          <Text style={styles.hint}>Opcional. Debe empezar por https://</Text>
 
-          <View style={styles.switchRow}>
-            <Text style={styles.label}>Disponible</Text>
+          <Card className="flex-row items-center gap-3">
+            <View className="flex-1">
+              <Text className="font-semibold text-body-sm">
+                Quedar disponible al terminar
+              </Text>
+              <Text className="text-caption text-muted-foreground">
+                Puede cambiarlo después.
+              </Text>
+            </View>
             <Switch
-              value={available}
-              onValueChange={setAvailable}
-              trackColor={{ false: '#ccc', true: '#4caf50' }}
+              accessibilityLabel="Quedar disponible al terminar"
+              checked={available}
+              onCheckedChange={setAvailable}
+              disabled={submitting}
             />
-          </View>
-
-          <TouchableOpacity
-            style={[styles.button, !canSubmit && styles.buttonDisabled]}
-            onPress={handleSubmit}
-            disabled={!canSubmit || submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>Crear perfil</Text>
-            )}
-          </TouchableOpacity>
+          </Card>
         </ScrollView>
+
+        <View className="gap-2 border-t border-border bg-card p-4">
+          {failure && <Alert variant="danger">{failure}</Alert>}
+          <Button
+            size="lg"
+            loading={submitting}
+            disabled={!canSubmit}
+            onPress={() => void handleSubmit()}
+          >
+            <Text>{submitting ? 'Creando perfil…' : 'Crear perfil'}</Text>
+          </Button>
+          {!canSubmit && (
+            <Text className="text-center text-caption text-muted-foreground">
+              Complete el tipo de vehículo y la placa.
+            </Text>
+          )}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  scroll: { padding: 24, paddingBottom: 48 },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
-  subtitle: { fontSize: 14, color: '#666', marginBottom: 24 },
-  label: { fontSize: 14, fontWeight: '600', marginBottom: 4, color: '#333' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 16,
-    backgroundColor: '#fafafa',
-  },
-  switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 4,
-    marginTop: 8,
-    color: '#333',
-  },
-  hint: { fontSize: 13, color: '#999', marginBottom: 12 },
-  row: { flexDirection: 'row', marginBottom: 8 },
-  button: {
-    backgroundColor: '#1a73e8',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-});

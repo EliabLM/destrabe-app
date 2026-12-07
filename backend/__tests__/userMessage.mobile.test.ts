@@ -25,7 +25,7 @@ describe('toUserMessage', () => {
 
   it('traduce códigos de dominio', () => {
     expect(toUserMessage(http(409, { code: 'OPERATOR_NOT_AVAILABLE' }))).toBe(
-      'Debes marcarte como disponible para cotizar.',
+      'Debe estar disponible para enviar cotizaciones.',
     );
   });
 

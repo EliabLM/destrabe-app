@@ -1,3 +1,4 @@
+import { quoteEstimateSchema, type QuoteEstimate } from '@destrabe/shared';
 import { api } from './api';
 
 export interface QuoteItem {
@@ -49,6 +50,15 @@ export async function createQuote(
   );
   // 200 = reemplazó una cotización anterior; 201 = cotización nueva.
   return { ...res.data, replaced: res.status === 200 };
+}
+
+/**
+ * Lo que recibe el operador por un importe, calculado por el backend (#137).
+ * GET /quotes/estimate?amount=…
+ */
+export async function estimateQuote(amount: number): Promise<QuoteEstimate> {
+  const res = await api.get('/quotes/estimate', { params: { amount } });
+  return quoteEstimateSchema.parse(res.data);
 }
 
 /**

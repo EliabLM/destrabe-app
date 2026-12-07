@@ -461,3 +461,31 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     expect(res.status).toBe(403);
   });
 });
+
+// ─── #137: neto estimado = operatorAmount del Payment ───────────────────────
+
+describe('GET /quotes/estimate (#137)', () => {
+  it('coincide con el operatorAmount del Payment al aceptar', async () => {
+    const { client, serviceId } = await createPendingService(CLIENT_PHONE);
+    const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
+
+    const estimate = await operator.get('/quotes/estimate?amount=95001');
+    expect(estimate.status).toBe(200);
+    const quote = await operator
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 95001 });
+    const accepted = await client
+      .post(`/quotes/${quote.body.id}/accept`)
+      .send({ expectedAmount: 95001 });
+    expect(accepted.status).toBe(200);
+
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { serviceId },
+    });
+    expect(estimate.body).toEqual({
+      amount: payment.amount,
+      commission: payment.commission,
+      operatorAmount: payment.operatorAmount,
+    });
+  });
+});

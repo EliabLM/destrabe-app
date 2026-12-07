@@ -1,131 +1,147 @@
-import React, { useState } from 'react';
-import { toUserMessage } from '../../lib/userMessage';
-import {
-  View,
-  Text,
-  Switch,
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import LocationPicker from '../../components/LocationPicker';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { Power } from 'lucide-react-native';
+import { MapPicker } from '../../components/MapPicker';
+import { Alert } from '../../components/ui/alert';
+import { AlertDialog } from '../../components/ui/alert-dialog';
+import { Card } from '../../components/ui/card';
+import { Icon } from '../../components/ui/icon';
+import { Switch } from '../../components/ui/switch';
+import { Text } from '../../components/ui/text';
+import { getMe } from '../../lib/apiMe';
 import { updateLocation } from '../../lib/apiOnboarding';
 import { availabilityRequest } from '../../lib/location';
+import { toUserMessage } from '../../lib/userMessage';
+import { cn } from '../../lib/utils';
+
+type Point = { lat: number; lng: number } | null;
 
 /** Disponibilidad del operador con la ubicación elegida en el mapa (GPS o pin). */
 export default function AvailableToggleScreen() {
   const [available, setAvailable] = useState(false);
-  const [position, setPosition] = useState<{ lat: number; lng: number } | null>(
-    null,
-  );
-  const [toggling, setToggling] = useState(false);
+  const [position, setPosition] = useState<Point>(null);
+  // Último punto que tiene el servidor: sirve para apagar sin GPS.
+  const [saved, setSaved] = useState<Point>(null);
+  const [reading, setReading] = useState(true);
+  const [readFailed, setReadFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [needsLocation, setNeedsLocation] = useState(false);
 
-  const apply = async (
-    pos: { lat: number; lng: number } | null,
-    value: boolean,
-  ) => {
-    const req = availabilityRequest(pos, value);
+  const read = useCallback(async () => {
+    setReading(true);
+    setReadFailed(false);
+    try {
+      const { operatorProfile: profile } = await getMe();
+      setAvailable(profile?.available ?? false);
+      if (profile?.lastLatitude != null && profile.lastLongitude != null) {
+        setSaved({ lat: profile.lastLatitude, lng: profile.lastLongitude });
+      }
+    } catch {
+      setReadFailed(true);
+    } finally {
+      setReading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void read();
+  }, [read]);
+
+  const apply = async (point: Point, value: boolean) => {
+    const req = availabilityRequest(point, value);
     if (req.kind === 'needs-location') {
-      Alert.alert('Ubicación', 'Elige tu ubicación en el mapa primero.');
+      setNeedsLocation(true);
       return;
     }
+    setFailure(null);
     if (req.kind === 'local-only') {
       setAvailable(value);
       return;
     }
-    setToggling(true);
+    setSaving(true);
     try {
       await updateLocation(req.payload);
       setAvailable(value);
     } catch (err: unknown) {
-      Alert.alert('Error', toUserMessage(err, 'Error al actualizar'));
+      setFailure(toUserMessage(err, 'No pudimos guardar su disponibilidad.'));
     } finally {
-      setToggling(false);
+      setSaving(false);
     }
   };
 
-  const handleToggle = (value: boolean) => apply(position, value);
-
   // Si ya está disponible y mueve el pin, el servidor recibe el punto nuevo.
   const handlePick = (lat: number, lng: number) => {
-    const next = { lat, lng };
-    setPosition(next);
-    if (available) apply(next, true);
+    setPosition({ lat, lng });
+    if (available) void apply({ lat, lng }, true);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.inner}>
-        <Text style={styles.title}>Disponibilidad</Text>
-        <Text style={styles.description}>
-          Activa el interruptor para aparecer como disponible y recibir
-          solicitudes de servicios cercanos.
-        </Text>
-
-        <View style={styles.switchRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.switchLabel}>
-              {available ? 'Disponible' : 'No disponible'}
-            </Text>
-            <Text style={styles.switchHint}>
-              {available
-                ? 'Recibirás notificaciones de servicios cercanos'
-                : 'No aparecerás en la lista de operadores'}
-            </Text>
-          </View>
-          <View style={styles.switchWrap}>
-            {toggling ? (
-              <ActivityIndicator size="small" color="#1a73e8" />
-            ) : (
-              <Switch
-                value={available}
-                onValueChange={handleToggle}
-                trackColor={{ false: '#ccc', true: '#4caf50' }}
-                thumbColor={available ? '#fff' : '#f4f3f4'}
-              />
-            )}
-          </View>
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="gap-3.5 p-4"
+    >
+      <Card
+        className={cn(
+          'flex-row items-center gap-3',
+          available && 'border-2 border-success-foreground',
+        )}
+      >
+        <View
+          className={cn(
+            'size-12 items-center justify-center rounded-full',
+            available ? 'bg-success' : 'bg-secondary',
+          )}
+        >
+          <Icon
+            as={Power}
+            className={available ? 'text-success-foreground' : undefined}
+          />
         </View>
-
-        <Text style={styles.note}>
-          Mueve el pin si tu posición no es la correcta.
-        </Text>
-        <LocationPicker
-          latitude={position?.lat ?? null}
-          longitude={position?.lng ?? null}
-          onPick={handlePick}
+        <View className="flex-1">
+          <Text className="font-heading-semibold text-h3">
+            {available ? 'Disponible' : 'No disponible'}
+          </Text>
+          <Text className="text-body-sm text-muted-foreground">
+            {available
+              ? 'Puede ver y cotizar servicios cercanos.'
+              : 'No puede cotizar mientras esté así.'}
+          </Text>
+        </View>
+        <Switch
+          accessibilityLabel="Disponible"
+          checked={available}
+          loading={reading || saving}
+          onCheckedChange={(value) => void apply(position ?? saved, value)}
         />
-      </View>
-    </SafeAreaView>
+      </Card>
+
+      {readFailed && (
+        <Alert
+          variant="danger"
+          actionLabel="Reintentar"
+          onAction={() => void read()}
+        >
+          No pudimos consultar su disponibilidad.
+        </Alert>
+      )}
+      {failure && <Alert variant="danger">{failure}</Alert>}
+
+      <MapPicker
+        label="Su ubicación"
+        hint="Mueva el pin si su posición no es la correcta."
+        latitude={position?.lat ?? null}
+        longitude={position?.lng ?? null}
+        onPick={handlePick}
+      />
+
+      <AlertDialog
+        visible={needsLocation}
+        title="Falta su ubicación"
+        description="Marque su ubicación en el mapa antes de ponerse disponible."
+        confirmLabel="Entendido"
+        onConfirm={() => setNeedsLocation(false)}
+      />
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  inner: { flex: 1, paddingHorizontal: 24, paddingTop: 24 },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
-  description: {
-    fontSize: 15,
-    color: '#666',
-    lineHeight: 22,
-    marginBottom: 32,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 12,
-    padding: 16,
-  },
-  switchLabel: { fontSize: 17, fontWeight: '600', marginBottom: 2 },
-  switchHint: { fontSize: 13, color: '#888' },
-  switchWrap: { marginLeft: 16 },
-  note: {
-    fontSize: 13,
-    color: '#999',
-    fontStyle: 'italic',
-    marginTop: 24,
-    lineHeight: 18,
-  },
-});

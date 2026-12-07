@@ -1,5 +1,4 @@
-// Selector de ubicación del Design. Mismas props que `LocationPicker` (más
-// `hint`), para que cada pantalla cambie solo el import.
+// Selector de ubicación del Design (GPS o pin).
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { ImageOff, LocateFixed } from 'lucide-react-native';

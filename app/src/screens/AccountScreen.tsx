@@ -66,7 +66,6 @@ export default function AccountScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Cuenta</Text>
       {phone ? <Text style={styles.subtitle}>{phone}</Text> : null}
 
       <TouchableOpacity
@@ -99,7 +98,6 @@ export default function AccountScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff', padding: 24 },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 4 },
   subtitle: { fontSize: 16, color: '#666', marginBottom: 24 },
   row: { paddingVertical: 14, borderBottomWidth: 1, borderColor: '#eee' },
   rowText: { fontSize: 16, color: '#1a73e8' },

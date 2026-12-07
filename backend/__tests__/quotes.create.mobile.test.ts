@@ -8,7 +8,7 @@ import {
   amountRangeMessage,
   digitsOnly,
   parseAmount,
-  quoteErrorMessage,
+  isOperatorNotAvailable,
   quoteSuccessMessage,
 } from '../../app/src/lib/quoteAmount';
 
@@ -57,21 +57,21 @@ describe('createQuote (#60)', () => {
 
 describe('mensajes (#60)', () => {
   it('el éxito distingue reemplazo y nueva', () => {
-    expect(quoteSuccessMessage(true).text).toContain('actualizó');
-    expect(quoteSuccessMessage(false).text).not.toContain('actualizó');
+    expect(quoteSuccessMessage(true).title).toBe('Cotización actualizada.');
+    expect(quoteSuccessMessage(false)).toEqual({
+      title: 'Cotización enviada.',
+      text: 'El cliente ya puede verla.',
+    });
   });
 
-  it('409 OPERATOR_NOT_AVAILABLE pide marcarse disponible', () => {
-    const err = {
-      response: { status: 409, data: { code: 'OPERATOR_NOT_AVAILABLE' } },
-    };
-    expect(quoteErrorMessage(err)).toContain('disponible');
-  });
-
-  it('otros errores devuelven null', () => {
-    expect(quoteErrorMessage(new Error('x'))).toBeNull();
-    expect(
-      quoteErrorMessage({ response: { status: 409, data: { code: 'OTRO' } } }),
-    ).toBeNull();
+  it('reconoce el 409 OPERATOR_NOT_AVAILABLE y ningún otro error', () => {
+    const conflict = (code: string) => ({
+      response: { status: 409, data: { code } },
+    });
+    expect(isOperatorNotAvailable(conflict('OPERATOR_NOT_AVAILABLE'))).toBe(
+      true,
+    );
+    expect(isOperatorNotAvailable(conflict('OTRO'))).toBe(false);
+    expect(isOperatorNotAvailable(new Error('x'))).toBe(false);
   });
 });

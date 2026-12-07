@@ -4,9 +4,9 @@ import { quoteCountLabel } from '../../app/src/lib/quoteCount';
 
 describe('quoteCountLabel (REQ-OF-001)', () => {
   it.each([
-    [0, 'Sin ofertas'],
-    [1, '1 oferta'],
-    [3, '3 ofertas'],
+    [0, 'Sin cotizaciones'],
+    [1, '1 cotización'],
+    [3, '3 cotizaciones'],
   ])('quoteCount %i → %s', (count, label) => {
     expect(quoteCountLabel(count)).toBe(label);
   });

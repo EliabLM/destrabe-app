@@ -6,8 +6,9 @@
  *   operatorAmount = amount - commission
  *
  * Es el único sitio donde se calcula la comisión. Se usa al crear el Payment
- * (aceptación de la cotización); después los importes guardados no se
- * recalculan, aunque cambie `PAYMENT_COMMISSION_RATE`.
+ * (aceptación de la cotización) y en el estimado del operador (#137); los
+ * importes ya guardados no se recalculan aunque cambie
+ * `PAYMENT_COMMISSION_RATE`.
  */
 export function calculateCommission(
   amount: number,

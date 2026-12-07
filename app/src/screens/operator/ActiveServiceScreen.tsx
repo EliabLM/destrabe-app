@@ -1,40 +1,82 @@
 import React, { useCallback, useState } from 'react';
-import { toUserMessage } from '../../lib/userMessage';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { ScrollView, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { CircleAlert, Truck } from 'lucide-react-native';
 import type { OperatorServiceItem } from '@destrabe/shared';
-import { updateServiceStatus } from '../../lib/apiServices';
+import { Alert } from '../../components/ui/alert';
+import { AlertDialog } from '../../components/ui/alert-dialog';
+import { Button } from '../../components/ui/button';
+import { Card } from '../../components/ui/card';
+import { EmptyState } from '../../components/ui/empty-state';
+import { SkeletonCard } from '../../components/ui/skeleton';
+import { StatusBadge } from '../../components/ui/status-badge';
+import { Text } from '../../components/ui/text';
 import { listActiveOperatorServices } from '../../lib/apiOperatorServices';
-import { canCompleteService } from '../../lib/paymentFlow';
+import { getService, updateServiceStatus } from '../../lib/apiServices';
 import { formatCop } from '../../lib/format';
-import { paymentLabel } from '../../lib/status';
+import { canCompleteService } from '../../lib/paymentFlow';
+import { serviceTypeLabel } from '../../lib/status';
+import { toUserMessage } from '../../lib/userMessage';
+import type { OperatorTabParamList } from '../../navigation/OperatorTabs';
 import { useFeature } from '../../stores/featuresStore';
+import type { ServiceItem } from '../../stores/servicesStore';
+
+type Nav = BottomTabNavigationProp<OperatorTabParamList, 'Activo'>;
+
+interface Active {
+  service: OperatorServiceItem;
+  /** Del detalle: la lista no trae la comisión ni lo que recibe. */
+  payment: ServiceItem['payment'];
+}
+
+/** `null` si el operador no tiene un servicio activo. */
+async function loadActive(): Promise<Active | null> {
+  const service = (await listActiveOperatorServices())[0];
+  if (!service) return null;
+  const { payment } = await getService(service.id);
+  return { service, payment };
+}
+
+const place = (
+  address: string | null,
+  lat: number | null,
+  lng: number | null,
+) =>
+  address ??
+  (lat != null && lng != null ? `${lat.toFixed(4)}, ${lng.toFixed(4)}` : null);
+
+function Row({ label, values }: { label: string; values: (string | null)[] }) {
+  return (
+    <View className="gap-0.5 border-b border-border py-2.5">
+      <Text className="text-caption text-muted-foreground">{label}</Text>
+      {values.map((value) => value && <Text key={value}>{value}</Text>)}
+    </View>
+  );
+}
 
 export default function ActiveServiceScreen() {
+  const nav = useNavigation<Nav>();
   const enabled = useFeature('serviciosOperador');
-  const [service, setService] = useState<OperatorServiceItem | null>(null);
+  const [active, setActive] = useState<Active | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailure, setLoadFailure] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
+  const [completeFailure, setCompleteFailure] = useState<string | null>(null);
+  const [completed, setCompleted] = useState(false);
 
   const fetchActive = useCallback(async () => {
     if (!enabled) {
-      setService(null);
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setLoadFailure(null);
+    setCompleteFailure(null);
     try {
-      const active = (await listActiveOperatorServices())[0] ?? null;
-      setService(active);
-    } catch {
-      setService(null);
+      setActive(await loadActive());
+    } catch (err: unknown) {
+      setLoadFailure(toUserMessage(err));
     } finally {
       setLoading(false);
     }
@@ -42,180 +84,150 @@ export default function ActiveServiceScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
-      fetchActive();
+      void fetchActive();
     }, [fetchActive]),
   );
 
-  const handleComplete = async () => {
-    if (!service) return;
+  const handleComplete = async (id: string) => {
     setCompleting(true);
+    setCompleteFailure(null);
     try {
-      await updateServiceStatus(service.id, 'COMPLETED');
-      Alert.alert('Servicio completado', 'Gracias por tu trabajo.', [
-        { text: 'OK', onPress: () => fetchActive() },
-      ]);
+      await updateServiceStatus(id, 'COMPLETED');
+      setCompleted(true);
     } catch (err: unknown) {
-      const error = err as { response?: { status?: number } };
-      if (error?.response?.status === 409) {
-        Alert.alert(
-          'Pago pendiente',
-          'El pago debe confirmarse antes de completar el servicio.',
-        );
-      } else {
-        Alert.alert('Error', toUserMessage(err, 'Error al completar servicio'));
-      }
+      setCompleteFailure(
+        toUserMessage(err, 'No pudimos completar el servicio.'),
+      );
     } finally {
       setCompleting(false);
     }
   };
 
-  const canComplete = canCompleteService(service?.payment);
-
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" />
+  const content = () => {
+    if (!enabled) {
+      return (
+        <EmptyState
+          icon={Truck}
+          title="La lista de servicios no está disponible todavía."
+        />
+      );
+    }
+    if (loading) {
+      return (
+        <View className="p-4">
+          <SkeletonCard />
         </View>
-      </SafeAreaView>
-    );
-  }
+      );
+    }
+    if (loadFailure) {
+      return (
+        <EmptyState
+          icon={CircleAlert}
+          tone="danger"
+          title="No pudimos cargar su servicio"
+          description={loadFailure}
+          actionLabel="Reintentar"
+          onAction={() => void fetchActive()}
+        />
+      );
+    }
+    if (!active) {
+      return (
+        <EmptyState
+          icon={Truck}
+          title="No tiene un servicio activo"
+          description="Cuando un cliente acepte su cotización, el servicio aparece aquí."
+          actionLabel="Ver servicios cercanos"
+          onAction={() => nav.navigate('Cercanos')}
+        />
+      );
+    }
 
-  if (!service) {
+    const { service, payment } = active;
+    const canComplete = canCompleteService(payment);
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>
-            {enabled
-              ? 'No tienes un servicio activo en este momento.'
-              : 'La lista de servicios no está disponible todavía.'}
-          </Text>
+      <>
+        <ScrollView contentContainerClassName="p-4">
+          <Card className="gap-0">
+            <StatusBadge status={service.status} />
+            <Row
+              label="Cliente"
+              values={[service.client.name, service.client.phoneNumber]}
+            />
+            <Row label="Tipo" values={[serviceTypeLabel(service.type)]} />
+            {service.description && (
+              <Row label="Descripción" values={[service.description]} />
+            )}
+            <Row
+              label="Origen"
+              values={[
+                place(
+                  service.originAddress,
+                  service.originLat,
+                  service.originLng,
+                ),
+              ]}
+            />
+            {(service.destAddress || service.destLat != null) && (
+              <Row
+                label="Destino"
+                values={[
+                  place(service.destAddress, service.destLat, service.destLng),
+                ]}
+              />
+            )}
+            {payment ? (
+              <View className="gap-1 pt-2.5">
+                <StatusBadge status={payment.status} kind="payment" />
+                <Text className="text-caption text-muted-foreground">
+                  Usted recibe
+                </Text>
+                <Text className="font-heading text-amount">
+                  {formatCop(payment.operatorAmount)}
+                </Text>
+                <Text className="text-caption text-muted-foreground">
+                  {`Total para el cliente ${formatCop(payment.amount)} · Comisión ${formatCop(payment.commission)}`}
+                </Text>
+              </View>
+            ) : (
+              <Text className="pt-2.5">Sin pago</Text>
+            )}
+          </Card>
+        </ScrollView>
+
+        <View className="gap-2 p-4">
+          {completeFailure && <Alert variant="danger">{completeFailure}</Alert>}
+          <Button
+            size="lg"
+            loading={completing}
+            disabled={!canComplete}
+            onPress={() => void handleComplete(service.id)}
+          >
+            <Text>Marcar completado</Text>
+          </Button>
+          {!canComplete && (
+            <Text className="text-center text-caption text-muted-foreground">
+              Podrá completarlo cuando el pago esté confirmado.
+            </Text>
+          )}
         </View>
-      </SafeAreaView>
+      </>
     );
-  }
+  };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.inner}>
-        <Text style={styles.title}>Servicio Activo</Text>
-
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <Text style={styles.label}>Tipo</Text>
-            <Text style={styles.value}>
-              {service.type === 'BREAKDOWN' ? 'Avería' : 'Transfer'}
-            </Text>
-          </View>
-
-          {service.description && (
-            <View style={styles.row}>
-              <Text style={styles.label}>Descripción</Text>
-              <Text style={styles.value}>{service.description}</Text>
-            </View>
-          )}
-
-          <View style={styles.row}>
-            <Text style={styles.label}>Origen</Text>
-            <Text style={styles.value}>
-              {service.originAddress ??
-                `${service.originLat.toFixed(4)}, ${service.originLng.toFixed(4)}`}
-            </Text>
-          </View>
-
-          {(service.destAddress || service.destLat != null) && (
-            <View style={styles.row}>
-              <Text style={styles.label}>Destino</Text>
-              <Text style={styles.value}>
-                {service.destAddress ??
-                  `${service.destLat?.toFixed(4)}, ${service.destLng?.toFixed(4)}`}
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.row}>
-            <Text style={styles.label}>Pago</Text>
-            <Text style={styles.value}>
-              {service.payment
-                ? `${paymentLabel(service.payment.status)} · ${formatCop(service.payment.amount)}`
-                : 'Sin pago'}
-            </Text>
-          </View>
-
-          <View style={styles.statusBadge}>
-            <Text style={styles.statusText}>{service.status}</Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={[styles.completeBtn, !canComplete && styles.completeBtnOff]}
-          onPress={handleComplete}
-          disabled={completing || !canComplete}
-        >
-          {completing ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.completeBtnText}>Marcar completado</Text>
-          )}
-        </TouchableOpacity>
-        {!canComplete && (
-          <Text style={styles.hint}>
-            Podrás completarlo cuando el pago esté confirmado.
-          </Text>
-        )}
-      </View>
-    </SafeAreaView>
+    <View className="flex-1 bg-background">
+      {content()}
+      <AlertDialog
+        visible={completed}
+        title="Servicio completado"
+        description="Gracias por su trabajo. El servicio quedó cerrado."
+        confirmLabel="Listo"
+        onConfirm={() => {
+          setCompleted(false);
+          void fetchActive();
+        }}
+      />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  inner: { flex: 1, padding: 24 },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 20 },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  row: {
-    marginBottom: 14,
-  },
-  label: {
-    fontSize: 13,
-    color: '#888',
-    marginBottom: 2,
-    textTransform: 'uppercase',
-  },
-  value: { fontSize: 16, color: '#333' },
-  statusBadge: {
-    backgroundColor: '#4caf50',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 14,
-    marginTop: 8,
-  },
-  statusText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  completeBtn: {
-    backgroundColor: '#1a73e8',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  hint: { color: '#888', fontSize: 13, textAlign: 'center', marginTop: 10 },
-  completeBtnOff: { backgroundColor: '#b0bec5' },
-  completeBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  emptyText: {
-    fontSize: 16,
-    color: '#999',
-    textAlign: 'center',
-    paddingHorizontal: 24,
-  },
-});
