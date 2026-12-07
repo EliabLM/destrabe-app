@@ -161,4 +161,17 @@ describe('Navegación del cliente', () => {
 
     expect(await screen.findByText('Eliminar mi cuenta')).toBeOnTheScreen();
   });
+
+  it('conserva la entrada a «Ser operador»', async () => {
+    const user = userEvent.setup();
+    await render(app());
+
+    await user.press(
+      await screen.findByRole('button', { name: 'Ser operador' }),
+    );
+
+    expect(
+      await screen.findByPlaceholderText('Token de invitación'),
+    ).toBeOnTheScreen();
+  });
 });
