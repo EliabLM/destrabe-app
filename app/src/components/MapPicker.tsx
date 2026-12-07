@@ -14,6 +14,25 @@ import { Text } from './ui/text';
 
 const MapView = cssInterop(MapboxGL.MapView, { className: 'style' });
 
+/** El pin se ancla por la punta, abajo y al centro. */
+const PIN_TIP = { x: 0.5, y: 1 };
+
+// Pin del Design armado con vistas y no con el icono: `PointAnnotation` lo
+// dibuja como imagen y en Android un SVG puede salir en blanco.
+function Pin() {
+  return (
+    // Mide la diagonal del cuadrado girado: la punta queda en el borde de abajo.
+    <View
+      collapsable={false}
+      className="size-[38px] items-center justify-center"
+    >
+      <View className="size-[27px] rotate-45 items-center justify-center rounded-full rounded-br-none border-4 border-asfalto bg-card">
+        <View className="size-2 rounded-full bg-asfalto" />
+      </View>
+    </View>
+  );
+}
+
 interface MapPickerProps {
   latitude: number | null;
   longitude: number | null;
@@ -93,15 +112,14 @@ export function MapPicker({
                   centerCoordinate={[center.longitude, center.latitude]}
                 />
                 {point && (
-                  // Un punto y no un icono: un SVG aquí puede salir en blanco
-                  // en Android.
                   <MapboxGL.PointAnnotation
                     id="picked-location"
                     coordinate={[point.longitude, point.latitude]}
+                    anchor={PIN_TIP}
                     draggable
                     onDragEnd={pick}
                   >
-                    <View className="size-5 rounded-full border-4 border-card bg-asfalto" />
+                    <Pin />
                   </MapboxGL.PointAnnotation>
                 )}
               </MapView>
