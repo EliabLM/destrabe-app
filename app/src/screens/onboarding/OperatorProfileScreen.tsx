@@ -46,7 +46,7 @@ export default function OperatorProfileScreen() {
     setSubmitting(true);
     try {
       await createOperatorProfile(input);
-      // Profile created → RootStack re-renders to OperatorStack
+      // Profile created → RootStack re-renders to OperatorTabs
       authStore.setState({ profileReady: true });
     } catch (err: unknown) {
       Alert.alert('Error', apiErrorMessage(err, 'Error al crear perfil'));

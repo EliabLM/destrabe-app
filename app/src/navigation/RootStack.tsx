@@ -4,7 +4,7 @@ import { authStore } from '../stores/authStore';
 import { AuthStack } from './AuthStack';
 import { OnboardingStack } from './OnboardingStack';
 import { ClientStack } from './ClientStack';
-import { OperatorStack } from './OperatorStack';
+import { OperatorTabs } from './OperatorTabs';
 import OfflineScreen from '../screens/OfflineScreen';
 import AdminScreen from '../screens/AdminScreen';
 
@@ -24,7 +24,7 @@ function LoadingScreen() {
  *  - ADMIN                 → aviso de panel de administración
  *  - Token + user + no profile → OnboardingStack
  *  - CLIENT (profile ready) → ClientStack
- *  - OPERATOR (profile ready) → OperatorStack
+ *  - OPERATOR (profile ready) → OperatorTabs
  */
 export function RootNavigator() {
   const token = authStore((s) => s.token);
@@ -62,7 +62,7 @@ export function RootNavigator() {
   }
 
   if (user.role === 'OPERATOR') {
-    return <OperatorStack />;
+    return <OperatorTabs />;
   }
 
   return <AuthStack />;

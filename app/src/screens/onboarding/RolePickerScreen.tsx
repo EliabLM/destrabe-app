@@ -31,7 +31,7 @@ export default function RolePickerScreen() {
       if (me.operatorProfile) {
         authStore.getState().setUser(user);
         authStore.setState({ profileReady: true });
-        return; // RootStack will re-render to OperatorStack
+        return; // RootStack will re-render to OperatorTabs
       }
     } catch {
       // /api/me may fail; continue to manual onboarding
