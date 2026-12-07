@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   TextInput,
   Modal,
+  KeyboardAvoidingView,
+  ScrollView,
   Alert,
   ActivityIndicator,
   StyleSheet,
@@ -14,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LocationPicker from '../../components/LocationPicker';
 import { getNearbyServices } from '../../lib/apiServices';
+import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { nearbyEmptyMessage } from '../../lib/location';
 import { createQuote } from '../../lib/apiQuotes';
 import {
@@ -164,56 +167,67 @@ export default function NearbyServicesScreen() {
         transparent
         onRequestClose={() => setSelectedService(null)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Cotizar Servicio</Text>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={keyboardAvoidingBehavior()}
+        >
+          <ScrollView
+            contentContainerStyle={styles.modalScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Cotizar Servicio</Text>
 
-            <TextInput
-              style={styles.input}
-              placeholder="Monto *"
-              value={amount}
-              onChangeText={(text) => setAmount(digitsOnly(text))}
-              keyboardType="number-pad"
-            />
+              <TextInput
+                style={styles.input}
+                placeholder="Monto *"
+                value={amount}
+                onChangeText={(text) => setAmount(digitsOnly(text))}
+                keyboardType="number-pad"
+              />
 
-            <TextInput
-              style={styles.input}
-              placeholder="Minutos estimados"
-              value={estimatedMinutes}
-              onChangeText={setEstimatedMinutes}
-              keyboardType="number-pad"
-            />
+              <TextInput
+                style={styles.input}
+                placeholder="Minutos estimados"
+                value={estimatedMinutes}
+                onChangeText={setEstimatedMinutes}
+                keyboardType="number-pad"
+              />
 
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              placeholder="Nota (opcional)"
-              value={note}
-              onChangeText={setNote}
-              multiline
-            />
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Nota (opcional)"
+                value={note}
+                onChangeText={setNote}
+                multiline
+              />
 
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setSelectedService(null)}
-              >
-                <Text style={styles.cancelBtnText}>Cancelar</Text>
-              </TouchableOpacity>
+              <View style={styles.modalButtons}>
+                <TouchableOpacity
+                  style={styles.cancelBtn}
+                  onPress={() => setSelectedService(null)}
+                >
+                  <Text style={styles.cancelBtnText}>Cancelar</Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.submitBtn, !amount && styles.submitBtnDisabled]}
-                onPress={handleCreateQuote}
-                disabled={!amount || quoteLoading}
-              >
-                {quoteLoading ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={styles.submitBtnText}>Cotizar</Text>
-                )}
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.submitBtn,
+                    !amount && styles.submitBtnDisabled,
+                  ]}
+                  onPress={handleCreateQuote}
+                  disabled={!amount || quoteLoading}
+                >
+                  {quoteLoading ? (
+                    <ActivityIndicator color="#fff" size="small" />
+                  ) : (
+                    <Text style={styles.submitBtnText}>Cotizar</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -262,6 +276,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
+  modalScroll: { flexGrow: 1, justifyContent: 'flex-end' },
   modalContent: {
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
