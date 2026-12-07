@@ -20,6 +20,10 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
-// En el CI, sin caché, la primera pantalla puede tardar más del segundo que
-// espera React Native Testing Library por defecto.
+jest.mock('@rnmapbox/maps', () => jest.requireActual('./mapbox'));
+
+// En el CI, sin caché, la primera prueba de cada archivo compila lo que usa
+// (React Native carga `Modal` y demás al primer uso) y puede pasar de los
+// 5 segundos de Jest o del segundo que espera React Native Testing Library.
+jest.setTimeout(30_000);
 configure({ asyncUtilTimeout: 5000 });

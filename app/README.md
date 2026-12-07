@@ -165,12 +165,14 @@ La fuente de verdad del diseño es el código:
 - Pantallas nuevas con clases de NativeWind (`className`) y los componentes de `src/components/ui/` (react-native-reusables). Iconos: `lucide-react-native` con `Icon`. Sin estilos en línea nuevos.
 - El peso va en la familia (`font-medium`, `font-semibold`, `font-heading`…); no hay clases de peso.
 - Pesos y fechas: `src/lib/format.ts`. Etiquetas y color de los estados: `src/lib/status.ts`.
+- Antes de escribir un componente, mire `src/components/ui/` (botón, campo, selección, etiqueta de estado, tarjeta, avisos, diálogo, hoja inferior, carga y estado vacío) y los de dominio en `src/components/` (`ServiceCard`, `QuoteCard`, `MapPicker`).
+- Las confirmaciones usan `AlertDialog`, no `Alert.alert` (ejemplo en `docs/designs/131-componentes/design.md`).
 
 ## Pruebas
 
 ```bash
 npm test                      # desde la raíz: lógica de la app con Vitest (`__tests__/*.test.ts`)
-npm test -w @destrabe/app     # pantallas con Jest (`__tests__/screens/*.test.tsx`)
+npm test -w @destrabe/app     # pantallas y componentes con Jest (`__tests__/**/*.test.tsx`)
 ```
 
 La API se simula en `__tests__/helpers/fakeApi.ts`; los módulos nativos, en `__tests__/helpers/setup.ts`.

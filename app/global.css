@@ -21,6 +21,8 @@
     --primary-pressed: 41 100% 45.5%; /* #E89E00 */
     --primary-foreground: 221 39% 11%; /* #111827 */
     --secondary: 210 19% 92%; /* #E6EAEE */
+    --disabled-foreground: 220 9% 46%; /* #6B7280, deshabilitado y ejemplos */
+    --switch-on: 142 72% 29%; /* #15803D */
     --asfalto: 221 39% 11%; /* #111827 */
     --destructive: 4 76% 40%; /* #B42318 */
     --destructive-foreground: 0 0% 100%; /* #FFFFFF */

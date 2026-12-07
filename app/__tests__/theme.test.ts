@@ -68,6 +68,20 @@ describe('tema del Design (#130)', () => {
     },
   );
 
+  it('el texto deshabilitado y de ejemplo se lee sobre la tarjeta', () => {
+    const colors = themeColors();
+    expect(
+      contrast(colors['disabled-foreground']!, colors.card!),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('el interruptor encendido se distingue de la tarjeta (3:1)', () => {
+    const colors = themeColors();
+    expect(contrast(colors['switch-on']!, colors.card!)).toBeGreaterThanOrEqual(
+      3,
+    );
+  });
+
   it('Tailwind expone cada color del tema y solo colores definidos', () => {
     const config = require('../tailwind.config.js');
     const used = [
