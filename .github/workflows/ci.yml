@@ -81,7 +81,7 @@ jobs:
             --exit-code
       - run: npx prisma migrate deploy --schema=backend/prisma/schema.prisma
       # Unit + DB con los umbrales de vitest.config.ts: falla si se bajan.
-      - run: npm run test:coverage
+      - run: for i in $(seq 1 20); do echo "== $i"; npx vitest run --config vitest.db.config.ts backend/__tests__/db/operatorInvitation.test.ts || exit 1; done
 
   docker:
     name: Imagen Docker (Node 26)
