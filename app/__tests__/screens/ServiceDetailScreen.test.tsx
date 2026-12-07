@@ -203,3 +203,108 @@ describe('Detalle · solicitud abierta', () => {
     expect(screen.queryByText(/comisión|⭐/i)).not.toBeOnTheScreen();
   });
 });
+
+describe('Detalle · aceptar', () => {
+  const ACCEPT = 'POST /quotes/q1/accept';
+  const accept = async () => {
+    await screen.findByText('$95.000');
+    await userEvent.press(
+      screen.getAllByRole('button', { name: 'Aceptar' })[0]!,
+    );
+  };
+
+  it('mientras procesa no deja aceptar otra', async () => {
+    const { calls, bodies } = quoted({ [ACCEPT]: 'pending' });
+    await open();
+
+    await accept();
+
+    expect(button('Aceptando…')).toBeBusy();
+    expect(button('Aceptar')).toBeDisabled();
+    await userEvent.press(button('Aceptar'));
+    expect(calls.filter((c) => c.startsWith('POST'))).toEqual([ACCEPT]);
+    expect(bodies[calls.indexOf(ACCEPT)]).toEqual({ expectedAmount: 95000 });
+  });
+
+  it('al aceptar abre Pago', async () => {
+    detail([200, service({ status: 'QUOTED' })], [200, [quote('q1', 95000)]], {
+      [ACCEPT]: [200, {}],
+    });
+    await open();
+    await screen.findByText('$95.000');
+    detail(
+      [
+        200,
+        service({
+          status: 'ACTIVE',
+          acceptedQuoteId: 'q1',
+          payment: { id: 'p1', status: 'PENDING', amount: 95000 },
+        }),
+      ],
+      [200, [quote('q1', 95000)]],
+      { [ACCEPT]: [200, {}] },
+    );
+
+    await accept();
+
+    expect(await screen.findByText('Pagar')).toBeOnTheScreen();
+  });
+
+  it('si el precio cambió, muestra el nuevo antes de decidir', async () => {
+    quoted({ [ACCEPT]: [409, { code: 'QUOTE_CHANGED', amount: 105000 }] });
+    await open();
+
+    await accept();
+
+    expect(
+      await screen.findByText('El operador cambió el precio'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'La cotización ahora es de $105.000. Revísela y vuelva a decidir.',
+      ),
+    ).toBeOnTheScreen();
+    await userEvent.press(button('Ver cotizaciones'));
+    expect(
+      screen.queryByText('El operador cambió el precio'),
+    ).not.toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(2);
+  });
+
+  it.each([
+    [409, 'ALREADY_ACCEPTED'],
+    [409, 'SERVICE_EXPIRED'],
+    [409, 'INVALID_TRANSITION'],
+    [404, 'NOT_FOUND'],
+  ])('si ya no está disponible (%i %s), lo dice', async (status, code) => {
+    const { calls } = quoted({ [ACCEPT]: [status, { code }] });
+    await open();
+
+    await accept();
+
+    expect(await screen.findByText('Ya no disponible')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Este servicio ya no acepta cotizaciones. Puede que haya vencido o que ya aceptó otra.',
+      ),
+    ).toBeOnTheScreen();
+    await userEvent.press(button('Entendido'));
+    expect(screen.queryByText('Ya no disponible')).not.toBeOnTheScreen();
+    // Se vuelve a leer el servicio para mostrar cómo quedó.
+    expect(calls.slice(calls.indexOf(ACCEPT))).toContain(SERVICE);
+  });
+
+  it('con otro fallo lo avisa en la pantalla y deja reintentar', async () => {
+    quoted({ [ACCEPT]: [500, {}] });
+    await open();
+
+    await accept();
+
+    expect(
+      await screen.findByText('Error del servidor. Inténtelo más tarde.', {
+        exact: false,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })[0]).toBeEnabled();
+  });
+});
