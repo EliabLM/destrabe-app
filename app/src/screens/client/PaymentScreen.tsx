@@ -20,7 +20,8 @@ import {
   type SimulatedResult,
 } from '../../lib/apiPayments';
 import { featuresStore } from '../../stores/featuresStore';
-import { canSimulatePayment, formatCop } from '../../lib/paymentFlow';
+import { canSimulatePayment } from '../../lib/paymentFlow';
+import { formatCop } from '../../lib/format';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'Payment'>;

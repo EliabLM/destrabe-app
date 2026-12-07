@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import type { QuoteItem } from '../lib/apiQuotes';
-import { formatCop } from '../lib/paymentFlow';
+import { formatCop } from '../lib/format';
 
 interface QuoteCardProps {
   quote: QuoteItem;

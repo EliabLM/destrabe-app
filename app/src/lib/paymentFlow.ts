@@ -1,12 +1,5 @@
 import type { FeatureFlag } from '@destrabe/shared';
 
-/** Importe en pesos COP enteros con punto de miles: `50000` → `$ 50.000`. */
-export function formatCop(amount: number): string {
-  const rounded = Math.round(Math.abs(amount));
-  const digits = String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${amount < 0 && rounded > 0 ? '-' : ''}$ ${digits}`;
-}
-
 interface ServiceWithPayment {
   id: string;
   status: string;

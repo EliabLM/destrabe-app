@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import type { ServiceItem } from '../stores/servicesStore';
 import StatusBadge from './StatusBadge';
+import { formatDate } from '../lib/format';
 
 interface ServiceCardProps {
   service: ServiceItem;
@@ -30,9 +31,7 @@ export default function ServiceCard({ service, onPress }: ServiceCardProps) {
       </Text>
 
       {service.createdAt && (
-        <Text style={styles.date}>
-          {new Date(service.createdAt).toLocaleDateString('es-CL')}
-        </Text>
+        <Text style={styles.date}>{formatDate(service.createdAt)}</Text>
       )}
     </TouchableOpacity>
   );

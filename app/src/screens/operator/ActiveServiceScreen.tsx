@@ -13,7 +13,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { OperatorServiceItem } from '@destrabe/shared';
 import { updateServiceStatus } from '../../lib/apiServices';
 import { listActiveOperatorServices } from '../../lib/apiOperatorServices';
-import { canCompleteService, formatCop } from '../../lib/paymentFlow';
+import { canCompleteService } from '../../lib/paymentFlow';
+import { formatCop } from '../../lib/format';
 import { useFeature } from '../../stores/featuresStore';
 
 const PAYMENT_LABEL: Record<string, string> = {
