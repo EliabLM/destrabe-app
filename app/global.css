@@ -1,0 +1,38 @@
+/*
+ * Tokens de color del Design (#130). Desde aquí la fuente de verdad es el código.
+ * Cada par texto/fondo cumple AA (`__tests__/theme.test.ts`). Solo modo claro.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 22% 96%; /* #F4F6F8 */
+    --foreground: 221 39% 11%; /* #111827 */
+    --card: 0 0% 100%; /* #FFFFFF */
+    --card-foreground: 221 39% 11%; /* #111827 */
+    --muted: 210 21% 95%; /* #EEF1F4 */
+    --muted-foreground: 215 14% 34%; /* #4B5563 */
+    --border: 213 16% 86%; /* #D7DCE2 */
+    --input: 213 9% 53%; /* #7B8591, borde de campos */
+    --ring: 216 88% 37%; /* #0B4DB3, foco y enlaces */
+    --primary: 41 100% 50%; /* #FFB000, nunca como color de texto */
+    --primary-pressed: 41 100% 45.5%; /* #E89E00 */
+    --primary-foreground: 221 39% 11%; /* #111827 */
+    --secondary: 210 19% 92%; /* #E6EAEE */
+    --asfalto: 221 39% 11%; /* #111827 */
+    --destructive: 4 76% 40%; /* #B42318 */
+    --destructive-foreground: 0 0% 100%; /* #FFFFFF */
+    --info: 216 100% 95%; /* #E3EEFF */
+    --info-foreground: 216 88% 37%; /* #0B4DB3 */
+    --success: 142 55% 91%; /* #DDF5E6 */
+    --success-foreground: 148 75% 24%; /* #0F6B3A */
+    --warning: 42 100% 91%; /* #FFF1D1 */
+    --warning-foreground: 37 100% 24%; /* #7A4B00 */
+    --neutral: 210 16% 93%; /* #E9ECEF */
+    --neutral-foreground: 217 19% 27%; /* #374151 */
+    --danger: 4 87% 94%; /* #FDE4E2 */
+    --danger-foreground: 3 84% 35%; /* #A3160E */
+  }
+}

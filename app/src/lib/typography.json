@@ -1,0 +1,21 @@
+{
+  "fontFamily": {
+    "sans": ["Inter_400Regular"],
+    "medium": ["Inter_500Medium"],
+    "semibold": ["Inter_600SemiBold"],
+    "heading-semibold": ["Archivo_600SemiBold"],
+    "heading": ["Archivo_700Bold"],
+    "heading-black": ["Archivo_800ExtraBold"]
+  },
+  "fontSize": {
+    "display": ["32px", "38px"],
+    "h1": ["24px", "30px"],
+    "h2": ["20px", "26px"],
+    "h3": ["17px", "24px"],
+    "body": ["16px", "24px"],
+    "body-sm": ["14px", "20px"],
+    "caption": ["13px", "18px"],
+    "overline": ["12px", "16px"],
+    "amount": ["40px", "44px"]
+  }
+}
