@@ -343,3 +343,120 @@ describe('Pago · MercadoPago', () => {
     expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
   });
 });
+
+describe('Pago · rechazado: reintentar o cancelar', () => {
+  const RETRY = 'POST /payments/p1/retry';
+  const CANCEL = 'PATCH /services/s1/status';
+  const TITLE = '¿Cancelar el servicio?';
+  const CONFIRM = 'Sí, cancelar el servicio';
+  const RETRIED: Reply = [200, { id: 'p1', status: 'PENDING' }];
+
+  const rejected = async (extra: Record<string, Reply> = {}) => {
+    const sent = api(service('FAILED'), extra);
+    await open();
+    await screen.findByText('El pago fue rechazado');
+    return sent;
+  };
+
+  it('reintenta, aprueba y queda confirmado', async () => {
+    demo();
+    const { calls } = await rejected({
+      [RETRY]: RETRIED,
+      'POST /payments/p1/simulate': [200, { id: 'p1', status: 'CONFIRMED' }],
+    });
+
+    await userEvent.press(button('Reintentar el pago'));
+    expect(await screen.findByText('Total a pagar')).toBeOnTheScreen();
+    await userEvent.press(button('Simular pago aprobado'));
+
+    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
+    expect(calls).toContain(RETRY);
+  });
+
+  it('con MercadoPago el reintento vuelve a ofrecer pagar', async () => {
+    await rejected({ [RETRY]: RETRIED });
+
+    await userEvent.press(button('Reintentar el pago'));
+
+    expect(
+      await screen.findByRole('button', { name: 'Pagar $95.000' }),
+    ).toBeEnabled();
+  });
+
+  it('mientras reintenta no deja repetir ni cancelar', async () => {
+    await rejected({ [RETRY]: 'pending' });
+
+    await userEvent.press(button('Reintentar el pago'));
+
+    expect(button('Reintentar el pago')).toBeDisabled();
+    expect(button('Cancelar servicio')).toBeDisabled();
+  });
+
+  it.each<[string, Reply, string]>([
+    ['no hay conexión', 'offline', 'Sin conexión'],
+    [
+      'el reintento no está disponible',
+      [404, { code: 'NOT_FOUND' }],
+      'No pudimos reintentar el pago.',
+    ],
+  ])('si %s, lo dice', async (_case, reply, message) => {
+    await rejected({ [RETRY]: reply });
+
+    await userEvent.press(button('Reintentar el pago'));
+
+    expect(
+      await screen.findByText(message, { exact: false }),
+    ).toBeOnTheScreen();
+  });
+
+  it('si el pago ya no está rechazado, muestra cómo quedó', async () => {
+    const extra: Record<string, Reply> = {
+      [RETRY]: [409, { code: 'ALREADY_PROCESSED' }],
+    };
+    await rejected(extra);
+    api(service('CONFIRMED'), extra);
+
+    await userEvent.press(button('Reintentar el pago'));
+
+    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
+  });
+
+  it('cancelar pide confirmación y "Volver" no envía nada', async () => {
+    const { calls } = await rejected();
+
+    await userEvent.press(button('Cancelar servicio'));
+    expect(screen.getByText(TITLE)).toBeOnTheScreen();
+    await userEvent.press(button('Volver'));
+
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(calls).not.toContain(CANCEL);
+  });
+
+  it('al confirmar cancela y abre el servicio cancelado', async () => {
+    const extra: Record<string, Reply> = { [CANCEL]: [200, {}] };
+    await rejected(extra);
+    await userEvent.press(button('Cancelar servicio'));
+    const { calls, bodies } = api(service('FAILED', 'CANCELLED'), extra);
+
+    await userEvent.press(button(CONFIRM));
+
+    expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
+    expect(screen.getByText('Este servicio fue cancelado.')).toBeOnTheScreen();
+    expect(bodies[calls.indexOf(CANCEL)]).toEqual({ status: 'CANCELLED' });
+  });
+
+  it('si no se pudo cancelar lo dice y sigue en el pago', async () => {
+    await rejected({ [CANCEL]: [409, { code: 'INVALID_TRANSITION' }] });
+    await userEvent.press(button('Cancelar servicio'));
+
+    await userEvent.press(button(CONFIRM));
+
+    expect(
+      await screen.findByText(
+        'Esta acción ya no está disponible para el servicio.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(button('Cancelar servicio')).toBeEnabled();
+  });
+});
