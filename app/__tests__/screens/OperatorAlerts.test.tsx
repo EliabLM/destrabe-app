@@ -35,15 +35,21 @@ const SERVICE = {
   createdAt: '2026-12-07T10:00:00.000Z',
   quoteCount: 0,
 };
+// La lista del operador tiene un esquema estricto: solo estos campos.
 const ACTIVE = {
   items: [
     {
-      ...SERVICE,
+      id: 's1',
+      type: 'BREAKDOWN',
       status: 'ACTIVE',
+      originLat: 10.411,
+      originLng: -75.51,
       originAddress: null,
       destLat: null,
       destLng: null,
       destAddress: null,
+      description: 'Servicio s1',
+      createdAt: '2026-12-07T10:00:00.000Z',
       client: { name: 'Ana Ruiz', phoneNumber: '+573001112233' },
       payment: { status: 'CONFIRMED', amount: 95000 },
     },
