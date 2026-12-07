@@ -1,332 +1,186 @@
-import React, { useCallback, useState } from 'react';
-import { toUserMessage } from '../../lib/userMessage';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  TextInput,
-  Modal,
-  KeyboardAvoidingView,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
-import LocationPicker from '../../components/LocationPicker';
+import React, { useCallback, useRef, useState } from 'react';
+import { FlatList, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { CircleAlert, Inbox, MapPin } from 'lucide-react-native';
+import { MapPicker } from '../../components/MapPicker';
+import { QuoteSheet } from '../../components/QuoteSheet';
+import { ServiceCard } from '../../components/ServiceCard';
+import { Alert } from '../../components/ui/alert';
+import { Button } from '../../components/ui/button';
+import { EmptyState } from '../../components/ui/empty-state';
+import { SkeletonCard } from '../../components/ui/skeleton';
+import { Text } from '../../components/ui/text';
+import { Toast } from '../../components/ui/toast';
 import { getNearbyServices } from '../../lib/apiServices';
-import { keyboardAvoidingBehavior } from '../../lib/keyboard';
-import { nearbyEmptyMessage } from '../../lib/location';
-import { createQuote } from '../../lib/apiQuotes';
+import { formatAgo, formatDistance } from '../../lib/format';
+import { distanceKm } from '../../lib/location';
+import { quoteSuccessMessage } from '../../lib/quoteAmount';
 import { quoteCountLabel } from '../../lib/quoteCount';
-import {
-  amountRangeMessage,
-  digitsOnly,
-  parseAmount,
-  quoteErrorMessage,
-  quoteSuccessMessage,
-} from '../../lib/quoteAmount';
+import { toUserMessage } from '../../lib/userMessage';
+import type { OperatorTabParamList } from '../../navigation/OperatorTabs';
 import type { ServiceItem } from '../../stores/servicesStore';
 
+const RADIUS_KM = 5;
+const POLL_MS = 10_000;
+
+type Point = { lat: number; lng: number } | null;
+type Nav = BottomTabNavigationProp<OperatorTabParamList, 'Cercanos'>;
+
 export default function NearbyServicesScreen() {
-  const [services, setServices] = useState<ServiceItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedService, setSelectedService] = useState<ServiceItem | null>(
+  const nav = useNavigation<Nav>();
+  const [origin, setOrigin] = useState<Point>(null);
+  // `null`: todavía no ha llegado la primera respuesta para este punto.
+  const [services, setServices] = useState<ServiceItem[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ServiceItem | null>(null);
+  const [sent, setSent] = useState<{ title: string; text: string } | null>(
     null,
   );
-  const [amount, setAmount] = useState('');
-  const [estimatedMinutes, setEstimatedMinutes] = useState('');
-  const [note, setNote] = useState('');
-  const [quoteLoading, setQuoteLoading] = useState(false);
-  const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(
-    null,
-  );
+  // Una respuesta de una consulta anterior no pisa la más nueva.
+  const latest = useRef(0);
 
   const fetchNearby = useCallback(async () => {
-    if (!origin) {
-      setLoading(false);
-      return;
-    }
+    if (!origin) return;
+    const request = ++latest.current;
     try {
-      const data = await getNearbyServices(origin.lat, origin.lng, 5);
+      const data = await getNearbyServices(origin.lat, origin.lng, RADIUS_KM);
+      if (request !== latest.current) return;
       setServices(data);
-    } catch {
-      // ignore polling errors
-    } finally {
-      setLoading(false);
+      setFailure(null);
+    } catch (err: unknown) {
+      if (request !== latest.current) return;
+      setFailure(toUserMessage(err));
     }
   }, [origin]);
 
   // Consulta al abrir y cada 10 s, solo mientras la pestaña está a la vista.
   useFocusEffect(
     useCallback(() => {
-      fetchNearby();
-      const id = setInterval(fetchNearby, 10000);
+      void fetchNearby();
+      const id = setInterval(fetchNearby, POLL_MS);
       return () => clearInterval(id);
     }, [fetchNearby]),
   );
 
-  const handleCreateQuote = async () => {
-    const value = parseAmount(amount);
-    if (!selectedService || value === null) return;
-    const rangeError = amountRangeMessage(value);
-    if (rangeError) {
-      Alert.alert('Importe fuera de rango', rangeError);
-      return;
-    }
-    setQuoteLoading(true);
-    try {
-      const { replaced } = await createQuote(selectedService.id, {
-        amount: value,
-        estimatedMinutes: estimatedMinutes
-          ? parseInt(estimatedMinutes, 10)
-          : undefined,
-        note: note.trim() || undefined,
-      });
-      setSelectedService(null);
-      setAmount('');
-      setEstimatedMinutes('');
-      setNote('');
-      const done = quoteSuccessMessage(replaced);
-      Alert.alert(done.title, done.text);
-    } catch (err: unknown) {
-      const msg =
-        quoteErrorMessage(err) ??
-        toUserMessage(err, 'Error al crear cotización');
-      Alert.alert('Error', msg);
-    } finally {
-      setQuoteLoading(false);
-    }
+  const pick = (lat: number, lng: number) => {
+    setServices(null);
+    setFailure(null);
+    setOrigin({ lat, lng });
   };
 
   const renderService = ({ item }: { item: ServiceItem }) => {
-    const offers = quoteCountLabel(item.quoteCount);
+    const distance = formatDistance(
+      distanceKm(
+        { latitude: origin!.lat, longitude: origin!.lng },
+        { latitude: item.originLat, longitude: item.originLng },
+      ),
+    );
+    const quotes = quoteCountLabel(item.quoteCount);
     return (
-      <TouchableOpacity
-        style={styles.card}
-        onPress={() => {
-          setSelectedService(item);
-          setAmount('');
-          setEstimatedMinutes('');
-          setNote('');
-        }}
+      <ServiceCard
+        service={item}
+        when={item.createdAt ? formatAgo(item.createdAt) : undefined}
       >
-        <View style={styles.cardHeader}>
-          <Text style={styles.cardType}>
-            {item.type === 'BREAKDOWN' ? 'Avería' : 'Transfer'}
+        <View className="flex-row items-center gap-2">
+          <Text className="flex-1 font-medium text-body-sm">
+            {quotes ? `${distance} · ${quotes}` : distance}
           </Text>
-          <Text style={styles.cardStatus}>{item.status}</Text>
+          <Button size="sm" onPress={() => setSelected(item)}>
+            <Text>Cotizar</Text>
+          </Button>
         </View>
-        {item.description && (
-          <Text style={styles.cardDesc} numberOfLines={2}>
-            {item.description}
-          </Text>
-        )}
-        <Text style={styles.cardCoords}>
-          {item.originLat.toFixed(4)}, {item.originLng.toFixed(4)}
-        </Text>
-        {offers && <Text style={styles.cardOffers}>{offers}</Text>}
-      </TouchableOpacity>
+      </ServiceCard>
+    );
+  };
+
+  const emptyState = () => {
+    if (!origin) {
+      return (
+        <EmptyState
+          icon={MapPin}
+          tone="info"
+          title="Elija un punto en el mapa"
+          description="Así buscamos los servicios cercanos a usted."
+        />
+      );
+    }
+    if (services) {
+      return (
+        <EmptyState
+          icon={Inbox}
+          title="No hay servicios cerca por ahora"
+          description="Le mostramos las solicitudes nuevas apenas aparezcan."
+        />
+      );
+    }
+    if (failure) {
+      return (
+        <EmptyState
+          icon={CircleAlert}
+          tone="danger"
+          title="No pudimos cargar los servicios"
+          description={failure}
+          actionLabel="Reintentar"
+          onAction={() => void fetchNearby()}
+        />
+      );
+    }
+    return (
+      <View className="gap-3">
+        <SkeletonCard />
+        <SkeletonCard />
+      </View>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Servicios Cercanos</Text>
-      <Text style={styles.subtitle}>
-        Servicios PENDING en tu área (actualizado cada 10s)
-      </Text>
-      <View style={styles.pickerWrap}>
-        <LocationPicker
-          latitude={origin?.lat ?? null}
-          longitude={origin?.lng ?? null}
-          onPick={(lat, lng) => setOrigin({ lat, lng })}
-          label="Buscar desde"
-        />
-      </View>
+    <View className="flex-1 bg-background">
+      <FlatList
+        data={origin ? (services ?? []) : []}
+        renderItem={renderService}
+        keyExtractor={(item) => item.id}
+        contentContainerClassName="grow gap-3 p-4"
+        ListHeaderComponent={
+          <View className="gap-3">
+            <Text className="text-body-sm text-muted-foreground">
+              Solicitudes pendientes a 5 km o menos. Se actualiza cada 10
+              segundos.
+            </Text>
+            <MapPicker
+              label="Buscar desde"
+              latitude={origin?.lat ?? null}
+              longitude={origin?.lng ?? null}
+              onPick={pick}
+            />
+            {failure && services && <Alert variant="danger">{failure}</Alert>}
+          </View>
+        }
+        ListEmptyComponent={emptyState()}
+      />
 
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" />
-        </View>
-      ) : (
-        <FlatList
-          data={services}
-          renderItem={renderService}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
-          ListEmptyComponent={
-            <View style={styles.center}>
-              <Text style={styles.emptyText}>{nearbyEmptyMessage(origin)}</Text>
-            </View>
-          }
+      {selected && (
+        <QuoteSheet
+          key={selected.id}
+          service={selected}
+          onClose={() => setSelected(null)}
+          onSent={(replaced) => {
+            setSelected(null);
+            setSent(quoteSuccessMessage(replaced));
+            void fetchNearby();
+          }}
+          onGoToAvailability={() => {
+            setSelected(null);
+            nav.navigate('Disponible');
+          }}
         />
       )}
 
-      {/* Quote creation modal */}
-      <Modal
-        visible={selectedService != null}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setSelectedService(null)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalOverlay}
-          behavior={keyboardAvoidingBehavior()}
-        >
-          <ScrollView
-            contentContainerStyle={styles.modalScroll}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Cotizar Servicio</Text>
-
-              <TextInput
-                style={styles.input}
-                placeholder="Monto *"
-                value={amount}
-                onChangeText={(text) => setAmount(digitsOnly(text))}
-                keyboardType="number-pad"
-              />
-
-              <TextInput
-                style={styles.input}
-                placeholder="Minutos estimados"
-                value={estimatedMinutes}
-                onChangeText={setEstimatedMinutes}
-                keyboardType="number-pad"
-              />
-
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                placeholder="Nota (opcional)"
-                value={note}
-                onChangeText={setNote}
-                multiline
-              />
-
-              <View style={styles.modalButtons}>
-                <TouchableOpacity
-                  style={styles.cancelBtn}
-                  onPress={() => setSelectedService(null)}
-                >
-                  <Text style={styles.cancelBtnText}>Cancelar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.submitBtn,
-                    !amount && styles.submitBtnDisabled,
-                  ]}
-                  onPress={handleCreateQuote}
-                  disabled={!amount || quoteLoading}
-                >
-                  {quoteLoading ? (
-                    <ActivityIndicator color="#fff" size="small" />
-                  ) : (
-                    <Text style={styles.submitBtnText}>Cotizar</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </Modal>
-    </SafeAreaView>
+      <Toast
+        title={sent?.title}
+        message={sent?.text ?? null}
+        onDismiss={() => setSent(null)}
+      />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 24, fontWeight: 'bold', padding: 16, paddingBottom: 4 },
-  subtitle: {
-    fontSize: 13,
-    color: '#888',
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  pickerWrap: { paddingHorizontal: 16 },
-  list: { paddingHorizontal: 16, paddingBottom: 24 },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  cardType: { fontSize: 16, fontWeight: '600' },
-  cardStatus: { fontSize: 12, color: '#f57c00', fontWeight: '600' },
-  cardDesc: { fontSize: 14, color: '#666', marginBottom: 4 },
-  cardCoords: { fontSize: 12, color: '#999', fontFamily: 'monospace' },
-  cardOffers: {
-    fontSize: 13,
-    color: '#1a73e8',
-    fontWeight: '600',
-    marginTop: 6,
-  },
-  emptyText: {
-    fontSize: 15,
-    color: '#999',
-    textAlign: 'center',
-    marginTop: 40,
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.4)',
-  },
-  modalScroll: { flexGrow: 1, justifyContent: 'flex-end' },
-  modalContent: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 24,
-    paddingBottom: 40,
-  },
-  modalTitle: { fontSize: 22, fontWeight: 'bold', marginBottom: 20 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 12,
-    backgroundColor: '#fafafa',
-  },
-  textArea: { minHeight: 60, textAlignVertical: 'top' },
-  modalButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  cancelBtn: {
-    flex: 1,
-    padding: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    alignItems: 'center',
-  },
-  cancelBtnText: { fontSize: 16, color: '#666' },
-  submitBtn: {
-    flex: 1,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#1a73e8',
-    alignItems: 'center',
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-});

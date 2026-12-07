@@ -20,32 +20,23 @@ export function amountRangeMessage(amount: number): string | null {
   return `El importe debe estar entre ${formatCop(QUOTE_AMOUNT_MIN_COP)} y ${formatCop(QUOTE_AMOUNT_MAX_COP)}.`;
 }
 
-/** Aviso tras enviar: `replaced` es true cuando el backend respondió 200. */
+/** Aviso breve tras enviar: `replaced` es true cuando el backend respondió 200. */
 export function quoteSuccessMessage(replaced: boolean): {
   title: string;
   text: string;
 } {
-  return replaced
-    ? {
-        title: 'Cotización actualizada',
-        text: 'Tu cotización se actualizó con el nuevo importe.',
-      }
-    : {
-        title: 'Cotización enviada',
-        text: 'El cliente podrá ver tu propuesta.',
-      };
+  return {
+    title: replaced ? 'Cotización actualizada.' : 'Cotización enviada.',
+    text: 'El cliente ya puede verla.',
+  };
 }
 
-/** Mensaje en español para el 409 `OPERATOR_NOT_AVAILABLE`; otros errores, `null`. */
-export function quoteErrorMessage(err: unknown): string | null {
+/** 409 `OPERATOR_NOT_AVAILABLE`: hay que marcarse disponible antes de cotizar. */
+export function isOperatorNotAvailable(err: unknown): boolean {
   const response = (
     err as { response?: { status?: number; data?: { code?: unknown } } }
   )?.response;
-  if (
-    response?.status === 409 &&
-    response.data?.code === 'OPERATOR_NOT_AVAILABLE'
-  ) {
-    return 'Debes marcarte como disponible para cotizar.';
-  }
-  return null;
+  return (
+    response?.status === 409 && response.data?.code === 'OPERATOR_NOT_AVAILABLE'
+  );
 }

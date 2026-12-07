@@ -90,11 +90,13 @@ export function availabilityRequest(
   };
 }
 
-/** Texto de la lista vacía de servicios cercanos. */
-export function nearbyEmptyMessage(
-  origin: { lat: number; lng: number } | null,
-): string {
-  return origin
-    ? 'No hay servicios cercanos en este momento'
-    : 'Elige un punto en el mapa para buscar servicios';
+/** Distancia en línea recta entre dos puntos, en km (haversine). */
+export function distanceKm(a: LatLng, b: LatLng): number {
+  const rad = (degrees: number) => (degrees * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 +
+    Math.cos(rad(a.latitude)) *
+      Math.cos(rad(b.latitude)) *
+      Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
