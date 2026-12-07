@@ -308,3 +308,128 @@ describe('Detalle · aceptar', () => {
     expect(screen.getAllByRole('button', { name: 'Aceptar' })[0]).toBeEnabled();
   });
 });
+
+describe('Detalle · después de aceptar', () => {
+  const QUOTE_LIST: Reply = [
+    200,
+    [
+      quote('q1', 95000),
+      quote('q2', 120000, {
+        operator: { truckType: 'Grúa de gancho', licensePlate: 'SXV318' },
+      }),
+    ],
+  ];
+  const accepted = (status: string, payment: string) =>
+    detail(
+      [
+        200,
+        service({
+          status,
+          acceptedQuoteId: 'q1',
+          payment: {
+            id: 'p1',
+            status: payment,
+            amount: 95000,
+            commission: 9500,
+            operatorAmount: 85500,
+          },
+        }),
+      ],
+      QUOTE_LIST,
+    );
+
+  const expectAcceptedQuote = async () => {
+    expect(await screen.findByText('Cotización aceptada')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Grúa de plataforma · Placa TKM482'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/SXV318/)).not.toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Aceptar' }),
+    ).not.toBeOnTheScreen();
+    // El cliente solo ve el total: ni la comisión ni lo que recibe el operador.
+    expect(
+      screen.queryByText(/comisión|9\.500|85\.500/i),
+    ).not.toBeOnTheScreen();
+  };
+
+  it('por pagar: lo dice y lleva a pagar', async () => {
+    accepted('ACTIVE', 'PENDING');
+    await open();
+
+    await expectAcceptedQuote();
+    expect(
+      screen.getByText(
+        'El operador completa el servicio cuando el pago esté confirmado.',
+        { exact: false },
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Falta el pago.', { exact: false })).toBeTruthy();
+    await userEvent.press(button('Ir a pagar $95.000'));
+
+    expect(await screen.findByText('Pagar')).toBeOnTheScreen();
+  });
+
+  it('pagado: muestra el operador y no pide pagar', async () => {
+    accepted('ACTIVE', 'CONFIRMED');
+    await open();
+
+    await expectAcceptedQuote();
+    expect(
+      screen.getByText('El operador está a cargo del servicio.', {
+        exact: false,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Activo')).toBeOnTheScreen();
+    expect(screen.queryByText(/Ir a pagar/)).not.toBeOnTheScreen();
+  });
+
+  it('sigue el servicio hasta que se completa', async () => {
+    jest.useFakeTimers();
+    accepted('ACTIVE', 'CONFIRMED');
+    await open();
+    await screen.findByText('Activo');
+
+    accepted('COMPLETED', 'CONFIRMED');
+    await wait();
+
+    expect(await screen.findByText('Completado')).toBeOnTheScreen();
+    expect(screen.getByText('Servicio completado.')).toBeOnTheScreen();
+    await expectAcceptedQuote();
+  });
+
+  it('con el pago rechazado lo dice y deja ver el pago', async () => {
+    accepted('ACTIVE', 'FAILED');
+    await open();
+
+    await expectAcceptedQuote();
+    expect(screen.getByText('El pago fue rechazado.')).toBeOnTheScreen();
+    await userEvent.press(button('Ver el pago'));
+
+    expect(await screen.findByText('❌ El pago falló')).toBeOnTheScreen();
+  });
+
+  it('cancelado sin cotizaciones lo dice, sin botones', async () => {
+    detail([200, service({ status: 'CANCELLED' })]);
+    await open();
+
+    expect(
+      await screen.findByText(
+        'Este servicio fue cancelado y no recibió cotizaciones.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Cancelado')).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+  });
+
+  it('cancelado con cotizaciones no deja aceptarlas', async () => {
+    detail([200, service({ status: 'CANCELLED' })], QUOTE_LIST);
+    await open();
+
+    expect(
+      await screen.findByText('Este servicio fue cancelado.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('$120.000')).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+  });
+});
