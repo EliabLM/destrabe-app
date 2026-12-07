@@ -148,6 +148,7 @@ Flujo de cotizaciones que cierra el ciclo Demo core: el operador cotiza sobre un
 | POST   | `/services/:id/quotes` | OPERATOR | Crea `Quote` (201) o reemplaza la suya (200); `PENDING` → `QUOTED`; notifica |
 | GET    | `/services/:id/quotes` | auth     | Dueño/admin: todas + datos operador · Operador: solo las suyas · Ajeno: 404  |
 | POST   | `/quotes/:id/accept`   | CLIENT   | `QUOTED → ACTIVE` (CLIENT); setea `acceptedQuoteId`; crea `Payment` stub     |
+| GET    | `/quotes/estimate`     | OPERATOR | Comisión y neto de un `amount`, con el mismo cálculo que el `Payment`        |
 
 ### Reglas clave
 
