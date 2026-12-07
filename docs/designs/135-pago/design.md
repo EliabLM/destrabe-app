@@ -18,6 +18,7 @@ El backend de #81 sigue protegiendo `retry` y la cancelación de un servicio `AC
 
 - C40, C41 y C46 dibujan la comisión; se quita (decisión del 7-dic).
 - C45 dice "Reintentar"; el issue pide "Consultar de nuevo" para no pagar dos veces, y el texto cambia con él.
+- C46 pone en negrita el fallo de MercadoPago; la app antepone siempre "No pudimos iniciar el pago." para que sirva con cualquier causa.
 - Sin tablero: carga, fallo de carga, confirmación de cancelar y servicio cancelado. Siguen el patrón del detalle.
 
 ## D5 — Pruebas
