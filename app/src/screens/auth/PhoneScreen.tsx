@@ -27,7 +27,7 @@ import type { AuthStackParamList } from '../../navigation/AuthStack';
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'Phone'>;
 
 function openLegal(slug: 'privacidad' | 'terminos') {
-  const base = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3001';
+  const base = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
   void Linking.openURL(legalUrl(base, slug));
 }
 
