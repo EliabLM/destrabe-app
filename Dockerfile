@@ -34,5 +34,8 @@ COPY docs/legal docs/legal
 COPY --chmod=755 backend/docker-entrypoint.sh backend/docker-entrypoint.sh
 USER node
 EXPOSE 3000
+# La base slim no trae curl ni wget: el healthcheck usa node (liveness, DCC-29).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health/live').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 # Node como PID 1 (sin npm en medio) para recibir SIGTERM; ver el script.
 CMD ["/srv/backend/docker-entrypoint.sh"]
