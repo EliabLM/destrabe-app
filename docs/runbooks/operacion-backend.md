@@ -29,6 +29,10 @@ Las sondas que responden bien no se registran en el log; si una falla (por ejemp
 
 `helmet()` con su configuración por defecto y sin `X-Powered-By`. `CORS_ORIGIN` es obligatorio en producción y no puede ser `*`; en desarrollo local y pruebas vale `*` por defecto.
 
+## Imagen
+
+El workflow `Imagen` (`.github/workflows/build-push.yml`) publica al fusionar en `main` la imagen `linux/arm64` `ghcr.io/eliablm/destrabe-app` con los tags `<sha>` y `latest`. Coolify la descarga; el despliegue lo lanzan Ops o Eliab.
+
 ## Arranque y apagado
 
 - La imagen arranca con `backend/docker-entrypoint.sh`: aplica las migraciones y, si terminan bien, hace `exec node`. Node queda como PID 1 y recibe las señales.
