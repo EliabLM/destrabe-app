@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -106,5 +107,31 @@ describe('Navegación del operador', () => {
     await user.press(tab('Disponible'));
 
     expect(screen.getByRole('switch')).toHaveProp('value', true);
+  });
+
+  it('Cercanos solo consulta mientras está a la vista', async () => {
+    jest.useFakeTimers();
+    process.env.EXPO_PUBLIC_MAPBOX_TOKEN = 'pk.prueba';
+    const { calls } = fakeApi({ 'GET /services/nearby': [200, []] });
+    const searches = () =>
+      calls.filter((c) => c === 'GET /services/nearby').length;
+    const wait = () => act(() => jest.advanceTimersByTimeAsync(30_000));
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await render(app());
+    await user.press(tab('Cercanos'));
+    await fireEvent(await screen.findByTestId('mapbox-map'), 'press', {
+      geometry: { type: 'Point', coordinates: [-75.5, 10.4] },
+    });
+    await wait();
+    expect(searches()).toBeGreaterThan(1);
+
+    await user.press(tab('Cuenta'));
+    const seen = searches();
+    await wait();
+    expect(searches()).toBe(seen);
+
+    await user.press(tab('Cercanos'));
+    expect(searches()).toBe(seen + 1);
+    jest.useRealTimers();
   });
 });
