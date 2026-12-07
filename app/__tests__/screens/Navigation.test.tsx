@@ -84,6 +84,8 @@ describe('Navegación del operador', () => {
 
     await user.press(tab('Cuenta'));
     expect(await screen.findByText('Eliminar mi cuenta')).toBeVisible();
+    // El operador no tiene la entrada para ser operador.
+    expect(screen.queryByText('Ser operador')).not.toBeOnTheScreen();
     // Solo el encabezado y la pestaña dicen "Cuenta": el cuerpo no lo repite.
     expect(screen.getAllByText('Cuenta')).toHaveLength(2);
 
@@ -168,16 +170,19 @@ describe('Navegación del cliente', () => {
     expect(await screen.findByText('Eliminar mi cuenta')).toBeOnTheScreen();
   });
 
-  it('conserva la entrada a «Ser operador»', async () => {
+  it('«Ser operador» está dentro de Cuenta y no en el encabezado', async () => {
     const user = userEvent.setup();
     await render(app());
 
+    const icon = await screen.findByRole('button', { name: 'Cuenta' });
+    expect(screen.queryByText('Ser operador')).not.toBeOnTheScreen();
+    await user.press(icon);
     await user.press(
       await screen.findByRole('button', { name: 'Ser operador' }),
     );
 
     expect(
-      await screen.findByPlaceholderText('Token de invitación'),
+      await screen.findByLabelText('Código de invitación'),
     ).toBeOnTheScreen();
   });
 });
