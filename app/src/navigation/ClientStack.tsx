@@ -66,7 +66,7 @@ export function ClientStack() {
       <Stack.Screen
         name="ServiceDetail"
         component={ServiceDetailScreen}
-        options={{ title: 'Detalle' }}
+        options={{ title: 'Detalle del servicio' }}
       />
       <Stack.Screen
         name="Payment"

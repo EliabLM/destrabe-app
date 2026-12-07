@@ -187,12 +187,6 @@ export default function PaymentScreen() {
         {payment && (
           <View style={styles.amounts}>
             <Text style={styles.amountMain}>{formatCop(payment.amount)}</Text>
-            <Text style={styles.amountLine}>
-              Comisión: {formatCop(payment.commission)}
-            </Text>
-            <Text style={styles.amountLine}>
-              Para el operador: {formatCop(payment.operatorAmount)}
-            </Text>
           </View>
         )}
 
@@ -293,7 +287,6 @@ const styles = StyleSheet.create({
   error: { color: '#d32f2f', marginBottom: 12 },
   amounts: { marginBottom: 24 },
   amountMain: { fontSize: 32, fontWeight: 'bold', color: '#1a73e8' },
-  amountLine: { fontSize: 15, color: '#555', marginTop: 4 },
   demoNotice: {
     fontSize: 15,
     color: '#8a6d00',

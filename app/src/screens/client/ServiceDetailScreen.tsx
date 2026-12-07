@@ -1,24 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { toUserMessage } from '../../lib/userMessage';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-} from 'react-native';
+import { OFFLINE_MESSAGE, toUserMessage } from '../../lib/userMessage';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   useFocusEffect,
+  useIsFocused,
   useNavigation,
   useRoute,
 } from '@react-navigation/native';
+import { CircleAlert, WifiOff } from 'lucide-react-native';
+import { EmptyState } from '../../components/ui/empty-state';
+import { Skeleton, SkeletonCard } from '../../components/ui/skeleton';
+import { QuoteCard } from '../../components/QuoteCard';
+import { ServiceCard } from '../../components/ServiceCard';
+import { Alert } from '../../components/ui/alert';
+import { AlertDialog } from '../../components/ui/alert-dialog';
+import { Button } from '../../components/ui/button';
+import { Card } from '../../components/ui/card';
+import { Text } from '../../components/ui/text';
+import { Toast } from '../../components/ui/toast';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
-import { getService } from '../../lib/apiServices';
+import { getService, updateServiceStatus } from '../../lib/apiServices';
 import {
   listQuotes,
   acceptQuote,
@@ -32,6 +36,18 @@ import { formatCop } from '../../lib/format';
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'ServiceDetail'>;
 type Route = RouteProp<ClientStackParamList, 'ServiceDetail'>;
 
+const POLL_MS = 5_000;
+
+/** Por qué no hay nada que mostrar. */
+type LoadError = { missing: true } | { missing: false; message: string };
+
+/** Aviso de un botón tras intentar aceptar. */
+interface Notice {
+  title: string;
+  text: string;
+  button: string;
+}
+
 export default function ServiceDetailScreen() {
   const nav = useNavigation<Nav>();
   const route = useRoute<Route>();
@@ -39,25 +55,48 @@ export default function ServiceDetailScreen() {
 
   const [service, setService] = useState<ServiceItem | null>(null);
   const [quotes, setQuotes] = useState<QuoteItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
+  const [toast, setToast] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  // Orden de las consultas: una respuesta vieja no pisa a una más nueva.
+  const sent = useRef(0);
+  const applied = useRef(0);
 
-  const shouldPoll =
-    service?.status === 'PENDING' || service?.status === 'QUOTED';
+  // Hasta que termina, otra persona o el pago pueden cambiarlo.
+  const live =
+    service?.status === 'PENDING' ||
+    service?.status === 'QUOTED' ||
+    service?.status === 'ACTIVE';
+  const offline =
+    !service &&
+    loadError?.missing === false &&
+    loadError.message === OFFLINE_MESSAGE;
 
   const fetchServiceAndQuotes = useCallback(async () => {
+    const order = ++sent.current;
     try {
       const [svc, qs] = await Promise.all([
         getService(serviceId),
         listQuotes(serviceId),
       ]);
+      if (order < applied.current) return;
+      applied.current = order;
       setService(svc);
       setQuotes(qs);
-    } catch {
-      // silently ignore polling errors
-    } finally {
-      setLoading(false);
+      setLoadError(null);
+    } catch (err: unknown) {
+      // Con datos en pantalla se conservan; sin ellos se explica el fallo.
+      if (order < applied.current) return;
+      const status = (err as { response?: { status?: number } }).response
+        ?.status;
+      setLoadError(
+        status === 404
+          ? { missing: true }
+          : { missing: false, message: toUserMessage(err) },
+      );
     }
   }, [serviceId]);
 
@@ -68,261 +107,267 @@ export default function ServiceDetailScreen() {
     }, [fetchServiceAndQuotes]),
   );
 
-  // Polling every 5s while service is PENDING or QUOTED
+  // Cada 5 s mientras algo pueda cambiar y la pantalla esté a la vista.
+  const focused = useIsFocused();
+  const polling = focused && (live || offline);
   useEffect(() => {
-    if (shouldPoll) {
-      pollingRef.current = setInterval(() => {
-        fetchServiceAndQuotes();
-      }, 5000);
-    }
-    return () => {
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current);
-        pollingRef.current = null;
-      }
-    };
-  }, [shouldPoll, fetchServiceAndQuotes]);
+    if (!polling) return;
+    const id = setInterval(fetchServiceAndQuotes, POLL_MS);
+    return () => clearInterval(id);
+  }, [polling, fetchServiceAndQuotes]);
+
+  const retry = () => {
+    setLoadError(null);
+    void fetchServiceAndQuotes();
+  };
 
   const handleAccept = async (quoteId: string, expectedAmount: number) => {
     setAcceptingId(quoteId);
+    setActionError(null);
     try {
       await acceptQuote(quoteId, expectedAmount);
-      // El pago se crea al aceptar: se lee el servicio para saber a dónde ir.
-      const accepted = await getService(serviceId);
-      const target = paymentTarget(accepted);
-      if (target) {
-        nav.replace('Payment', target);
-      } else {
-        setService(accepted);
-        Alert.alert('¡Cotización aceptada!', 'El operador está en camino.', [
-          { text: 'OK', onPress: () => nav.goBack() },
-        ]);
-      }
     } catch (err: unknown) {
-      const error = err as { response?: { status?: number } };
+      const status = (err as { response?: { status?: number } }).response
+        ?.status;
       const changedTo = quoteChangedAmount(err);
       if (changedTo !== null) {
         // #62: el operador cambió el precio; se muestra el nuevo para decidir.
-        Alert.alert(
-          'El operador cambió el precio',
-          `La cotización ahora es de ${formatCop(changedTo)}. Revísala y vuelve a decidir.`,
-          [{ text: 'OK', onPress: () => fetchServiceAndQuotes() }],
-        );
-      } else if (error?.response?.status === 409) {
-        Alert.alert(
-          'Ya no disponible',
-          'El servicio ya no está disponible para aceptar cotizaciones.',
-          [{ text: 'OK', onPress: () => fetchServiceAndQuotes() }],
-        );
+        setNotice({
+          title: 'El operador cambió el precio',
+          text: `La cotización ahora es de ${formatCop(changedTo)}. Revísela y vuelva a decidir.`,
+          button: 'Ver cotizaciones',
+        });
+      } else if (status === 409 || status === 404) {
+        setNotice({
+          title: 'Ya no disponible',
+          text: 'Este servicio ya no acepta cotizaciones. Puede que haya vencido o que ya aceptó otra.',
+          button: 'Entendido',
+        });
       } else {
-        Alert.alert('Error', toUserMessage(err, 'Error al aceptar cotización'));
+        setActionError(toUserMessage(err));
       }
-    } finally {
+      await fetchServiceAndQuotes();
       setAcceptingId(null);
+      return;
     }
+    try {
+      // El pago se crea al aceptar: se lee el servicio para saber a dónde ir.
+      const target = paymentTarget(await getService(serviceId));
+      if (target) {
+        nav.replace('Payment', target);
+        return;
+      }
+    } catch {
+      // La aceptación ya quedó: el detalle se actualiza abajo.
+    }
+    await fetchServiceAndQuotes();
+    setAcceptingId(null);
   };
 
-  const payTarget = service ? paymentTarget(service) : null;
-
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" />
-        </View>
-      </SafeAreaView>
-    );
-  }
+  const handleCancel = async () => {
+    setCancel('sending');
+    setActionError(null);
+    try {
+      await updateServiceStatus(serviceId, 'CANCELLED');
+      setToast('Solicitud cancelada.');
+    } catch (err: unknown) {
+      setActionError(toUserMessage(err, 'No pudimos cancelar la solicitud.'));
+    }
+    await fetchServiceAndQuotes();
+    setCancel('idle');
+  };
 
   if (!service) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>Servicio no encontrado</Text>
-        </View>
+      <SafeAreaView
+        edges={['bottom', 'left', 'right']}
+        className="flex-1 bg-background"
+      >
+        {!loadError ? (
+          <View className="gap-3.5 p-4">
+            <SkeletonCard />
+            <Skeleton className="h-3.5 w-32" />
+            <SkeletonCard />
+          </View>
+        ) : loadError.missing ? (
+          <EmptyState
+            icon={CircleAlert}
+            tone="warning"
+            title="No encontramos este servicio"
+            description="Puede que ya no exista o que no sea suyo."
+            actionLabel="Volver a mis servicios"
+            onAction={() => nav.popTo('ServicesList')}
+          />
+        ) : (
+          <EmptyState
+            icon={offline ? WifiOff : CircleAlert}
+            tone="danger"
+            title={offline ? 'Sin conexión' : 'No pudimos cargar el servicio'}
+            description={
+              offline
+                ? 'Revise su internet e inténtelo de nuevo.'
+                : loadError.message
+            }
+            actionLabel="Reintentar"
+            onAction={retry}
+          />
+        )}
       </SafeAreaView>
     );
   }
 
+  const { status, payment } = service;
+  const open = status === 'PENDING' || status === 'QUOTED';
+  const accepted = quotes.find((q) => q.id === service.acceptedQuoteId);
+  const listed = accepted ? [accepted] : quotes;
+  const unpaid = status === 'ACTIVE' && payment?.status === 'PENDING';
+  const rejected = status === 'ACTIVE' && payment?.status === 'FAILED';
+  const goToPayment = () => {
+    if (payment) {
+      nav.navigate('Payment', { serviceId, paymentId: payment.id });
+    }
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.serviceType}>
-          {service.type === 'BREAKDOWN' ? 'Avería' : 'Transfer'}
-        </Text>
-        <View style={styles.badgeRow}>
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor:
-                  service.status === 'ACTIVE'
-                    ? '#4caf50'
-                    : service.status === 'COMPLETED'
-                      ? '#9e9e9e'
-                      : '#1a73e8',
-              },
-            ]}
-          >
-            <Text style={styles.badgeText}>{service.status}</Text>
-          </View>
-        </View>
-      </View>
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      className="flex-1 bg-background"
+    >
+      <ScrollView contentContainerClassName="gap-3.5 p-4">
+        <ServiceCard service={service} full />
 
-      {service.description && (
-        <Text style={styles.desc}>{service.description}</Text>
-      )}
+        {actionError && <Alert variant="danger">{actionError}</Alert>}
 
-      {payTarget && (
-        <TouchableOpacity
-          style={styles.payBtn}
-          onPress={() => nav.navigate('Payment', payTarget)}
-        >
-          <Text style={styles.acceptBtnText}>Ir a pagar</Text>
-        </TouchableOpacity>
-      )}
-
-      <Text style={styles.sectionTitle}>Cotizaciones</Text>
-
-      {quotes.length === 0 && shouldPoll && (
-        <View style={styles.pollingBox}>
-          <ActivityIndicator size="small" color="#1a73e8" />
-          <Text style={styles.pollingText}>
-            Esperando cotizaciones de operadores...
-          </Text>
-        </View>
-      )}
-
-      <FlatList
-        data={quotes}
-        renderItem={({ item }) => (
-          <View style={styles.quoteCard}>
-            <View style={styles.quoteRow}>
-              <Text style={styles.quoteAmount}>{formatCop(item.amount)}</Text>
-              {item.estimatedMinutes && (
-                <Text style={styles.quoteTime}>
-                  ~{item.estimatedMinutes} min
-                </Text>
-              )}
-            </View>
-            {item.operator && (
-              <Text style={styles.quoteOperator}>
-                {item.operator.truckType} · {item.operator.licensePlate}
-                {item.operator.rating != null
-                  ? ` · ⭐ ${item.operator.rating.toFixed(1)}`
-                  : ''}
+        {listed.length > 0 ? (
+          <>
+            <SectionTitle>
+              {accepted
+                ? 'Cotización aceptada'
+                : listed.length === 1
+                  ? '1 cotización'
+                  : `${listed.length} cotizaciones`}
+            </SectionTitle>
+            {listed.map((quote) => (
+              <QuoteCard
+                key={quote.id}
+                amount={quote.amount}
+                estimatedMinutes={quote.estimatedMinutes}
+                truckType={quote.operator?.truckType}
+                licensePlate={quote.operator?.licensePlate}
+                note={quote.note}
+                selected={Boolean(accepted)}
+                accepting={acceptingId === quote.id}
+                disabled={acceptingId !== null}
+                onAccept={
+                  status === 'QUOTED'
+                    ? () => handleAccept(quote.id, quote.amount)
+                    : undefined
+                }
+              />
+            ))}
+          </>
+        ) : open ? (
+          <>
+            <SectionTitle>Cotizaciones</SectionTitle>
+            <Card className="items-center gap-3 py-6">
+              <ActivityIndicator size="large" className="text-asfalto" />
+              <Text className="font-heading-semibold text-h3">
+                Esperando cotizaciones
               </Text>
-            )}
-            {item.note && <Text style={styles.quoteNote}>{item.note}</Text>}
-            {service.status === 'QUOTED' && (
-              <TouchableOpacity
-                style={styles.acceptBtn}
-                onPress={() => handleAccept(item.id, item.amount)}
-                disabled={acceptingId === item.id}
-              >
-                {acceptingId === item.id ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={styles.acceptBtnText}>Aceptar</Text>
-                )}
-              </TouchableOpacity>
-            )}
-          </View>
+              <Text className="text-center text-body-sm text-muted-foreground">
+                Los operadores cercanos ya ven su solicitud. Esta pantalla se
+                actualiza sola.
+              </Text>
+            </Card>
+            <Alert variant="info">
+              Si no acepta una cotización en 15 minutos, la solicitud se
+              cancela.
+            </Alert>
+          </>
+        ) : status === 'CANCELLED' ? (
+          <>
+            <SectionTitle>Cotizaciones</SectionTitle>
+            <Card className="items-center py-5">
+              <Text className="text-center text-body-sm text-muted-foreground">
+                Este servicio fue cancelado y no recibió cotizaciones.
+              </Text>
+            </Card>
+          </>
+        ) : null}
+
+        {unpaid && (
+          <Alert variant="warning" title="Falta el pago.">
+            El operador completa el servicio cuando el pago esté confirmado.
+          </Alert>
         )}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={
-          !shouldPoll ? (
-            <Text style={styles.emptyText}>Sin cotizaciones</Text>
-          ) : undefined
-        }
+        {status === 'ACTIVE' && payment?.status === 'CONFIRMED' && (
+          <Alert variant="success" title="Pago confirmado.">
+            El operador está a cargo del servicio.
+          </Alert>
+        )}
+        {rejected && <Alert variant="danger">El pago fue rechazado.</Alert>}
+        {status === 'COMPLETED' && (
+          <Alert variant="success">Servicio completado.</Alert>
+        )}
+        {status === 'CANCELLED' && listed.length > 0 && (
+          <Alert variant="neutral">Este servicio fue cancelado.</Alert>
+        )}
+      </ScrollView>
+      {payment && (unpaid || rejected) && (
+        <Footer>
+          <Button size="lg" onPress={goToPayment}>
+            <Text>
+              {unpaid
+                ? `Ir a pagar ${formatCop(payment.amount)}`
+                : 'Ver el pago'}
+            </Text>
+          </Button>
+        </Footer>
+      )}
+      {open && (
+        <Footer>
+          <Button
+            variant="destructive-outline"
+            disabled={acceptingId !== null}
+            onPress={() => setCancel('asking')}
+          >
+            <Text>Cancelar solicitud</Text>
+          </Button>
+        </Footer>
+      )}
+      <AlertDialog
+        visible={open && cancel !== 'idle'}
+        title="¿Cancelar la solicitud?"
+        description="Los operadores dejarán de verla y no podrá recuperarla."
+        confirmLabel="Sí, cancelar la solicitud"
+        cancelLabel="Seguir esperando"
+        loading={cancel === 'sending'}
+        onConfirm={handleCancel}
+        onCancel={() => setCancel('idle')}
       />
+      <AlertDialog
+        visible={notice !== null}
+        title={notice?.title ?? ''}
+        description={notice?.text}
+        confirmLabel={notice?.button ?? ''}
+        onConfirm={() => setNotice(null)}
+      />
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  serviceType: { fontSize: 20, fontWeight: 'bold' },
-  badgeRow: { flexDirection: 'row' },
-  badge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  badgeText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  desc: { padding: 16, fontSize: 15, color: '#555', backgroundColor: '#fff' },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    padding: 16,
-    paddingBottom: 8,
-    color: '#333',
-  },
-  list: { paddingHorizontal: 16, paddingBottom: 24 },
-  quoteCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  quoteRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  quoteAmount: { fontSize: 22, fontWeight: 'bold', color: '#1a73e8' },
-  quoteTime: { fontSize: 14, color: '#666' },
-  quoteOperator: { fontSize: 13, color: '#555', marginBottom: 4 },
-  quoteNote: {
-    fontSize: 13,
-    color: '#888',
-    fontStyle: 'italic',
-    marginBottom: 8,
-  },
-  acceptBtn: {
-    backgroundColor: '#4caf50',
-    padding: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  acceptBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  payBtn: {
-    backgroundColor: '#1a73e8',
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  pollingBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  pollingText: { fontSize: 14, color: '#666' },
-  emptyText: {
-    fontSize: 15,
-    color: '#999',
-    textAlign: 'center',
-    marginTop: 24,
-  },
-});
+/** Acciones fijas al pie de la pantalla. */
+function Footer({ children }: { children: React.ReactNode }) {
+  return (
+    <View className="gap-2 border-t border-border bg-card p-4">{children}</View>
+  );
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <Text role="heading" className="font-semibold text-body-sm">
+      {children}
+    </Text>
+  );
+}

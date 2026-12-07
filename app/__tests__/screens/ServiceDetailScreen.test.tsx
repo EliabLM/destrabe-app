@@ -1,0 +1,565 @@
+import React from 'react';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { UserRole } from '@destrabe/shared';
+import { ClientStack } from '../../src/navigation/ClientStack';
+import { authStore } from '../../src/stores/authStore';
+import { fakeApi, type Reply } from '../helpers/fakeApi';
+
+const SERVICE = 'GET /services/s1';
+const QUOTES = 'GET /services/s1/quotes';
+
+const service = (extra: object = {}) => ({
+  id: 's1',
+  type: 'BREAKDOWN',
+  status: 'PENDING',
+  originLat: 10.4236,
+  originLng: -75.5478,
+  description: 'El carro no prende.',
+  createdAt: new Date(2026, 8, 30, 8, 0).toISOString(),
+  acceptedQuoteId: null,
+  payment: null,
+  ...extra,
+});
+
+/** Lo que responde la API al abrir el detalle. */
+const detail = (
+  svc: Reply = [200, service()],
+  quotes: Reply = [200, []],
+  extra: Record<string, Reply> = {},
+) => fakeApi({ [SERVICE]: svc, [QUOTES]: quotes, ...extra });
+
+const quote = (id: string, amount: number, extra: object = {}) => ({
+  id,
+  amount,
+  estimatedMinutes: 25,
+  note: null,
+  operator: {
+    truckType: 'Grúa de plataforma',
+    licensePlate: 'TKM482',
+    rating: 0,
+  },
+  ...extra,
+});
+
+/** Un servicio Cotizado con sus cotizaciones. */
+const quoted = (extra: Record<string, Reply> = {}) =>
+  detail(
+    [200, service({ status: 'QUOTED' })],
+    [
+      200,
+      [
+        quote('q1', 95000, { note: 'Llego por la avenida.' }),
+        quote('q2', 120000, {
+          operator: { truckType: 'Grúa de gancho', licensePlate: 'SXV318' },
+        }),
+      ],
+    ],
+    extra,
+  );
+
+const open = () =>
+  render(
+    <NavigationContainer
+      initialState={{
+        routes: [
+          { name: 'ServicesList' },
+          { name: 'ServiceDetail', params: { serviceId: 's1' } },
+        ],
+      }}
+    >
+      <ClientStack />
+    </NavigationContainer>,
+  );
+
+const button = (name: string) => screen.getByRole('button', { name });
+const wait = (ms = 5_000) => act(() => jest.advanceTimersByTimeAsync(ms));
+
+beforeEach(() => {
+  authStore.setState({
+    token: 'token-1',
+    user: { id: 'u1', phone: '+573001112233', role: UserRole.CLIENT },
+    hydrated: true,
+  });
+});
+afterEach(() => jest.useRealTimers());
+
+describe('Detalle · carga', () => {
+  it('mientras carga muestra el esqueleto', async () => {
+    detail('pending', 'pending');
+
+    await open();
+
+    expect(
+      screen.getAllByRole('progressbar', { name: 'Cargando' }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('si no existe o no es suyo, lo dice y deja volver', async () => {
+    const missing: Reply = [404, { code: 'NOT_FOUND' }];
+    detail(missing, missing, {
+      'GET /services': [200, { items: [], nextCursor: null }],
+    });
+    await open();
+
+    expect(
+      await screen.findByText('No encontramos este servicio'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Puede que ya no exista o que no sea suyo.'),
+    ).toBeOnTheScreen();
+    await userEvent.press(button('Volver a mis servicios'));
+
+    expect(await screen.findByText('Aún no tiene servicios')).toBeOnTheScreen();
+  });
+
+  it('sin conexión lo avisa y se recupera sola', async () => {
+    jest.useFakeTimers();
+    detail('offline', 'offline');
+    await open();
+    expect(await screen.findByText('Sin conexión')).toBeOnTheScreen();
+    expect(button('Reintentar')).toBeOnTheScreen();
+    expect(
+      screen.queryByText('No encontramos este servicio'),
+    ).not.toBeOnTheScreen();
+
+    detail();
+    await wait();
+
+    expect(await screen.findByText('El carro no prende.')).toBeOnTheScreen();
+    expect(screen.queryByText('Sin conexión')).not.toBeOnTheScreen();
+  });
+
+  it('si el servidor falla, dice qué pasó y deja reintentar', async () => {
+    detail([500, {}], [500, {}]);
+    await open();
+    expect(
+      await screen.findByText('No pudimos cargar el servicio'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Error del servidor. Inténtelo más tarde.'),
+    ).toBeOnTheScreen();
+    detail();
+
+    await userEvent.press(button('Reintentar'));
+
+    expect(await screen.findByText('El carro no prende.')).toBeOnTheScreen();
+  });
+});
+
+describe('Detalle · solicitud abierta', () => {
+  it('muestra el servicio completo en español', async () => {
+    const description = 'El carro no prende, parece la batería. '.repeat(5);
+    detail([200, service({ type: 'TRANSFER', description })]);
+
+    await open();
+
+    const text = await screen.findByText(description.trim(), { exact: false });
+    expect(text.props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('Traslado')).toBeOnTheScreen();
+    expect(screen.getByText('Pendiente')).toBeOnTheScreen();
+    expect(screen.getByText('10.4236, -75.5478')).toBeOnTheScreen();
+    expect(screen.getByText('30-sept-2026')).toBeOnTheScreen();
+  });
+
+  it('sin cotizaciones dice que está esperando y se actualiza sola', async () => {
+    jest.useFakeTimers();
+    detail();
+    await open();
+    expect(await screen.findByText('Esperando cotizaciones')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Los operadores cercanos ya ven su solicitud. Esta pantalla se actualiza sola.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Si no acepta una cotización en 15 minutos, la solicitud se cancela.',
+      ),
+    ).toBeOnTheScreen();
+
+    quoted();
+    await wait();
+
+    expect(await screen.findByText('2 cotizaciones')).toBeOnTheScreen();
+    expect(screen.queryByText('Esperando cotizaciones')).not.toBeOnTheScreen();
+  });
+
+  it('muestra cada cotización con vehículo, placa y solo el total', async () => {
+    quoted();
+
+    await open();
+
+    expect(await screen.findByText('$95.000')).toBeOnTheScreen();
+    expect(screen.getByText('$120.000')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Grúa de plataforma · Placa TKM482'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Grúa de gancho · Placa SXV318')).toBeOnTheScreen();
+    expect(screen.getByText('Llego por la avenida.')).toBeOnTheScreen();
+    expect(screen.getByText('Cotizado')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(2);
+    expect(screen.getAllByText(/\$/)).toHaveLength(2);
+    expect(screen.queryByText(/comisión|⭐/i)).not.toBeOnTheScreen();
+  });
+});
+
+describe('Detalle · aceptar', () => {
+  const ACCEPT = 'POST /quotes/q1/accept';
+  const accept = async () => {
+    await screen.findByText('$95.000');
+    await userEvent.press(
+      screen.getAllByRole('button', { name: 'Aceptar' })[0]!,
+    );
+  };
+
+  it('mientras procesa no deja aceptar otra', async () => {
+    const { calls, bodies } = quoted({ [ACCEPT]: 'pending' });
+    await open();
+
+    await accept();
+
+    expect(button('Aceptando…')).toBeBusy();
+    expect(button('Aceptar')).toBeDisabled();
+    await userEvent.press(button('Aceptar'));
+    expect(calls.filter((c) => c.startsWith('POST'))).toEqual([ACCEPT]);
+    expect(bodies[calls.indexOf(ACCEPT)]).toEqual({ expectedAmount: 95000 });
+  });
+
+  it('al aceptar abre Pago', async () => {
+    detail([200, service({ status: 'QUOTED' })], [200, [quote('q1', 95000)]], {
+      [ACCEPT]: [200, {}],
+    });
+    await open();
+    await screen.findByText('$95.000');
+    detail(
+      [
+        200,
+        service({
+          status: 'ACTIVE',
+          acceptedQuoteId: 'q1',
+          payment: { id: 'p1', status: 'PENDING', amount: 95000 },
+        }),
+      ],
+      [200, [quote('q1', 95000)]],
+      { [ACCEPT]: [200, {}] },
+    );
+
+    await accept();
+
+    expect(await screen.findByText('Pagar')).toBeOnTheScreen();
+  });
+
+  it('si el precio cambió, muestra el nuevo antes de decidir', async () => {
+    quoted({ [ACCEPT]: [409, { code: 'QUOTE_CHANGED', amount: 105000 }] });
+    await open();
+
+    await accept();
+
+    expect(
+      await screen.findByText('El operador cambió el precio'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'La cotización ahora es de $105.000. Revísela y vuelva a decidir.',
+      ),
+    ).toBeOnTheScreen();
+    await userEvent.press(button('Ver cotizaciones'));
+    expect(
+      screen.queryByText('El operador cambió el precio'),
+    ).not.toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(2);
+  });
+
+  it.each([
+    [409, 'ALREADY_ACCEPTED'],
+    [409, 'SERVICE_EXPIRED'],
+    [409, 'INVALID_TRANSITION'],
+    [404, 'NOT_FOUND'],
+  ])('si ya no está disponible (%i %s), lo dice', async (status, code) => {
+    const { calls } = quoted({ [ACCEPT]: [status, { code }] });
+    await open();
+
+    await accept();
+
+    expect(await screen.findByText('Ya no disponible')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Este servicio ya no acepta cotizaciones. Puede que haya vencido o que ya aceptó otra.',
+      ),
+    ).toBeOnTheScreen();
+    await userEvent.press(button('Entendido'));
+    expect(screen.queryByText('Ya no disponible')).not.toBeOnTheScreen();
+    // Se vuelve a leer el servicio para mostrar cómo quedó.
+    expect(calls.slice(calls.indexOf(ACCEPT))).toContain(SERVICE);
+  });
+
+  it('con otro fallo lo avisa en la pantalla y deja reintentar', async () => {
+    quoted({ [ACCEPT]: [500, {}] });
+    await open();
+
+    await accept();
+
+    expect(
+      await screen.findByText('Error del servidor. Inténtelo más tarde.', {
+        exact: false,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })[0]).toBeEnabled();
+  });
+});
+
+describe('Detalle · después de aceptar', () => {
+  const QUOTE_LIST: Reply = [
+    200,
+    [
+      quote('q1', 95000),
+      quote('q2', 120000, {
+        operator: { truckType: 'Grúa de gancho', licensePlate: 'SXV318' },
+      }),
+    ],
+  ];
+  const accepted = (status: string, payment: string) =>
+    detail(
+      [
+        200,
+        service({
+          status,
+          acceptedQuoteId: 'q1',
+          payment: {
+            id: 'p1',
+            status: payment,
+            amount: 95000,
+            commission: 9500,
+            operatorAmount: 85500,
+          },
+        }),
+      ],
+      QUOTE_LIST,
+    );
+
+  const expectAcceptedQuote = async () => {
+    expect(await screen.findByText('Cotización aceptada')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Grúa de plataforma · Placa TKM482'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/SXV318/)).not.toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Aceptar' }),
+    ).not.toBeOnTheScreen();
+    // El cliente solo ve el total: ni la comisión ni lo que recibe el operador.
+    expect(
+      screen.queryByText(/comisión|9\.500|85\.500/i),
+    ).not.toBeOnTheScreen();
+  };
+
+  it('por pagar: lo dice y lleva a pagar', async () => {
+    accepted('ACTIVE', 'PENDING');
+    await open();
+
+    await expectAcceptedQuote();
+    expect(
+      screen.getByText(
+        'El operador completa el servicio cuando el pago esté confirmado.',
+        { exact: false },
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Falta el pago.', { exact: false })).toBeTruthy();
+    await userEvent.press(button('Ir a pagar $95.000'));
+
+    expect(await screen.findByText('Pagar')).toBeOnTheScreen();
+  });
+
+  it('pagado: muestra el operador y no pide pagar', async () => {
+    accepted('ACTIVE', 'CONFIRMED');
+    await open();
+
+    await expectAcceptedQuote();
+    expect(
+      screen.getByText('El operador está a cargo del servicio.', {
+        exact: false,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Activo')).toBeOnTheScreen();
+    expect(screen.queryByText(/Ir a pagar/)).not.toBeOnTheScreen();
+  });
+
+  it('sigue el servicio hasta que se completa', async () => {
+    jest.useFakeTimers();
+    accepted('ACTIVE', 'CONFIRMED');
+    await open();
+    await screen.findByText('Activo');
+
+    accepted('COMPLETED', 'CONFIRMED');
+    await wait();
+
+    expect(await screen.findByText('Completado')).toBeOnTheScreen();
+    expect(screen.getByText('Servicio completado.')).toBeOnTheScreen();
+    await expectAcceptedQuote();
+  });
+
+  it('con el pago rechazado lo dice y deja ver el pago', async () => {
+    accepted('ACTIVE', 'FAILED');
+    await open();
+
+    await expectAcceptedQuote();
+    expect(screen.getByText('El pago fue rechazado.')).toBeOnTheScreen();
+    await userEvent.press(button('Ver el pago'));
+
+    expect(await screen.findByText('❌ El pago falló')).toBeOnTheScreen();
+  });
+
+  it('cancelado sin cotizaciones lo dice, sin botones', async () => {
+    detail([200, service({ status: 'CANCELLED' })]);
+    await open();
+
+    expect(
+      await screen.findByText(
+        'Este servicio fue cancelado y no recibió cotizaciones.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Cancelado')).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+  });
+
+  it('cancelado con cotizaciones no deja aceptarlas', async () => {
+    detail([200, service({ status: 'CANCELLED' })], QUOTE_LIST);
+    await open();
+
+    expect(
+      await screen.findByText('Este servicio fue cancelado.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('$120.000')).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+  });
+});
+
+describe('Detalle · cancelar la solicitud', () => {
+  const CANCEL = 'PATCH /services/s1/status';
+  const TITLE = '¿Cancelar la solicitud?';
+  const CONFIRM = 'Sí, cancelar la solicitud';
+  const ask = async () => {
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'Cancelar solicitud' }),
+    );
+  };
+
+  it.each(['PENDING', 'QUOTED'])('se ofrece en %s', async (status) => {
+    detail([200, service({ status })]);
+
+    await open();
+
+    expect(
+      await screen.findByRole('button', { name: 'Cancelar solicitud' }),
+    ).toBeOnTheScreen();
+  });
+
+  it.each(['ACTIVE', 'COMPLETED', 'CANCELLED'])(
+    'no se ofrece en %s',
+    async (status) => {
+      detail([200, service({ status })]);
+
+      await open();
+      await screen.findByText('El carro no prende.');
+
+      expect(
+        screen.queryByRole('button', { name: 'Cancelar solicitud' }),
+      ).not.toBeOnTheScreen();
+    },
+  );
+
+  it('pide confirmar y «Seguir esperando» no envía nada', async () => {
+    const { calls } = detail();
+    await open();
+
+    await ask();
+
+    expect(screen.getByText(TITLE)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Los operadores dejarán de verla y no podrá recuperarla.',
+      ),
+    ).toBeOnTheScreen();
+    await userEvent.press(button('Seguir esperando'));
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(calls).not.toContain(CANCEL);
+  });
+
+  it('al confirmar cancela y lo muestra', async () => {
+    detail();
+    await open();
+    await ask();
+    const { calls, bodies } = detail(
+      [200, service({ status: 'CANCELLED' })],
+      [200, []],
+      { [CANCEL]: [200, {}] },
+    );
+
+    await userEvent.press(button(CONFIRM));
+
+    expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
+    expect(screen.getByText('Solicitud cancelada.')).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(bodies[calls.indexOf(CANCEL)]).toEqual({ status: 'CANCELLED' });
+  });
+
+  it('mientras cancela no deja repetir', async () => {
+    const { calls } = quoted({ [CANCEL]: 'pending' });
+    await open();
+    await ask();
+
+    await userEvent.press(button(CONFIRM));
+    await userEvent.press(button(CONFIRM));
+
+    expect(button(CONFIRM)).toBeBusy();
+    expect(calls.filter((c) => c === CANCEL)).toHaveLength(1);
+  });
+
+  it('mientras acepta una cotización no se puede cancelar', async () => {
+    quoted({ 'POST /quotes/q1/accept': 'pending' });
+    await open();
+    await screen.findByText('$95.000');
+
+    await userEvent.press(
+      screen.getAllByRole('button', { name: 'Aceptar' })[0]!,
+    );
+
+    expect(button('Cancelar solicitud')).toBeDisabled();
+  });
+
+  it('si no se puede, dice por qué y se actualiza', async () => {
+    const { calls } = detail(undefined, undefined, {
+      [CANCEL]: [409, { code: 'INVALID_TRANSITION' }],
+    });
+    await open();
+    await ask();
+
+    await userEvent.press(button(CONFIRM));
+
+    expect(
+      await screen.findByText(
+        'Esta acción ya no está disponible para el servicio.',
+        { exact: false },
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(screen.queryByText('Solicitud cancelada.')).not.toBeOnTheScreen();
+    expect(calls.slice(calls.indexOf(CANCEL))).toContain(SERVICE);
+  });
+
+  it('si el servicio deja de estar abierto, la confirmación se cierra', async () => {
+    jest.useFakeTimers();
+    detail();
+    await open();
+    await screen.findByText('Esperando cotizaciones');
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(button('Cancelar solicitud'));
+
+    detail([200, service({ status: 'CANCELLED' })]);
+    await wait();
+
+    expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+  });
+});
