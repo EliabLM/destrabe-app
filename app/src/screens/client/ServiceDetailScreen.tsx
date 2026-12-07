@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { OFFLINE_MESSAGE, toUserMessage } from '../../lib/userMessage';
 import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
   ActivityIndicator,
-  Alert,
-  StyleSheet,
+  Alert as SystemAlert,
+  ScrollView,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -19,6 +16,12 @@ import {
 import { CircleAlert, WifiOff } from 'lucide-react-native';
 import { EmptyState } from '../../components/ui/empty-state';
 import { Skeleton, SkeletonCard } from '../../components/ui/skeleton';
+import { QuoteCard } from '../../components/QuoteCard';
+import { ServiceCard } from '../../components/ServiceCard';
+import { Alert } from '../../components/ui/alert';
+import { Button } from '../../components/ui/button';
+import { Card } from '../../components/ui/card';
+import { Text } from '../../components/ui/text';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
@@ -118,28 +121,33 @@ export default function ServiceDetailScreen() {
         nav.replace('Payment', target);
       } else {
         setService(accepted);
-        Alert.alert('¡Cotización aceptada!', 'El operador está en camino.', [
-          { text: 'OK', onPress: () => nav.goBack() },
-        ]);
+        SystemAlert.alert(
+          '¡Cotización aceptada!',
+          'El operador está en camino.',
+          [{ text: 'OK', onPress: () => nav.goBack() }],
+        );
       }
     } catch (err: unknown) {
       const error = err as { response?: { status?: number } };
       const changedTo = quoteChangedAmount(err);
       if (changedTo !== null) {
         // #62: el operador cambió el precio; se muestra el nuevo para decidir.
-        Alert.alert(
+        SystemAlert.alert(
           'El operador cambió el precio',
           `La cotización ahora es de ${formatCop(changedTo)}. Revísala y vuelve a decidir.`,
           [{ text: 'OK', onPress: () => fetchServiceAndQuotes() }],
         );
       } else if (error?.response?.status === 409) {
-        Alert.alert(
+        SystemAlert.alert(
           'Ya no disponible',
           'El servicio ya no está disponible para aceptar cotizaciones.',
           [{ text: 'OK', onPress: () => fetchServiceAndQuotes() }],
         );
       } else {
-        Alert.alert('Error', toUserMessage(err, 'Error al aceptar cotización'));
+        SystemAlert.alert(
+          'Error',
+          toUserMessage(err, 'Error al aceptar cotización'),
+        );
       }
     } finally {
       setAcceptingId(null);
@@ -187,185 +195,75 @@ export default function ServiceDetailScreen() {
     );
   }
 
+  const open = service.status === 'PENDING' || service.status === 'QUOTED';
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.serviceType}>
-          {service.type === 'BREAKDOWN' ? 'Avería' : 'Transfer'}
-        </Text>
-        <View style={styles.badgeRow}>
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor:
-                  service.status === 'ACTIVE'
-                    ? '#4caf50'
-                    : service.status === 'COMPLETED'
-                      ? '#9e9e9e'
-                      : '#1a73e8',
-              },
-            ]}
-          >
-            <Text style={styles.badgeText}>{service.status}</Text>
-          </View>
-        </View>
-      </View>
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      className="flex-1 bg-background"
+    >
+      <ScrollView contentContainerClassName="gap-3.5 p-4">
+        <ServiceCard service={service} full />
 
-      {service.description && (
-        <Text style={styles.desc}>{service.description}</Text>
-      )}
-
-      {payTarget && (
-        <TouchableOpacity
-          style={styles.payBtn}
-          onPress={() => nav.navigate('Payment', payTarget)}
-        >
-          <Text style={styles.acceptBtnText}>Ir a pagar</Text>
-        </TouchableOpacity>
-      )}
-
-      <Text style={styles.sectionTitle}>Cotizaciones</Text>
-
-      {quotes.length === 0 && shouldPoll && (
-        <View style={styles.pollingBox}>
-          <ActivityIndicator size="small" color="#1a73e8" />
-          <Text style={styles.pollingText}>
-            Esperando cotizaciones de operadores...
-          </Text>
-        </View>
-      )}
-
-      <FlatList
-        data={quotes}
-        renderItem={({ item }) => (
-          <View style={styles.quoteCard}>
-            <View style={styles.quoteRow}>
-              <Text style={styles.quoteAmount}>{formatCop(item.amount)}</Text>
-              {item.estimatedMinutes && (
-                <Text style={styles.quoteTime}>
-                  ~{item.estimatedMinutes} min
-                </Text>
-              )}
-            </View>
-            {item.operator && (
-              <Text style={styles.quoteOperator}>
-                {item.operator.truckType} · {item.operator.licensePlate}
-                {item.operator.rating != null
-                  ? ` · ⭐ ${item.operator.rating.toFixed(1)}`
-                  : ''}
-              </Text>
-            )}
-            {item.note && <Text style={styles.quoteNote}>{item.note}</Text>}
-            {service.status === 'QUOTED' && (
-              <TouchableOpacity
-                style={styles.acceptBtn}
-                onPress={() => handleAccept(item.id, item.amount)}
-                disabled={acceptingId === item.id}
-              >
-                {acceptingId === item.id ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={styles.acceptBtnText}>Aceptar</Text>
-                )}
-              </TouchableOpacity>
-            )}
-          </View>
+        {payTarget && (
+          <Button onPress={() => nav.navigate('Payment', payTarget)}>
+            <Text>Ir a pagar</Text>
+          </Button>
         )}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={
-          !shouldPoll ? (
-            <Text style={styles.emptyText}>Sin cotizaciones</Text>
-          ) : undefined
-        }
-      />
+
+        {quotes.length > 0 ? (
+          <>
+            <SectionTitle>
+              {quotes.length === 1
+                ? '1 cotización'
+                : `${quotes.length} cotizaciones`}
+            </SectionTitle>
+            {quotes.map((quote) => (
+              <QuoteCard
+                key={quote.id}
+                amount={quote.amount}
+                estimatedMinutes={quote.estimatedMinutes}
+                truckType={quote.operator?.truckType}
+                licensePlate={quote.operator?.licensePlate}
+                note={quote.note}
+                accepting={acceptingId === quote.id}
+                disabled={acceptingId !== null}
+                onAccept={
+                  service.status === 'QUOTED'
+                    ? () => handleAccept(quote.id, quote.amount)
+                    : undefined
+                }
+              />
+            ))}
+          </>
+        ) : open ? (
+          <>
+            <SectionTitle>Cotizaciones</SectionTitle>
+            <Card className="items-center gap-3 py-6">
+              <ActivityIndicator size="large" className="text-asfalto" />
+              <Text className="font-heading-semibold text-h3">
+                Esperando cotizaciones
+              </Text>
+              <Text className="text-center text-body-sm text-muted-foreground">
+                Los operadores cercanos ya ven su solicitud. Esta pantalla se
+                actualiza sola.
+              </Text>
+            </Card>
+            <Alert variant="info">
+              Si no acepta una cotización en 15 minutos, la solicitud se
+              cancela.
+            </Alert>
+          </>
+        ) : null}
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  serviceType: { fontSize: 20, fontWeight: 'bold' },
-  badgeRow: { flexDirection: 'row' },
-  badge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  badgeText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  desc: { padding: 16, fontSize: 15, color: '#555', backgroundColor: '#fff' },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    padding: 16,
-    paddingBottom: 8,
-    color: '#333',
-  },
-  list: { paddingHorizontal: 16, paddingBottom: 24 },
-  quoteCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  quoteRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  quoteAmount: { fontSize: 22, fontWeight: 'bold', color: '#1a73e8' },
-  quoteTime: { fontSize: 14, color: '#666' },
-  quoteOperator: { fontSize: 13, color: '#555', marginBottom: 4 },
-  quoteNote: {
-    fontSize: 13,
-    color: '#888',
-    fontStyle: 'italic',
-    marginBottom: 8,
-  },
-  acceptBtn: {
-    backgroundColor: '#4caf50',
-    padding: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  acceptBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  payBtn: {
-    backgroundColor: '#1a73e8',
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  pollingBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  pollingText: { fontSize: 14, color: '#666' },
-  emptyText: {
-    fontSize: 15,
-    color: '#999',
-    textAlign: 'center',
-    marginTop: 24,
-  },
-});
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <Text role="heading" className="font-semibold text-body-sm">
+      {children}
+    </Text>
+  );
+}

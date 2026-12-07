@@ -22,6 +22,8 @@ interface ServiceCardProps {
   >;
   onPress?: () => void;
   showLocation?: boolean;
+  /** La descripción entera; en las listas se corta a dos líneas. */
+  full?: boolean;
   /** Reemplaza a la fecha (p. ej. «Hace 2 min»). */
   when?: string;
   /** Pie de la tarjeta. Si trae botones, no pase `onPress`. */
@@ -41,6 +43,7 @@ export function ServiceCard({
   service,
   onPress,
   showLocation = true,
+  full = false,
   when = service.createdAt ? formatDate(service.createdAt) : undefined,
   children,
 }: ServiceCardProps) {
@@ -55,7 +58,7 @@ export function ServiceCard({
       </View>
       {service.description ? (
         <Text
-          numberOfLines={2}
+          numberOfLines={full ? undefined : 2}
           className="text-body-sm text-neutral-foreground"
         >
           {service.description}
