@@ -11,3 +11,9 @@ jest.mock('expo-secure-store', () => {
     },
   };
 });
+
+// Sin medidas del dispositivo, `SafeAreaProvider` no dibuja nada.
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
