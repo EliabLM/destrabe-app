@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { AuthStack } from '../../src/navigation/AuthStack';
+import { RootNavigator } from '../../src/navigation/RootStack';
 import { authStore } from '../../src/stores/authStore';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
@@ -17,7 +17,7 @@ async function open(routes: Record<string, Reply> = {}) {
   const api = fakeApi({ [SEND]: [200, {}], ...routes });
   await render(
     <NavigationContainer>
-      <AuthStack />
+      <RootNavigator />
     </NavigationContainer>,
   );
   await userEvent.type(
@@ -131,6 +131,7 @@ describe('Ingreso · código', () => {
       ),
     ).toBeOnTheScreen();
     expect(authStore.getState().token).toBeNull();
+    expect(field()).toHaveDisplayValue('482913');
   });
 
   it('deja pedir otro código después de la espera', async () => {
