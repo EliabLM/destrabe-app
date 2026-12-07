@@ -72,6 +72,25 @@ export const acceptQuoteSchema = z
   .object({ expectedAmount: copAmountSchema })
   .strict();
 
+/**
+ * `GET /quotes/estimate` (#137): lo que recibe el operador por un importe.
+ * La tasa vive solo en el backend; la app muestra esta respuesta.
+ */
+export const quoteEstimateQuerySchema = z
+  .object({
+    amount: z.string().regex(/^\d+$/).transform(Number).pipe(copAmountSchema),
+  })
+  .strict();
+
+export const quoteEstimateSchema = z.object({
+  amount: z.number().int(),
+  commission: z.number().int(),
+  operatorAmount: z.number().int(),
+});
+
+export type QuoteEstimateQuery = z.infer<typeof quoteEstimateQuerySchema>;
+export type QuoteEstimate = z.infer<typeof quoteEstimateSchema>;
+
 // GET /services: strict query prevents client-controlled identity selectors.
 export const listServicesQuerySchema = z
   .object({

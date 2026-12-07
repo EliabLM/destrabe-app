@@ -1,11 +1,20 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { ServiceStatus, UserRole } from '@destrabe/shared';
-import type { AcceptQuoteInput, CreateQuoteInput } from '@destrabe/shared';
+import type {
+  AcceptQuoteInput,
+  CreateQuoteInput,
+  QuoteEstimate,
+  QuoteEstimateQuery,
+} from '@destrabe/shared';
 import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import type { ValidatedRequest } from '../middleware/validate';
-import { createQuoteSchema, acceptQuoteSchema } from '@destrabe/shared';
+import {
+  createQuoteSchema,
+  acceptQuoteSchema,
+  quoteEstimateQuerySchema,
+} from '@destrabe/shared';
 import { prisma } from '../lib/prisma';
 import { assertTransition, ConflictError } from '../services/serviceMachine';
 import { notifyClient } from '../lib/notifications';
@@ -18,6 +27,7 @@ import { calculateCommission } from '../services/commission';
  * Dos routers (design §D1):
  *   - serviceQuotesRouter: montado bajo /services → /:id/quotes (POST, GET)
  *   - quotesAcceptRouter:  montado bajo /quotes   → /:id/accept (POST)
+ *                          y /estimate (GET, #137)
  *
  * Reutiliza FSM (assertTransition), validate, requireAuth/requireRole y
  * notifyClient de cambio-004 sin modificar serviceMachine.ts.
@@ -267,6 +277,24 @@ serviceQuotesRouter.get('/:id/quotes', async (req, res, next) => {
 export const quotesAcceptRouter = Router();
 
 quotesAcceptRouter.use(requireAuth);
+
+// GET /estimate — #137: neto del operador antes de cotizar. Mismo cálculo y
+// misma tasa que el Payment de la aceptación.
+quotesAcceptRouter.get(
+  '/estimate',
+  requireRole(UserRole.OPERATOR),
+  validate(quoteEstimateQuerySchema, 'query'),
+  (req, res) => {
+    const { amount } = (req as ServiceRequest).validated![
+      'query'
+    ] as QuoteEstimateQuery;
+    const estimate: QuoteEstimate = {
+      amount,
+      ...calculateCommission(amount, env.PAYMENT_COMMISSION_RATE),
+    };
+    res.json(estimate);
+  },
+);
 
 // POST /:id/accept — Cliente dueño acepta cotización (REQ-003/006)
 quotesAcceptRouter.post(
