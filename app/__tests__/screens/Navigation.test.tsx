@@ -145,9 +145,7 @@ describe('Navegación del cliente', () => {
   it('no tiene pestañas', async () => {
     await render(app());
 
-    expect(
-      await screen.findByText('Aún no tienes servicios'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Aún no tiene servicios')).toBeOnTheScreen();
     expect(screen.queryByRole('tab')).not.toBeOnTheScreen();
   });
 
