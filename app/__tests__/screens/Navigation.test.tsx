@@ -76,7 +76,7 @@ describe('Navegación del operador', () => {
       screen.getByRole('heading', { name: 'Servicio activo' }),
     ).toBeVisible();
     expect(
-      await screen.findByText('No tienes un servicio activo en este momento.'),
+      await screen.findByText('No tiene un servicio activo'),
     ).toBeVisible();
 
     await user.press(tab('Cuenta'));
