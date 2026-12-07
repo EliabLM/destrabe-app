@@ -1,6 +1,6 @@
 # Proposal: Cambio-007 — Integración MercadoPago real
 
-**Change ID:** `cambio-007-mercadopago` · **Etapa:** Propose · **Branch:** `develop`
+**Change ID:** `cambio-007-mercadopago` · **Etapa:** Propose · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/proposals/cambio-007-mercadopago/exploration.md`
 
 ## Intent

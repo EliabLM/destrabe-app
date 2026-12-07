@@ -2,7 +2,7 @@
 
 **Change ID:** `cambio-008-app-movil-demo`
 **Etapa SDD:** Explore
-**Branch:** `develop` (HEAD bd5e549)
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`) (HEAD bd5e549)
 **Store mode:** filesystem — `docs/{proposals,specs,designs,tasks}/cambio-008-app-movil-demo/`
 
 ## Current State

@@ -2,7 +2,7 @@
 
 **Change ID:** `cambio-006-pagos`
 **Etapa SDD:** Explore
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `backend/src/routes/quotes.routes.ts` (Payment stub L228-248), `backend/prisma/schema.prisma` (modelo `Payment`), propuesta cambio-005 ("Pago como stub para cambio-006 (Mercado Pago)"), exploration cambio-005 §3 ("Payment stub cierra ciclo de datos"), `backend/src/services/serviceMachine.ts` (FSM actual).
 
 ## Current State

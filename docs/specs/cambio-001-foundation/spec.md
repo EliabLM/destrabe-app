@@ -3,7 +3,7 @@
 **Change ID:** `cambio-001-foundation`
 **Etapa SDD:** Spec
 **Basado en:** `docs/proposals/cambio-001-foundation/proposal.md`
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > Cada requisito tiene escenarios Gherkin que mapean 1:1 a tests (TDD estricto). Los tests se escriben antes que la implementación (etapa `apply`).
 

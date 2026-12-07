@@ -3,7 +3,7 @@
 **Change ID:** `cambio-004-servicios`
 **Etapa SDD:** Design
 **Basado en:** `docs/specs/cambio-004-servicios/spec.md`
-**Branch:** `develop` (HEAD 6a746b3)
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`) (HEAD 6a746b3)
 
 > Diseño técnico concreto: FSM pura, endpoints, timer BullMQ, geo-query PostGIS y helpers de test. La implementación (con código) ocurre en `apply` con TDD. No se toca el schema `Service` (cambio-002) ni los modelos de identidad (cambio-003).
 

@@ -2,7 +2,7 @@
 
 **Change ID:** `cambio-005-quotes`
 **Etapa SDD:** Explore
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** spec-técnica §5 (módulo Cotizaciones), §7.2 (ciclo de vida QUOTED/ACTIVE), `backend/prisma/schema.prisma` modelo `Quote` (cambio-002), `backend/src/services/serviceMachine.ts` (cambio-004).
 
 ## Current State

@@ -1,6 +1,6 @@
 # Proposal: Cambio-005 — Cotizaciones (quotes/offers)
 
-**Change ID:** `cambio-005-quotes` · **Etapa:** Propose · **Branch:** `develop`
+**Change ID:** `cambio-005-quotes` · **Etapa:** Propose · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/proposals/cambio-005-quotes/exploration.md`
 
 ## Intent

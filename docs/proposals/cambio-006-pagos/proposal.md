@@ -1,6 +1,6 @@
 # Proposal: Cambio-006 — Flujo de Pago end-to-end
 
-**Change ID:** `cambio-006-pagos` · **Etapa:** Propose · **Branch:** `develop`
+**Change ID:** `cambio-006-pagos` · **Etapa:** Propose · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/proposals/cambio-006-pagos/exploration.md`
 
 ## Intent

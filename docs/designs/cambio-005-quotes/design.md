@@ -3,7 +3,7 @@
 **Change ID:** `cambio-005-quotes`
 **Etapa SDD:** Design
 **Basado en:** `docs/specs/cambio-005-quotes/spec.md`
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > Tres endpoints que cierran el ciclo Demo (cotizar → aceptar → ACTIVE). Reutiliza FSM, middlewares y patrón de tests de cambio-004 sin tocar `serviceMachine.ts`. Payment como stub.
 

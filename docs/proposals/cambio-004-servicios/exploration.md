@@ -2,7 +2,7 @@
 
 **Change ID:** `cambio-004-servicios`
 **Etapa SDD:** Explore
-**Branch:** `develop` (HEAD 60933c3 — archive de cambio-003 ya mergeado)
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`) (HEAD 60933c3 — archive de cambio-003 ya mergeado)
 **Basado en:** spec §5 (módulos Servicios/Cotizaciones), §6 (modelo `Service`), §7.2 (ciclo de vida), §9 (env), ADR-002 (Express+TS). ADR-derivar del `previewFeatures postgis`.
 
 ## Current State

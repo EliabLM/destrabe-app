@@ -3,7 +3,7 @@
 **Change ID:** `cambio-001-foundation`
 **Etapa SDD:** Design
 **Basado en:** `docs/specs/cambio-001-foundation/spec.md`
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > Diseño técnico concreto. La implementación (con código) ocurre en `apply` con TDD: tests primero. Aquí se define QUÉ archivos y configs existen y CÓMO fluye el server.
 

@@ -1,6 +1,6 @@
 # Proposal — Cambio-008: App Móvil Demo
 
-**Change ID:** `cambio-008-app-movil-demo` · **Etapa SDD:** Propose · **Basado en:** `docs/proposals/cambio-008-app-movil-demo/exploration.md` · **Branch:** `develop` (bd5e549)
+**Change ID:** `cambio-008-app-movil-demo` · **Etapa SDD:** Propose · **Basado en:** `docs/proposals/cambio-008-app-movil-demo/exploration.md` · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`) (bd5e549)
 
 ## Intent
 

@@ -35,7 +35,7 @@ Las siguientes variables **runtime** son necesarias (validadas al startup por la
 
 | Variable                   | Descripción                   | Ejemplo                 |
 | -------------------------- | ----------------------------- | ----------------------- |
-| `EXPO_PUBLIC_API_URL`      | URL base del backend          | `http://localhost:3001` |
+| `EXPO_PUBLIC_API_URL`      | URL base del backend          | `http://localhost:3000` |
 | `EXPO_PUBLIC_MAPBOX_TOKEN` | Mapbox public token (runtime) | `pk.eyJ1Ijoi...`        |
 
 La siguiente variable es **build-time** (solo necesaria para `npx expo prebuild`):
@@ -117,7 +117,7 @@ Los valores se guardan en EAS, **nunca** en `eas.json`, `app.json` ni en el repo
 
    Compruébalo con `eas env:list --environment preview`. También se pueden crear desde la web (expo.dev → proyecto → Environment variables).
 
-> El perfil `preview` es un build _release_: Android bloquea `http://` en claro, así que `EXPO_PUBLIC_API_URL` debe ser `https://`. En `development` sirve una IP local (`http://192.168.x.x:3001`).
+> El perfil `preview` es un build _release_: Android bloquea `http://` en claro, así que `EXPO_PUBLIC_API_URL` debe ser `https://`. En `development` sirve una IP local (`http://192.168.x.x:3000`).
 
 ### Paso 3. Development build
 
@@ -151,8 +151,8 @@ Instala el APK desde el enlace o QR igual que en el paso 3. Arranca sin PC y usa
 El backend debe estar corriendo para que la app funcione:
 
 ```bash
-# Iniciar servicios (PostgreSQL + Redis)
-docker compose -f infra/docker-compose.dev.yml up -d postgres redis
+# Iniciar PostgreSQL + PostGIS
+npm run db:up
 
 # Iniciar backend en modo desarrollo
 npm run dev --workspace backend

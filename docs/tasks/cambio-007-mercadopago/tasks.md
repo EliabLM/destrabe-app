@@ -1,6 +1,6 @@
 # Tasks — Cambio-007: Integración MercadoPago (payment-lifecycle)
 
-**Change ID:** `cambio-007-mercadopago` · **Basado en:** `docs/designs/cambio-007-mercadopago/design.md` · **Branch:** `develop`
+**Change ID:** `cambio-007-mercadopago` · **Basado en:** `docs/designs/cambio-007-mercadopago/design.md` · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > TDD donde aplique. T1-T6 son unitarios; T7-T8 requieren PG+Redis up.
 

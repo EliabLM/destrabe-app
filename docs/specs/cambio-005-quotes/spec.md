@@ -1,6 +1,6 @@
 # Spec — Cambio-005: Cotizaciones (quotes/offers)
 
-**Change ID:** `cambio-005-quotes` · **Etapa SDD:** Spec · **Branch:** `develop`
+**Change ID:** `cambio-005-quotes` · **Etapa SDD:** Spec · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/proposals/cambio-005-quotes/proposal.md`
 
 > Capacidad NUEVA `quote-lifecycle` (sin spec previa): FULL spec con `## ADDED Requirements`. `service-lifecycle` (cambio-004) no se modifica — `GET /services/:id` no incluye quotes.

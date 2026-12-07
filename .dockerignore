@@ -28,5 +28,4 @@ docs/*
 **/*.rdb
 **/pgdata
 **/postgres_data
-**/redis_data
 *.log

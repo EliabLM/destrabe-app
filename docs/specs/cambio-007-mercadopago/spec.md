@@ -1,6 +1,6 @@
 # Spec Delta MODIFY — Cambio-007: Integración MercadoPago (`payment-lifecycle`)
 
-**Change ID:** `cambio-007-mercadopago` · **Etapa SDD:** Spec · **Branch:** `develop`
+**Change ID:** `cambio-007-mercadopago` · **Etapa SDD:** Spec · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Spec padre:** [`docs/specs/cambio-006-pagos/spec.md`](../cambio-006-pagos/spec.md) (FULL spec `payment-lifecycle`)
 **Propuesta:** [`docs/proposals/cambio-007-mercadopago/proposal.md`](../../proposals/cambio-007-mercadopago/proposal.md)
 **Exploración:** [`docs/proposals/cambio-007-mercadopago/exploration.md`](../../proposals/cambio-007-mercadopago/exploration.md)

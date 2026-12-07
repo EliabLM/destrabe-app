@@ -2,7 +2,7 @@
 
 **Change ID:** `cambio-007-mercadopago`
 **Etapa SDD:** Explore
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/designs/cambio-006-pagos/design.md` (D1-D5), `backend/src/services/paymentGateway.ts`, `backend/src/services/paymentFactory.ts`, `backend/src/routes/payments.routes.ts`, `backend/src/lib/env.ts`, `shared/src/schemas/payment.schema.ts`, `backend/__tests__/paymentGateway.test.ts`, `backend/__tests__/db/payments.lifecycle.test.ts`, docs Context7 del SDK `mercadopago/sdk-nodejs`.
 
 ## Current State

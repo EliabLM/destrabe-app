@@ -1,6 +1,6 @@
 # Change Proposal — Cambio-004: Servicios (ciclo de vida + timer)
 
-**Change ID:** `cambio-004-servicios` · **Etapa:** Propose · **Branch:** `develop`
+**Change ID:** `cambio-004-servicios` · **Etapa:** Propose · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/proposals/cambio-004-servicios/exploration.md`
 
 ## Intent

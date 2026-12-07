@@ -3,7 +3,7 @@
 **Change ID:** `cambio-001-foundation`
 **Etapa SDD:** Tasks
 **Basado en:** `docs/designs/cambio-001-foundation/design.md`
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > Tareas ordenadas para `apply`. TDD estricto: dentro de cada tarea con código, **test primero → impl → green → refactor**. Cada tarea mapea a requisitos de la spec.
 

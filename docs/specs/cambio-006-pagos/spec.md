@@ -1,6 +1,6 @@
 # Spec — Cambio-006: Pagos (payment-lifecycle)
 
-**Change ID:** `cambio-006-pagos` · **Etapa SDD:** Spec · **Branch:** `develop`
+**Change ID:** `cambio-006-pagos` · **Etapa SDD:** Spec · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/proposals/cambio-006-pagos/proposal.md`
 
 > Capacidad NUEVA `payment-lifecycle` (sin spec previa): FULL spec con `## ADDED Requirements`. `service-lifecycle` (cambio-004) se modifica en `service-lifecycle.md` (delta).
