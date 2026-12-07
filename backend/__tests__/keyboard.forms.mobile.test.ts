@@ -55,7 +55,7 @@ describe('descripción de Nuevo servicio (REQ-KB-002)', () => {
 
 describe('hoja de cotización del operador (REQ-KB-003)', () => {
   const screenCode = readFileSync(
-    join(SRC, 'screens/operator/NearbyServicesScreen.tsx'),
+    join(SRC, 'components/QuoteSheet.tsx'),
     'utf8',
   );
   const sheet = readFileSync(join(SRC, 'components/ui/sheet.tsx'), 'utf8');
