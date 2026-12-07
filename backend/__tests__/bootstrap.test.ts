@@ -74,6 +74,23 @@ describe('startServer', () => {
   });
 });
 
+describe('limpieza de caducados (#25)', () => {
+  it('se detiene al cerrar, junto con el barrido', async () => {
+    const stopCleanup = vi.fn().mockResolvedValue(undefined);
+    running = startServer(
+      { PORT: 0, NODE_ENV: 'test', SERVICE_EXPIRY_SWEEP_SECONDS: 60 },
+      () => ({ stop: vi.fn().mockResolvedValue(undefined) }),
+      () => ({ stop: stopCleanup }),
+    );
+    await once(running.server, 'listening');
+    expect(running.authCleanup).toBeDefined();
+
+    await running.close();
+    running = undefined;
+    expect(stopCleanup).toHaveBeenCalledOnce();
+  });
+});
+
 describe('close', () => {
   it('waits for the sweep in progress before closing the server', async () => {
     let finishSweep: () => void = () => {};
