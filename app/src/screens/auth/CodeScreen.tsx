@@ -19,7 +19,8 @@ import { otpSend, otpVerify } from '../../lib/apiAuth';
 import { getMe } from '../../lib/apiMe';
 import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { resendSecondsLeft } from '../../lib/otpResend';
-import { formatMobile, mobileDigits } from '../../lib/phone';
+import { secureStorage } from '../../lib/secureStorage';
+import { displayMobile } from '../../lib/phone';
 import { toUserMessage } from '../../lib/userMessage';
 import { authStore } from '../../stores/authStore';
 import type { AuthStackParamList } from '../../navigation/AuthStack';
@@ -82,11 +83,19 @@ export default function CodeScreen({ route, navigation }: Props) {
       authStore.getState().setAuthToken(res.token);
       try {
         const me = await getMe();
-        await authStore.getState().login(res.token, {
-          id: me.user.id,
-          phone: me.user.phoneNumber,
-          role: me.user.role as UserRole,
-        });
+        const role = me.user.role as UserRole;
+        // Primera vez: cliente sin perfil (sin servicios) que no la ha visto.
+        const welcome =
+          role === UserRole.CLIENT &&
+          !me.clientProfile &&
+          !(await secureStorage.wasWelcomed(me.user.id));
+        await authStore
+          .getState()
+          .login(
+            res.token,
+            { id: me.user.id, phone: me.user.phoneNumber, role },
+            { welcome },
+          );
       } catch {
         await authStore.getState().clearLocalSession();
         throw new SessionCheckError();
@@ -125,7 +134,7 @@ export default function CodeScreen({ route, navigation }: Props) {
             <Text className="text-muted-foreground">
               Se lo enviamos por SMS al{' '}
               <Text className="font-semibold">
-                {`+57 ${formatMobile(mobileDigits(phoneNumber))}`}
+                {displayMobile(phoneNumber)}
               </Text>
               .
             </Text>

@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 const TOKEN_KEY = 'destrabe.token';
 const USER_ID_KEY = 'destrabe.userId';
 const FEATURES_KEY = 'destrabe.features';
+const WELCOMED_KEY = 'destrabe.welcomed';
 
 export const secureStorage = {
   async getToken(): Promise<string | null> {
@@ -48,6 +49,21 @@ export const secureStorage = {
 
   async setFeatures(value: string): Promise<void> {
     await SecureStore.setItemAsync(FEATURES_KEY, value);
+  },
+
+  /** La bienvenida se ve una vez por teléfono: `clearAll` no la borra. */
+  async wasWelcomed(userId: string): Promise<boolean> {
+    try {
+      return (
+        (await SecureStore.getItemAsync(`${WELCOMED_KEY}.${userId}`)) != null
+      );
+    } catch {
+      return false;
+    }
+  },
+
+  async setWelcomed(userId: string): Promise<void> {
+    await SecureStore.setItemAsync(`${WELCOMED_KEY}.${userId}`, '1');
   },
 
   async clearAll(): Promise<void> {

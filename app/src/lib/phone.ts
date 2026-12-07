@@ -15,6 +15,11 @@ export function formatMobile(digits: string): string {
     .join(' ');
 }
 
+/** Un número guardado, para leerlo: `+57 300 482 1937`. */
+export function displayMobile(phoneNumber: string): string {
+  return `+57 ${formatMobile(mobileDigits(phoneNumber))}`;
+}
+
 export function toE164(digits: string): string {
   return `+57${digits}`;
 }
