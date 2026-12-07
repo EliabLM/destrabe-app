@@ -60,7 +60,10 @@ describe('Navegación del operador', () => {
   });
 
   it('cada pestaña abre su pantalla', async () => {
-    fakeApi({ ...ME, 'GET /api/operator/services': [200, { items: [] }] });
+    fakeApi({
+      ...ME,
+      'GET /api/operator/services': [200, { items: [], nextCursor: null }],
+    });
     const user = userEvent.setup();
     await render(app());
 
@@ -81,6 +84,8 @@ describe('Navegación del operador', () => {
 
     await user.press(tab('Cuenta'));
     expect(await screen.findByText('Eliminar mi cuenta')).toBeVisible();
+    // Solo el encabezado y la pestaña dicen "Cuenta": el cuerpo no lo repite.
+    expect(screen.getAllByText('Cuenta')).toHaveLength(2);
 
     await user.press(tab('Disponible'));
     expect(
@@ -94,7 +99,7 @@ describe('Navegación del operador', () => {
     fakeApi({
       ...ME,
       'PATCH /api/operator/location': [200, {}],
-      'GET /api/operator/services': [200, { items: [] }],
+      'GET /api/operator/services': [200, { items: [], nextCursor: null }],
     });
     const user = userEvent.setup();
     await render(app());
