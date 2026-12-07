@@ -5,6 +5,19 @@ export interface InitPaymentResponse {
   redirectUrl?: string;
 }
 
+/**
+ * Reabre un pago rechazado (#81).
+ * POST /payments/:id/retry
+ */
+export async function retryPayment(
+  paymentId: string,
+): Promise<{ id: string; status: string }> {
+  const res = await api.post<{ id: string; status: string }>(
+    `/payments/${paymentId}/retry`,
+  );
+  return res.data;
+}
+
 export type SimulatedResult = 'approved' | 'rejected';
 
 /**

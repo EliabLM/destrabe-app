@@ -16,6 +16,7 @@ import {
 } from 'lucide-react-native';
 import { Footer } from '../../components/Footer';
 import { Alert } from '../../components/ui/alert';
+import { AlertDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
@@ -24,11 +25,12 @@ import { SkeletonCard } from '../../components/ui/skeleton';
 import { Text } from '../../components/ui/text';
 import {
   initPayment,
+  retryPayment,
   simulatePayment,
   type SimulatedResult,
 } from '../../lib/apiPayments';
 import { listQuotes } from '../../lib/apiQuotes';
-import { getService } from '../../lib/apiServices';
+import { getService, updateServiceStatus } from '../../lib/apiServices';
 import { formatCop } from '../../lib/format';
 import { canSimulatePayment } from '../../lib/paymentFlow';
 import { paymentLabel, serviceTypeLabel } from '../../lib/status';
@@ -66,6 +68,8 @@ export default function PaymentScreen() {
   const [step, setStep] = useState<Step>('idle');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [checking, setChecking] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
   const features = featuresStore((s) => s.features);
   const mounted = useRef(true);
 
@@ -151,16 +155,20 @@ export default function PaymentScreen() {
     }
   };
 
+  /** El estado que responde el backend a una acción sobre el pago. */
+  const setPaymentStatus = (status: string) =>
+    setService((current) =>
+      current?.payment
+        ? { ...current, payment: { ...current.payment, status } }
+        : current,
+    );
+
   const handleSimulate = async (result: SimulatedResult) => {
     setStep('processing');
     setProblem(null);
     try {
       const { status } = await simulatePayment(paymentId, result);
-      setService((current) =>
-        current?.payment
-          ? { ...current, payment: { ...current.payment, status } }
-          : current,
-      );
+      setPaymentStatus(status);
     } catch (err: unknown) {
       setProblem({ text: toUserMessage(err, 'No pudimos enviar el pago.') });
       await load();
@@ -184,8 +192,41 @@ export default function PaymentScreen() {
     setChecking(false);
   };
 
+  const handleRetry = async () => {
+    setRetrying(true);
+    setProblem(null);
+    try {
+      setPaymentStatus((await retryPayment(paymentId)).status);
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } }).response
+        ?.status;
+      const fallback = 'No pudimos reintentar el pago.';
+      setProblem({
+        text: status === 404 ? fallback : toUserMessage(err, fallback),
+      });
+      await load();
+    }
+    setRetrying(false);
+  };
+
   // Tras aceptar, Pago reemplaza al detalle: `popTo` lo abre aunque no esté.
   const backToService = () => nav.popTo('ServiceDetail', { serviceId });
+
+  const handleCancel = async () => {
+    setCancel('sending');
+    setProblem(null);
+    try {
+      await updateServiceStatus(serviceId, 'CANCELLED');
+      backToService();
+      return;
+    } catch (err: unknown) {
+      setProblem({
+        text: toUserMessage(err, 'No pudimos cancelar el servicio.'),
+      });
+      await load();
+    }
+    setCancel('idle');
+  };
 
   const retryLoad = () => {
     setLoadError(null);
@@ -274,6 +315,8 @@ export default function PaymentScreen() {
   }
 
   const cancelled = service.status === 'CANCELLED';
+  // Solo un servicio Activo puede reabrir su pago o cancelarse (#81).
+  const rejected = service.status === 'ACTIVE' && payment.status === 'FAILED';
   if (payment.status !== 'PENDING' || cancelled) {
     return (
       <Screen>
@@ -301,10 +344,41 @@ export default function PaymentScreen() {
           <EmptyState icon={CircleAlert} title={paymentLabel(payment.status)} />
         )}
         <Footer>
-          <Button size="lg" onPress={backToService}>
-            <Text>Volver al servicio</Text>
-          </Button>
+          {problem && <Alert variant="danger">{problem.text}</Alert>}
+          {rejected ? (
+            <>
+              <Button
+                size="lg"
+                loading={retrying}
+                disabled={cancel !== 'idle'}
+                onPress={handleRetry}
+              >
+                <Text>Reintentar el pago</Text>
+              </Button>
+              <Button
+                variant="destructive-outline"
+                disabled={retrying}
+                onPress={() => setCancel('asking')}
+              >
+                <Text>Cancelar servicio</Text>
+              </Button>
+            </>
+          ) : (
+            <Button size="lg" onPress={backToService}>
+              <Text>Volver al servicio</Text>
+            </Button>
+          )}
         </Footer>
+        <AlertDialog
+          visible={rejected && cancel !== 'idle'}
+          title="¿Cancelar el servicio?"
+          description="El operador dejará de atenderlo y no podrá recuperarlo."
+          confirmLabel="Sí, cancelar el servicio"
+          cancelLabel="Volver"
+          loading={cancel === 'sending'}
+          onConfirm={handleCancel}
+          onCancel={() => setCancel('idle')}
+        />
       </Screen>
     );
   }
