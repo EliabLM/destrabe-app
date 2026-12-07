@@ -4,7 +4,7 @@
 **Etapa SDD:** Propose
 **Estado:** Aprobado para spec
 **Fecha:** Julio 2026
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/proposals/cambio-001-foundation/exploration.md`
 
 ## Intent

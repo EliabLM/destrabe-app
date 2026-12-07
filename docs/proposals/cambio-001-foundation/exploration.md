@@ -3,7 +3,7 @@
 **Change ID:** `cambio-001-foundation`
 **Etapa SDD:** Explore
 **Fecha:** Julio 2026
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 ## Current State
 

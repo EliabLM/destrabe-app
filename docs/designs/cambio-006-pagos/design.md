@@ -3,7 +3,7 @@
 **Change ID:** `cambio-006-pagos`
 **Etapa SDD:** Design
 **Basado en:** `docs/specs/cambio-006-pagos/spec.md`, `docs/specs/cambio-006-pagos/service-lifecycle.md`
-**Branch:** `develop`
+**Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > Convierte el `Payment` stub `PENDING` (cambio-005) en un flujo `init → webhook → CONFIRMED` tras una abstracción `PaymentGateway` + `StubPaymentGateway`, y bloquea `ACTIVE → COMPLETED` con 409 `PAYMENT_PENDING` si no hay pago confirmado. Swap a MercadoPago en cambio-007+ vía env, sin tocar rutas.
 

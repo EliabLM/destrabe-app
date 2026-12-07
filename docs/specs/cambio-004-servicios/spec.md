@@ -1,6 +1,6 @@
 # Spec — Cambio-004: Servicios (ciclo de vida + timer)
 
-**Change ID:** `cambio-004-servicios` · **Etapa SDD:** Spec · **Branch:** `develop`
+**Change ID:** `cambio-004-servicios` · **Etapa SDD:** Spec · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en:** `docs/proposals/cambio-004-servicios/proposal.md`
 
 > Capacidad NUEVA `service-lifecycle` (sin spec previa): FULL spec con `## ADDED Requirements`. Unit tests sin DB; db smoke requieren Postgres+PostGIS y Redis up.

@@ -1,6 +1,6 @@
 # Tasks — Cambio-005: Cotizaciones (quotes/offers)
 
-**Change ID:** `cambio-005-quotes` · **Basado en:** `docs/designs/cambio-005-quotes/design.md` · **Branch:** `develop`
+**Change ID:** `cambio-005-quotes` · **Basado en:** `docs/designs/cambio-005-quotes/design.md` · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > TDD donde aplique. T1/T6 no Docker; T2-T5 PG up; T7 PG+Redis up.
 

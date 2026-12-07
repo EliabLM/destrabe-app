@@ -1,6 +1,6 @@
 # Tasks — Cambio-004: Servicios (ciclo de vida + timer)
 
-**Change ID:** `cambio-004-servicios` · **Basado en:** `docs/designs/cambio-004-servicios/design.md` · **Branch:** `develop`
+**Change ID:** `cambio-004-servicios` · **Basado en:** `docs/designs/cambio-004-servicios/design.md` · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > TDD donde aplique. T1-T6/T10 no requieren Docker; T7-T9 requieren Postgres+PostGIS+Redis up.
 

@@ -1,6 +1,6 @@
 # Tasks — Cambio-006: Pagos (payment-lifecycle)
 
-**Change ID:** `cambio-006-pagos` · **Basado en:** `docs/designs/cambio-006-pagos/design.md` · **Branch:** `develop`
+**Change ID:** `cambio-006-pagos` · **Basado en:** `docs/designs/cambio-006-pagos/design.md` · **Branch:** `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 
 > TDD donde aplique. T1-T4 no requieren Docker; T5-T8 requieren PG+Redis up.
 
