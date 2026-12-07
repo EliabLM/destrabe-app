@@ -1,5 +1,6 @@
 import React from 'react';
-import { Button } from 'react-native';
+import { Button as NativeButton } from 'react-native';
+import { User } from 'lucide-react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import ServicesListScreen from '../screens/client/ServicesListScreen';
 import NewServiceScreen from '../screens/client/NewServiceScreen';
@@ -7,6 +8,8 @@ import ServiceDetailScreen from '../screens/client/ServiceDetailScreen';
 import PaymentScreen from '../screens/client/PaymentScreen';
 import AccountScreen from '../screens/AccountScreen';
 import OperatorInvitationScreen from '../screens/client/OperatorInvitationScreen';
+import { Button } from '../components/ui/button';
+import { Icon } from '../components/ui/icon';
 
 export type ClientStackParamList = {
   ServicesList: undefined;
@@ -30,10 +33,14 @@ export function ClientStack() {
           headerRight: () => (
             <>
               <Button
-                title="Cuenta"
+                variant="ghost"
+                size="icon"
+                accessibilityLabel="Cuenta"
                 onPress={() => navigation.navigate('Account')}
-              />
-              <Button
+              >
+                <Icon as={User} />
+              </Button>
+              <NativeButton
                 title="Ser operador"
                 onPress={() => navigation.navigate('OperatorInvitation')}
               />
