@@ -1,0 +1,24 @@
+name: Título del PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  titulo:
+    name: Título con Conventional Commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # actions/checkout v7.0.1, fijado por SHA. Solo baja el script.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: scripts/validar-titulo-pr.mjs
+          sparse-checkout-cone-mode: false
+      # El título pasa por env (no se interpola en el shell) para evitar inyección.
+      - run: node scripts/validar-titulo-pr.mjs
+        env:
+          TITULO_PR: ${{ github.event.pull_request.title }}

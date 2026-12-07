@@ -5,6 +5,7 @@ export default defineConfig({
     include: [
       'backend/__tests__/**/*.test.ts',
       'shared/__tests__/**/*.test.ts',
+      'scripts/__tests__/**/*.test.ts',
     ],
     exclude: ['**/__tests__/db/**', '**/node_modules/**', '**/dist/**'],
     coverage: {
