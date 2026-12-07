@@ -22,13 +22,21 @@ export const PAYMENT_STATUS = {
   CONFIRMED: { label: 'Pago confirmado', variant: 'success' },
   FAILED: { label: 'Pago rechazado', variant: 'danger' },
   CANCELLED: { label: 'Pago cancelado', variant: 'neutral' },
-  // El backend lo define y el Design no: neutro, como un pago cerrado.
+  // Neutro, como un pago cerrado (confirmado por Diseño).
   REFUNDED: { label: 'Pago reembolsado', variant: 'neutral' },
 } as const satisfies Record<string, StatusStyle>;
 
-/** Etiqueta del pago; un estado que la app no conoce se muestra tal cual. */
+/** Un estado que la app no conoce se muestra tal cual, en neutro. */
+export function statusStyle(
+  kind: 'service' | 'payment',
+  status: string,
+): StatusStyle {
+  const map: Record<string, StatusStyle> =
+    kind === 'payment' ? PAYMENT_STATUS : SERVICE_STATUS;
+  return map[status] ?? { label: status, variant: 'neutral' };
+}
+
+/** Etiqueta del pago. */
 export function paymentLabel(status: string): string {
-  return (
-    (PAYMENT_STATUS as Record<string, StatusStyle>)[status]?.label ?? status
-  );
+  return statusStyle('payment', status).label;
 }
