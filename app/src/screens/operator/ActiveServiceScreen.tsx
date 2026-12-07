@@ -15,14 +15,8 @@ import { updateServiceStatus } from '../../lib/apiServices';
 import { listActiveOperatorServices } from '../../lib/apiOperatorServices';
 import { canCompleteService } from '../../lib/paymentFlow';
 import { formatCop } from '../../lib/format';
+import { paymentLabel } from '../../lib/status';
 import { useFeature } from '../../stores/featuresStore';
-
-const PAYMENT_LABEL: Record<string, string> = {
-  PENDING: 'Pago pendiente',
-  CONFIRMED: 'Pago confirmado',
-  FAILED: 'Pago rechazado',
-  CANCELLED: 'Pago cancelado',
-};
 
 export default function ActiveServiceScreen() {
   const enabled = useFeature('serviciosOperador');
@@ -144,7 +138,7 @@ export default function ActiveServiceScreen() {
             <Text style={styles.label}>Pago</Text>
             <Text style={styles.value}>
               {service.payment
-                ? `${PAYMENT_LABEL[service.payment.status] ?? service.payment.status} · ${formatCop(service.payment.amount)}`
+                ? `${paymentLabel(service.payment.status)} · ${formatCop(service.payment.amount)}`
                 : 'Sin pago'}
             </Text>
           </View>
