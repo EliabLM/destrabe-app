@@ -8,7 +8,6 @@ jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: jest.fn(),
 }));
-jest.mock('@rnmapbox/maps', () => ({ setAccessToken: jest.fn() }));
 
 const fonts = jest.mocked(useFonts);
 
