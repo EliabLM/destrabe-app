@@ -1,11 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { OFFLINE_MESSAGE, toUserMessage } from '../../lib/userMessage';
-import {
-  ActivityIndicator,
-  Alert as SystemAlert,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   useFocusEffect,
@@ -19,6 +14,7 @@ import { Skeleton, SkeletonCard } from '../../components/ui/skeleton';
 import { QuoteCard } from '../../components/QuoteCard';
 import { ServiceCard } from '../../components/ServiceCard';
 import { Alert } from '../../components/ui/alert';
+import { AlertDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Text } from '../../components/ui/text';
@@ -44,6 +40,13 @@ const POLL_MS = 5_000;
 /** Por qué no hay nada que mostrar. */
 type LoadError = { missing: true } | { missing: false; message: string };
 
+/** Aviso de un botón tras intentar aceptar. */
+interface Notice {
+  title: string;
+  text: string;
+  button: string;
+}
+
 export default function ServiceDetailScreen() {
   const nav = useNavigation<Nav>();
   const route = useRoute<Route>();
@@ -53,6 +56,8 @@ export default function ServiceDetailScreen() {
   const [quotes, setQuotes] = useState<QuoteItem[]>([]);
   const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   // Orden de las consultas: una respuesta vieja no pisa a una más nueva.
   const sent = useRef(0);
   const applied = useRef(0);
@@ -112,46 +117,45 @@ export default function ServiceDetailScreen() {
 
   const handleAccept = async (quoteId: string, expectedAmount: number) => {
     setAcceptingId(quoteId);
+    setActionError(null);
     try {
       await acceptQuote(quoteId, expectedAmount);
-      // El pago se crea al aceptar: se lee el servicio para saber a dónde ir.
-      const accepted = await getService(serviceId);
-      const target = paymentTarget(accepted);
-      if (target) {
-        nav.replace('Payment', target);
-      } else {
-        setService(accepted);
-        SystemAlert.alert(
-          '¡Cotización aceptada!',
-          'El operador está en camino.',
-          [{ text: 'OK', onPress: () => nav.goBack() }],
-        );
-      }
     } catch (err: unknown) {
-      const error = err as { response?: { status?: number } };
+      const status = (err as { response?: { status?: number } }).response
+        ?.status;
       const changedTo = quoteChangedAmount(err);
       if (changedTo !== null) {
         // #62: el operador cambió el precio; se muestra el nuevo para decidir.
-        SystemAlert.alert(
-          'El operador cambió el precio',
-          `La cotización ahora es de ${formatCop(changedTo)}. Revísala y vuelve a decidir.`,
-          [{ text: 'OK', onPress: () => fetchServiceAndQuotes() }],
-        );
-      } else if (error?.response?.status === 409) {
-        SystemAlert.alert(
-          'Ya no disponible',
-          'El servicio ya no está disponible para aceptar cotizaciones.',
-          [{ text: 'OK', onPress: () => fetchServiceAndQuotes() }],
-        );
+        setNotice({
+          title: 'El operador cambió el precio',
+          text: `La cotización ahora es de ${formatCop(changedTo)}. Revísela y vuelva a decidir.`,
+          button: 'Ver cotizaciones',
+        });
+      } else if (status === 409 || status === 404) {
+        setNotice({
+          title: 'Ya no disponible',
+          text: 'Este servicio ya no acepta cotizaciones. Puede que haya vencido o que ya aceptó otra.',
+          button: 'Entendido',
+        });
       } else {
-        SystemAlert.alert(
-          'Error',
-          toUserMessage(err, 'Error al aceptar cotización'),
-        );
+        setActionError(toUserMessage(err));
       }
-    } finally {
+      await fetchServiceAndQuotes();
       setAcceptingId(null);
+      return;
     }
+    try {
+      // El pago se crea al aceptar: se lee el servicio para saber a dónde ir.
+      const target = paymentTarget(await getService(serviceId));
+      if (target) {
+        nav.replace('Payment', target);
+        return;
+      }
+    } catch {
+      // La aceptación ya quedó: el detalle se actualiza abajo.
+    }
+    await fetchServiceAndQuotes();
+    setAcceptingId(null);
   };
 
   const payTarget = service ? paymentTarget(service) : null;
@@ -205,6 +209,8 @@ export default function ServiceDetailScreen() {
       <ScrollView contentContainerClassName="gap-3.5 p-4">
         <ServiceCard service={service} full />
 
+        {actionError && <Alert variant="danger">{actionError}</Alert>}
+
         {payTarget && (
           <Button onPress={() => nav.navigate('Payment', payTarget)}>
             <Text>Ir a pagar</Text>
@@ -256,6 +262,13 @@ export default function ServiceDetailScreen() {
           </>
         ) : null}
       </ScrollView>
+      <AlertDialog
+        visible={notice !== null}
+        title={notice?.title ?? ''}
+        description={notice?.text}
+        confirmLabel={notice?.button ?? ''}
+        onConfirm={() => setNotice(null)}
+      />
     </SafeAreaView>
   );
 }
