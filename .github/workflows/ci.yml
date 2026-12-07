@@ -28,6 +28,7 @@ jobs:
       - run: npm run build -w @destrabe/shared
       - run: npx prisma generate --schema=backend/prisma/schema.prisma
       - run: npm run ts:check -w @destrabe/app
+      - run: npm run doctor -w @destrabe/app
       - run: npm run build -w @destrabe/backend
       - run: npm test
       - run: npm run lint
