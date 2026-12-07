@@ -11,6 +11,8 @@ export interface ServiceItem {
   description?: string | null;
   photoUrl?: string | null;
   expiresAt?: string;
+  /** Solo en `/services/nearby` (desde #57). */
+  quoteCount?: number | null;
   createdAt?: string;
   payment?: {
     id: string;

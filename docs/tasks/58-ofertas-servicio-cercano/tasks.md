@@ -2,5 +2,5 @@
 
 **Rama:** `feature/58-ofertas-servicio-cercano`. Cada tarea: commit `test` en rojo, luego `feat` en verde.
 
-- [ ] T1 — Helper `quoteCountLabel` (D1, REQ-OF-001/002).
-- [ ] T2 — Tipo y pantalla usan el helper (D2, D3).
+- [x] T1 — Helper `quoteCountLabel` (D1, REQ-OF-001/002).
+- [x] T2 — Tipo y pantalla usan el helper (D2, D3).
