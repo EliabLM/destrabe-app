@@ -1,6 +1,6 @@
 # Design — Cambio-007: Integración MercadoPago real
 
-**Change ID**: `cambio-007-mercadopago` · **Etapa SDD**: Design · **Branch**: `develop`
+**Change ID**: `cambio-007-mercadopago` · **Etapa SDD**: Design · **Branch**: `main` (histórico: `develop`, archivada en el tag `archive/develop`)
 **Basado en**: spec delta, proposal, exploration, design cambio-006 (D1-D5)
 
 > Convierte el seam de `cambio-006` (`PaymentGateway`+`StubPaymentGateway`+factory) en `MercadoPagoGateway` real (SDK oficial+HMAC) seleccionable vía `PAYMENT_GATEWAY=mercadopago`. **No toca contrato REST, specs públicas, ni guard 409.** Solo cambia la implementación detrás de la interfaz + refactor interno del webhook route.
