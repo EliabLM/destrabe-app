@@ -363,3 +363,58 @@ describe('POST /quotes/:id/accept', () => {
     expect((await accept()).status).toBe(500);
   });
 });
+
+describe('#137: GET /quotes/estimate (neto del operador)', () => {
+  const estimate = (query = '?amount=95001') =>
+    request(createApp()).get(`/quotes/estimate${query}`);
+
+  it('responde la comisión y lo que recibe el operador', async () => {
+    as('op-user', 'OPERATOR');
+    const res = await estimate();
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      amount: 95001,
+      commission: 9500,
+      operatorAmount: 85501,
+    });
+  });
+
+  it('coincide con el Payment que crea la aceptación', async () => {
+    as('op-user', 'OPERATOR');
+    const { body } = await estimate();
+
+    as('client-user', 'CLIENT');
+    m.quoteFindUnique.mockResolvedValue({
+      id: 'q-1',
+      operatorProfileId: 'op-a',
+      service: service('QUOTED'),
+    });
+    m.txServiceUpdateMany.mockResolvedValue({ count: 1 });
+    m.txQuoteFindUniqueOrThrow.mockResolvedValue({ amount: 95001 });
+    await request(createApp())
+      .post('/quotes/q-1/accept')
+      .send({ expectedAmount: 95001 });
+
+    expect(m.paymentCreate.mock.calls[0][0].data).toMatchObject(body);
+  });
+
+  it('401 sin sesión y 403 a un cliente', async () => {
+    m.session.mockResolvedValue(null);
+    expect((await estimate()).status).toBe(401);
+    as('client-user', 'CLIENT');
+    expect((await estimate()).status).toBe(403);
+  });
+
+  it.each([
+    '',
+    '?amount=',
+    '?amount=9999',
+    '?amount=2000001',
+    '?amount=50000.5',
+    '?amount=abc',
+    '?amount=50000&rate=0',
+  ])('400 con "%s"', async (query) => {
+    as('op-user', 'OPERATOR');
+    expect((await estimate(query)).status).toBe(400);
+  });
+});
