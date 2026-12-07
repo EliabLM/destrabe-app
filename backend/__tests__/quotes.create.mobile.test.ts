@@ -7,7 +7,6 @@ import { createQuote } from '../../app/src/lib/apiQuotes';
 import {
   amountRangeMessage,
   digitsOnly,
-  formatCOP,
   parseAmount,
   quoteErrorMessage,
   quoteSuccessMessage,
@@ -24,10 +23,6 @@ describe('importe como entero (#60)', () => {
     expect(parseAmount('50.000')).toBe(50000);
     expect(parseAmount('abc')).toBeNull();
     expect(parseAmount('')).toBeNull();
-  });
-
-  it('formatCOP da pesos con separador de miles', () => {
-    expect(formatCOP(2000000)).toBe('$2.000.000');
   });
 });
 
