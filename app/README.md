@@ -157,6 +157,24 @@ Va firmado con la keystore de debug: sirve para la demo, no para una tienda.
 
 Para tener mapa, crea el secreto `EXPO_PUBLIC_MAPBOX_TOKEN` (token público `pk.`) en Settings → Secrets and variables → Actions y vuelve a lanzar el workflow. `RNMAPBOX_MAPS_DOWNLOAD_TOKEN` es opcional.
 
+## Estilos
+
+La fuente de verdad del diseño es el código:
+
+- Colores: `global.css`. Radios, sombras y el resto: `tailwind.config.js`. Tipografía: `src/lib/typography.json`.
+- Pantallas nuevas con clases de NativeWind (`className`) y los componentes de `src/components/ui/` (react-native-reusables). Iconos: `lucide-react-native` con `Icon`. Sin estilos en línea nuevos.
+- El peso va en la familia (`font-medium`, `font-semibold`, `font-heading`…); no hay clases de peso.
+- Pesos y fechas: `src/lib/format.ts`. Etiquetas y color de los estados: `src/lib/status.ts`.
+
+## Pruebas
+
+```bash
+npm test                      # desde la raíz: lógica de la app con Vitest (`__tests__/*.test.ts`)
+npm test -w @destrabe/app     # pantallas con Jest (`__tests__/screens/*.test.tsx`)
+```
+
+La API se simula en `__tests__/helpers/fakeApi.ts`; los módulos nativos, en `__tests__/helpers/setup.ts`.
+
 ## Backend
 
 El backend debe estar corriendo para que la app funcione:

@@ -22,10 +22,10 @@ Helper de tests DB: `backend/__tests__/db/helpers.ts` — `prisma` + `resetDb()`
 
 `.github/workflows/ci.yml` usa dos jobs independientes en GitHub-hosted `ubuntu-latest` con Node 20 y `npm ci`. No usa secretos, servicios de producción ni compila binarios móviles.
 
-| Job            | Comandos (en orden)                                                                                                                                                                                                                                        | Qué comprueba                                                                                                                                                                         |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Checks rápidos | `npm ci`; `npm run build -w @destrabe/shared`; `npx prisma generate --schema=backend/prisma/schema.prisma`; `npm run ts:check -w @destrabe/app`; `npm run build -w @destrabe/backend`; `npm test`; `npm run lint`; `npm run format:check`; `npm run build` | Lock reproducible, tipos de app/backend/shared, suite Vitest no-DB, ESLint y Prettier. El build raíz ejecuta los `build` existentes (shared y backend); NO hace build nativo de Expo. |
-| Contratos DB   | `npm ci`; build de shared; generate de Prisma; `npx prisma migrate deploy --schema=backend/prisma/schema.prisma`; `npm run test:db`                                                                                                                        | PostGIS/PostgreSQL 16 aislado, healthchecks, migraciones existentes y suite DB secuencial. `test:db` no admite cero tests (`--passWithNoTests` eliminado).                            |
+| Job            | Comandos (en orden)                                                                                                                                                                                                                                                                     | Qué comprueba                                                                                                                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Checks rápidos | `npm ci`; `npm run build -w @destrabe/shared`; `npx prisma generate --schema=backend/prisma/schema.prisma`; `npm run ts:check -w @destrabe/app`; `npm run build -w @destrabe/backend`; `npm test`; `npm test -w @destrabe/app`; `npm run lint`; `npm run format:check`; `npm run build` | Lock reproducible, tipos de app/backend/shared, suite Vitest no-DB, pruebas de pantalla con Jest, ESLint y Prettier. El build raíz ejecuta los `build` existentes (shared y backend); NO hace build nativo de Expo. |
+| Contratos DB   | `npm ci`; build de shared; generate de Prisma; `npx prisma migrate deploy --schema=backend/prisma/schema.prisma`; `npm run test:db`                                                                                                                                                     | PostGIS/PostgreSQL 16 aislado, healthchecks, migraciones existentes y suite DB secuencial. `test:db` no admite cero tests (`--passWithNoTests` eliminado).                                                          |
 
 En CI, `DATABASE_URL` apunta exclusivamente al contenedor temporal `destrabe_ci` ; `NODE_ENV=test` y `PAYMENT_GATEWAY=stub`. Los tests de DB limpian tablas: **nunca** apuntarlos a producción. En local solo ejecutar DB con Postgres/PostGIS de pruebas accesible, URL explícita y migraciones aplicadas; esta VM no dispone de Docker/DB local para validar esa suite, cuya evidencia debe venir del job remoto.
 
@@ -38,16 +38,23 @@ En CI, `DATABASE_URL` apunta exclusivamente al contenedor temporal `destrabe_ci`
 | Servicios del operador | `db/operator.services.test.ts` prueba que el operador A ve su servicio ACTIVE con cliente y pago y B no, 401/403, filtro por estado y recorrido de páginas (#17). `operator.services.routes.test.ts` y `operatorServices.schema.test.ts` cubren lo mismo sin BD.                                                                                                                                                                                                                                                                         | La pantalla de la app (DCC-12) no está cubierta.                                              |
 | Pago                   | `db/payments.lifecycle.test.ts` prueba iniciación con gateway stub, autenticación webhook, idempotencia, estados, bloqueo de COMPLETED sin pago confirmado, pago en el detalle y simulación de pago (#16: aprobar → completar, rechazo, 404 por dueño/flag/gateway, 409). `db/payments.retry.test.ts` y `payments.retry.routes.test.ts` / `services.cancelActive.routes.test.ts` cubren el reintento y la cancelación tras un rechazo (#81). `payments.simulate.routes.test.ts` y `paymentGateway.token.test.ts` cubren lo mismo sin BD. | No conecta con MercadoPago sandbox externo, redirección real, webhook público ni dinero real. |
 
-No hay E2E en emulador/dispositivo ni ejecución real de SMS o pasarela. Los checks de tipos no sustituyen Jest/Expo ni verifican interfaz móvil visual. `npm test` excluye `backend/__tests__/db/**`; `npm run test:db` incluye exclusivamente esos archivos y falla si no descubre pruebas. El umbral de cobertura indicado abajo solo se evalúa al ejecutar `npm test -- --coverage`, no en CI.
+No hay E2E en emulador/dispositivo ni ejecución real de SMS o pasarela. Las pruebas de pantalla (Jest) y los checks de tipos no verifican la interfaz visual. `npm test` excluye `backend/__tests__/db/**`; `npm run test:db` incluye exclusivamente esos archivos y falla si no descubre pruebas. El umbral de cobertura indicado abajo solo se evalúa al ejecutar `npm test -- --coverage`, no en CI.
 
 ## Runners por dominio
 
-| Dominio                    | Runner           | Alcance                                      |
-| -------------------------- | ---------------- | -------------------------------------------- |
-| backend + shared (Node)    | Vitest           | API Express, schemas Zod, lógica de servidor |
-| app/ (React Native + Expo) | Jest + jest-expo | componentes, hooks, stores (futuro)          |
+| Dominio                 | Runner           | Alcance                                      |
+| ----------------------- | ---------------- | -------------------------------------------- |
+| backend + shared (Node) | Vitest           | API Express, schemas Zod, lógica de servidor |
+| app/ (lógica pura)      | Vitest           | helpers, stores, formato, tokens             |
+| app/ (pantallas)        | Jest + jest-expo | pantallas con React Native Testing Library   |
 
-Vitest se eligió por soporte nativo de TS, watch rápido y ESM. RN usará Jest porque Expo lo integra por defecto. Los runners están scoped por dominio (no se mezclan).
+Vitest se eligió por soporte nativo de TS, watch rápido y ESM. Las pantallas usan Jest porque Expo lo integra por defecto. La extensión separa los runners: Vitest toma `*.test.ts` y Jest `app/__tests__/**/*.test.tsx`.
+
+### Pruebas de pantalla (#130)
+
+- `npm test -w @destrabe/app`; el job «Checks rápidos» las corre.
+- Prueban lo que la persona ve y hace (textos, botones por su rol, llamadas a la API), no clases ni instantáneas.
+- La API se simula solo en `app/__tests__/helpers/fakeApi.ts` (adaptador de axios). Una petición sin respuesta definida hace fallar la prueba.
 
 ## Cobertura
 
@@ -129,5 +136,4 @@ Casos cubiertos: POST quote (PENDING→QUOTED 201; segunda quote QUOTED no trans
 
 ## Próximos dominios (futuro)
 
-- **app/ (RN)**: Jest + jest-expo + @testing-library/react-native. Se documentará al iniciar el cambio mobile.
 - **E2E**: pendiente (probable Detox o Maestro) — se evalúa en MVP.
