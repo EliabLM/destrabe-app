@@ -47,7 +47,7 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 ## Convenciones del equipo
 
-- Todo issue lleva la etiqueta `equipo:claude` y una de prioridad: `prioridad:alta`, `prioridad:media` o `prioridad:baja`. Lo que es para más adelante lleva además `backlog`.
+- Todo issue lleva una etiqueta de prioridad: `prioridad:alta`, `prioridad:media` o `prioridad:baja`. Lo que es para más adelante lleva además `backlog`.
 - Títulos y cuerpos en español, con un título simple, sin prefijos ni IDs. El cuerpo usa la plantilla de `to-tickets`, con sus nombres de sección: **Parent** (el issue padre; se omite si no hay), **What to build** (el comportamiento completo que debe quedar funcionando, visto por el usuario), **Acceptance criteria** (lista de casillas) y **Blocked by** (los issues que lo bloquean o "None (can start immediately)"; se omite si el bloqueo ya está como dependencia nativa).
 - Ramas `<tipo>/<n>-<tema>` (`feature/`, `fix/`, `hotfix/`, `chore/`, `docs/`) y commits en Conventional Commits.
-- Los PR llevan `Closes #n` y la etiqueta `equipo:claude`. Los agentes nunca fusionan PR ni hacen push a `main`.
+- Los PR llevan `Closes #n`. Los agentes nunca fusionan PR ni hacen push a `main`.
