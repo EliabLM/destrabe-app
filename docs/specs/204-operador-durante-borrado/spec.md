@@ -18,7 +18,7 @@
 ## Comportamiento esperado
 
 - El perfil de operador, la ubicación y la cotización corren antes o después del borrado, con la fila de `User` primero (ADR-026).
-- Con la cuenta ya eliminada, las tres responden 409 `INVALID_TRANSITION` y no guardan nada.
+- Con la cuenta ya eliminada, las tres responden 409 y no guardan nada. El perfil y la ubicación usan `INVALID_TRANSITION`; la cotización sigue respondiendo `OPERATOR_NOT_AVAILABLE`, porque el borrado apaga la disponibilidad.
 - La app no cambia el nombre ni el teléfono por Better Auth: `update-user` responde 404 y `updatePhoneNumber` responde 400.
 - Una sesión creada para una cuenta eliminada se borra al crearse.
 - Sin migración.

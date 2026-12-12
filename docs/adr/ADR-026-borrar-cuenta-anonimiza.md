@@ -1,8 +1,8 @@
 # ADR-026: borrar la cuenta la anonimiza
 
-**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202)
+**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/accountDeletion.ts`, `DELETE /api/me`, `POST /quotes/:id/accept` y `POST /services`
+**Aplica a:** `backend/src/services/accountDeletion.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /api/operator/profile`, `PATCH /api/operator/location` y `backend/src/lib/auth.ts`
 
 ## Contexto
 
@@ -14,7 +14,12 @@ La fila del usuario se queda sin datos personales, y el perfil de operador sin u
 
 Con un servicio `ACTIVE`, como cliente o como operador, responde 409 y no cambia nada.
 
-El borrado se ordena con la aceptación de una cotización y con la creación de una solicitud usando la fila de `User`. El borrado la bloquea (`FOR UPDATE`) antes de leer los servicios. La aceptación bloquea la del cliente y la del operador (`FOR SHARE`) antes de tocar el servicio. La creación bloquea la del cliente (`FOR SHARE`) antes de escribir el perfil y la solicitud. Las dos responden 409 si la cuenta ya se eliminó.
+El borrado se ordena con las demás escrituras de la cuenta usando la fila de `User`. El borrado la bloquea (`FOR UPDATE`) antes de leer los servicios. La aceptación bloquea la del cliente y la del operador (`FOR SHARE`) antes de tocar el servicio. La creación bloquea la del cliente (`FOR SHARE`) antes de escribir el perfil y la solicitud. Crear el perfil de operador, actualizar la ubicación y cotizar bloquean la del operador (`FOR SHARE`) antes de escribir. Todas responden 409 si la cuenta ya se eliminó.
+
+Las escrituras de Better Auth no pasan por ese bloqueo, porque la librería no las hace dentro de una transacción nuestra:
+
+- La app no cambia el nombre ni el teléfono por esa vía: `/update-user` está desactivado y `/phone-number/verify` rechaza `updatePhoneNumber`.
+- Después de crear una sesión, se borra si la cuenta está eliminada. La inserción espera al borrado por la llave foránea a `User`, así que o el borrado la ve y la elimina, o la comprobación posterior ve la cuenta eliminada.
 
 ## Consecuencias
 
@@ -25,9 +30,11 @@ El borrado se ordena con la aceptación de una cotización y con la creación de
 - El operador que atendió uno de esos servicios deja de ver dónde fue y qué se pidió.
 - Las cotizaciones, con su nota, y los pagos no cambian.
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
-- Otra vía que cree un servicio o lo ponga en `ACTIVE` debe tomar el mismo bloqueo antes de escribirlo.
+- Otra vía que cree un servicio, lo ponga en `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir.
+- Activar en Better Auth otra ruta que escriba en `User` exige cubrirla aquí.
+- Un ingreso que se cruce con el borrado puede dejar `phoneNumberVerified` en `true` en la cuenta eliminada, ya sin teléfono.
+- Los datos que hayan quedado en cuentas eliminadas antes de #204 se conservan: no hubo migración.
 - Las solicitudes que hayan quedado con datos antes de #202 los conservan: no hubo migración.
-- El bloqueo no cubre crear el perfil de operador ni actualizar su ubicación (`operator.routes.ts`). Una de esas peticiones, a la vez que el borrado, podría dejar ubicación en una cuenta eliminada. Se dedujo del código; no se ha reproducido.
 
 ## Alternativas descartadas
 
