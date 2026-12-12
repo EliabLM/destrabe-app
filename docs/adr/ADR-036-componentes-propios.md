@@ -24,7 +24,7 @@ Para quien usa lector de pantalla o no distingue los colores:
 - Una confirmación usa `AlertDialog`, no `Alert.alert`.
 - Un formulario corto con teclado va en `Sheet`.
 - Una `ServiceCard` con botones no lleva `onPress`. Con `onPress` toda la tarjeta es un botón, y quedaría un botón dentro de otro.
-- `Toast` se quita solo a los 4 segundos. Por eso un fallo nunca va ahí: va en `Alert`, `AlertDialog` o `EmptyState`, que no desaparecen solos.
+- `Toast` se quita solo a los 4 segundos. Por eso un fallo nunca va ahí: va en `Alert`, `AlertDialog` o `EmptyState`, o bajo su campo en `Input`, que no desaparecen solos.
 
 ## Alternativa descartada
 

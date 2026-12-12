@@ -1,4 +1,4 @@
-# ADR-041: las pruebas no dependen del azar ni del reloj
+# ADR-041: el resultado de una prueba no depende del azar ni del reloj
 
 **Fecha:** 6 de diciembre de 2026 (#23, #30, #73; #143 la amplía)
 **Estado:** Aceptado
@@ -18,5 +18,6 @@ Varias pruebas fallaban en el CI solo a veces: por el orden de dos peticiones, p
 
 ## Consecuencias
 
+- Se pueden usar fechas relativas a `Date.now()` con margen, y teléfonos al azar para no chocar entre sí, si el resultado esperado no cambia con ellos.
 - Bajar `ROUNDS` puede esconder una carrera sin que ninguna prueba falle.
 - Una prueba de concurrencia no debe exigir un ganador.

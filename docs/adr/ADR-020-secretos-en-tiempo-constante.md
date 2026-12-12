@@ -2,7 +2,7 @@
 
 **Fecha:** 24 de noviembre de 2026 (#16)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/paymentGateway.ts` y toda comparación de un secreto que llegue en una petición
+**Aplica a:** `backend/src/services/paymentGateway.ts` y todo secreto de una petición que compare el código del backend
 
 ## Contexto
 
@@ -10,7 +10,7 @@ El webhook de pagos es público. Con la pasarela stub se protege con un token; c
 
 ## Decisión
 
-Para el token del stub, se calcula el SHA-256 de los dos valores y se comparan con `timingSafeEqual`. Otro secreto que se compare en el backend sigue la misma regla.
+Para el token del stub, se calcula el SHA-256 de los dos valores y se comparan con `timingSafeEqual`. Otro secreto que compare el código del backend sigue la misma regla. El código OTP lo compara Better Auth, y los tokens de sesión e invitación se buscan en la base.
 
 ## Consecuencias
 

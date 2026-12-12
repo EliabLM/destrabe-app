@@ -10,7 +10,7 @@ Google Play pide una forma de borrar la cuenta. Los servicios, las cotizaciones 
 
 ## Decisión
 
-La fila del usuario se queda sin datos personales. Se borran sus sesiones, sus códigos y sus invitaciones, y se cancelan sus solicitudes abiertas. Todo va en una transacción.
+La fila del usuario se queda sin datos personales, y el perfil de operador sin ubicación, foto, cuenta de cobro ni placa. Se borran sus sesiones, sus códigos y sus invitaciones, y se cancelan sus solicitudes abiertas. Todo va en una transacción.
 
 Con un servicio `ACTIVE`, como cliente o como operador, responde 409 y no cambia nada.
 
@@ -18,6 +18,7 @@ Con un servicio `ACTIVE`, como cliente o como operador, responde 409 y no cambia
 
 - Un dato personal nuevo en `User` o en un perfil debe limpiarse también aquí.
 - El mismo teléfono puede registrarse de nuevo, con una cuenta distinta.
+- Los servicios conservan sus coordenadas, direcciones, descripción y foto. El aviso de privacidad dice que se quitan las ubicaciones: la diferencia está en #185.
 
 ## Alternativa descartada
 

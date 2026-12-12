@@ -676,34 +676,7 @@ Si el equipo supera 3 desarrolladores backend o el número de módulos supera 20
 
 ### ADR-003: Better Auth como solución de autenticación
 
-**Fecha:** Junio 2026  
-**Estado:** Aceptado
-
-**Contexto:**  
-La app requiere autenticación por número de teléfono (OTP SMS). Se priorizó portabilidad total de los datos de usuario y capacidad de migrar a infraestructura propia sin fricción.
-
-**Decisión:**  
-Usar Better Auth con Postgres propio como store de usuarios.
-
-**Consecuencias positivas:**
-
-- Open source, sin pricing por MAU.
-- Los datos de usuarios viven en el Postgres de la aplicación desde el día 1 — no hay migración futura.
-- Compatible con Express mediante middleware estándar.
-- Plugin de phone OTP disponible en el ecosistema.
-- JWTs estándar RS256 — compatibles con cualquier validador futuro (PostgREST, otros servicios).
-
-**Consecuencias negativas:**
-
-- No tiene SDK oficial de React Native. El cliente móvil consume la REST API de Better Auth directamente, lo que requiere implementar manualmente el flujo de token refresh (~1-2 días de trabajo adicional en la demo).
-- Proyecto más joven que alternativas como SuperTokens.
-
-**Alternativas descartadas:**
-
-- **Supabase Auth:** lock-in al ecosistema. Migración de hashes de contraseñas es compleja.
-- **Clerk:** SaaS puro, no self-hostable. $0.02/MAU, a 100K usuarios son ~$2,000/mes solo en auth.
-- **Firebase Auth:** lock-in a Google Cloud. Sin portabilidad.
-- **Keycloak:** sobredimensionado para este scope. Requiere JVM + configuración compleja.
+El texto vigente está en [ADR-003](../adr/ADR-003-better-auth.md).
 
 ---
 
@@ -717,6 +690,8 @@ La app necesita dos canales en tiempo real: tracking GPS del operador y chat cli
 
 **Decisión:**  
 Integrar Socket.io en el mismo proceso del servidor Express. (Histórico: Redis como adapter, descartado en DCC-19.)
+
+**Hoy:** Socket.io no está en el código. La app usa consultas periódicas ([ADR-032](../adr/ADR-032-consultas-periodicas.md)).
 
 **Consecuencias positivas:**
 
@@ -776,6 +751,8 @@ La plataforma retiene una comisión y transfiere el resto al operador. Se requie
 **Decisión:**  
 Usar Mercado Pago con el producto Marketplace para split automático.
 
+**Hoy:** el código crea una preferencia simple, sin split; la comisión solo se calcula y se guarda ([ADR-012](../adr/ADR-012-comision-solo-en-backend.md)). La pasarela real está en #27.
+
 **Consecuencias positivas:**
 
 - Cobertura nativa en Colombia (PSE, tarjeta crédito/débito).
@@ -786,7 +763,7 @@ Usar Mercado Pago con el producto Marketplace para split automático.
 **Consecuencias negativas:**
 
 - El producto Marketplace requiere aprobación de Mercado Pago Colombia, proceso que puede tomar 1-2 semanas. **Debe iniciarse en paralelo al desarrollo, no al final.**
-- Webhooks de confirmación de pago pueden tener latencia de segundos — el servicio no se activa instantáneamente tras el pago.
+- Webhooks de confirmación de pago pueden tener latencia de segundos: el pago no se ve confirmado al instante. El servicio pasa a `ACTIVE` al aceptar la cotización, antes del pago ([ADR-023](../adr/ADR-023-cambios-de-estado-condicionados.md)).
 
 **Alternativas descartadas:**
 
@@ -804,7 +781,7 @@ Usar Mercado Pago con el producto Marketplace para split automático.
 El proyecto tiene dos apps (mobile, backend) que comparten tipos TypeScript y schemas de validación Zod.
 
 **Decisión:**  
-Usar monorepo con npm workspaces y un paquete `@gruas/shared` para tipos y schemas compartidos.
+Usar monorepo con npm workspaces y un paquete `@destrabe/shared` para tipos y schemas compartidos.
 
 **Consecuencias positivas:**
 
@@ -833,8 +810,7 @@ Usar Plivo para envío de OTP.
 **Consecuencias positivas:**
 
 - 30-40% más barato que Twilio en tarifa base.
-- Verify API sin costo por autenticación — solo se paga el SMS entregado.
-- Fraud Shield incluido sin costo adicional.
+- El código envía un mensaje corriente por la API de mensajes, no usa la Verify API ([ADR-030](../adr/ADR-030-plivo-sin-sdk.md)).
 - API compatible con Twilio — migración trivial si es necesario.
 
 **Consecuencias negativas:**

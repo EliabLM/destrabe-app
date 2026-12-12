@@ -19,7 +19,7 @@ Antes, abrir la app sin red cerraba la sesión. Para volver a entrar hacía falt
 ## Consecuencias
 
 - Al cerrar sesión sin red, el token sigue activo en el servidor hasta que venza.
-- Un 401 falso cierra la sesión. Hoy pasa si falla la base de datos del backend (#166).
+- Un 401 falso cierra la sesión. Por eso el backend responde 5xx, y no 401, cuando no puede leer la sesión ([ADR-003](./ADR-003-better-auth.md)).
 - Un cliente entra sin tener perfil: el backend lo crea con su primer servicio. Un operador sí necesita el suyo.
 
 ## Alternativa descartada

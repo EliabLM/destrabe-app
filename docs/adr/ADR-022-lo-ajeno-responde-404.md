@@ -17,3 +17,4 @@ Si el recurso no existe o es de otra persona, la respuesta es la misma: 404 `NOT
 - El 403 queda para un rol que no puede usar la ruta.
 - Tres rutas anteriores todavía responden 403 a un cliente que no es el dueño: `POST /payments/:id/init`, `POST /quotes/:id/accept` y `PATCH /services/:id/status`. Cancelar un servicio `ACTIVE` con `reintentoPago` encendido sí responde 404. Una ruta nueva no debe copiar ese 403.
 - `GET /services/:id/quotes` también revela si el servicio existe: un operador ajeno recibe 200 con una lista vacía, y 404 si no existe.
+- Cotizar un servicio que ya no está abierto responde 409, y 404 si no existe. Un operador puede saber así que existe.
