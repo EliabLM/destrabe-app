@@ -7,8 +7,6 @@ import {
   updateLocationSchema,
 } from '../src';
 
-// DCC-03: límites de entrada en coordenadas, textos, URL y radio de búsqueda.
-
 const validService = {
   type: 'BREAKDOWN',
   originLat: 4.65,

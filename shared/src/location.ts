@@ -10,13 +10,8 @@ export interface LatLng {
   longitude: number;
 }
 
-/** Centro por defecto de los mapas: Cartagena de Indias. */
 export const DEFAULT_CENTER: LatLng = { latitude: 10.391, longitude: -75.479 };
 
-/**
- * Lee un centro `"lat,lng"` (p. ej. `EXPO_PUBLIC_DEFAULT_CENTER`). Si falta,
- * está mal formado o sale de rango, devuelve `DEFAULT_CENTER`.
- */
 export function parseDefaultCenter(raw: string | undefined): LatLng {
   if (!raw) return DEFAULT_CENTER;
   const parts = raw.split(',').map((p) => p.trim());
