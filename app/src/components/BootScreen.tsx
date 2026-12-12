@@ -1,8 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Truck } from 'lucide-react-native';
-import { Icon } from './ui/icon';
+import { BrandMark } from './BrandMark';
 import { Text } from './ui/text';
 
 export function BootScreen() {
@@ -11,7 +10,7 @@ export function BootScreen() {
       <StatusBar style="light" />
       <View className="flex-row items-center gap-3">
         <View className="size-12 items-center justify-center rounded-md bg-primary">
-          <Icon as={Truck} size={28} className="text-primary-foreground" />
+          <BrandMark size={29} />
         </View>
         <Text className="font-heading text-h1 text-card">Destrabe</Text>
       </View>

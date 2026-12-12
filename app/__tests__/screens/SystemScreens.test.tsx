@@ -23,6 +23,7 @@ describe('Arranque', () => {
 
     await render(<RootNavigator />);
 
+    expect(screen.getByTestId('logo-destrabe')).toBeOnTheScreen();
     expect(screen.getByText('Destrabe')).toBeOnTheScreen();
     expect(screen.getByLabelText('Abriendo Destrabe')).toBeOnTheScreen();
   });
