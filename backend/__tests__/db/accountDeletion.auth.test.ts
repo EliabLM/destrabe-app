@@ -74,7 +74,7 @@ const anonymized = {
   sessions: [],
 };
 
-describe('#204: eliminar la cuenta a la vez que Better Auth la escribe', () => {
+describe('#206: eliminar la cuenta a la vez que Better Auth la escribe', () => {
   it('ingresar con el borrado en curso no deja una sesión', async () => {
     const { token, userId } = await signIn();
     const code = await sendOtp(PHONE);
