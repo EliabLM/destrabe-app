@@ -16,7 +16,7 @@ vi.mock('../src/lib/auth', () => ({
 const prismaFindUniqueMock = vi.hoisted(() => vi.fn());
 const prismaCreateMock = vi.hoisted(() => vi.fn());
 const prismaUpdateMock = vi.hoisted(() => vi.fn());
-const prismaQueryRawMock = vi.hoisted(() => vi.fn());
+const prismaQueryRawMock = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
 
 vi.mock('../src/lib/prisma', () => {
   const client = {
