@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { prisma, resetDb } from './helpers';
+import { holdRow, race } from './race';
 import { createApp } from '../../src/app';
 
 vi.mock('../../src/lib/auth', () => ({
@@ -84,57 +85,7 @@ async function seed() {
   return { operatorProfileId: operator.id };
 }
 
-type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
-
-async function holdRow(lock: (tx: Tx) => Promise<unknown>) {
-  let release!: () => void;
-  const released = new Promise<void>((resolve) => (release = resolve));
-  let locked!: () => void;
-  const isLocked = new Promise<void>((resolve) => (locked = resolve));
-  const done = prisma.$transaction(
-    async (tx) => {
-      await lock(tx);
-      locked();
-      await released;
-    },
-    { timeout: 20000 },
-  );
-  await isLocked;
-  return async () => {
-    release();
-    await done;
-  };
-}
-
-async function blockedQueries() {
-  const [row] = await prisma.$queryRaw<{ count: number }[]>`
-    SELECT count(*)::int AS count FROM pg_stat_activity
-    WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-  return row!.count;
-}
-
 type Response = Awaited<ReturnType<typeof deleteMe>>;
-
-async function race(
-  first: () => Promise<Response>,
-  second: () => Promise<Response>,
-  release: () => Promise<void>,
-) {
-  let firstResponse: Promise<Response>;
-  let secondResponse: Promise<Response>;
-  try {
-    firstResponse = first();
-    await vi.waitFor(async () => expect(await blockedQueries()).toBe(1));
-    let settled = false;
-    secondResponse = second().finally(() => (settled = true));
-    await vi.waitFor(async () =>
-      expect(settled || (await blockedQueries()) === 2).toBe(true),
-    );
-  } finally {
-    await release();
-  }
-  return Promise.all([firstResponse, secondResponse]);
-}
 
 const quotedService = () =>
   prisma.service.findUniqueOrThrow({
@@ -301,5 +252,199 @@ describe('#202: eliminar la cuenta a la vez que se crea una solicitud', () => {
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('INVALID_TRANSITION');
     await expectNoDataLeft(res);
+  });
+});
+
+const createProfile = () =>
+  request(app)
+    .post('/api/operator/profile')
+    .set('Authorization', 'Bearer op-b')
+    .send({
+      truckType: 'grua',
+      licensePlate: 'BBB222',
+      photoUrl: 'https://example.com/grua.jpg',
+      available: true,
+      lastLatitude: 4.65,
+      lastLongitude: -74.1,
+    })
+    .then((res) => res);
+
+const updateLocation = () =>
+  request(app)
+    .patch('/api/operator/location')
+    .set('Authorization', 'Bearer op-a')
+    .send({ lastLatitude: 4.7, lastLongitude: -74.05, available: true })
+    .then((res) => res);
+
+const cleanProfile = {
+  available: false,
+  lastLatitude: null,
+  lastLongitude: null,
+  lastSeenAt: null,
+  photoUrl: null,
+  licensePlate: 'ELIMINADO',
+};
+
+const profileOf = (userId: string) =>
+  prisma.operatorProfile.findUnique({ where: { userId } });
+
+async function seedNewOperator() {
+  await prisma.user.create({
+    data: { id: 'op-b', phoneNumber: '+573000000302', role: 'OPERATOR' },
+  });
+}
+
+async function holdSessionOf(userId: string) {
+  await prisma.session.create({
+    data: {
+      id: 'session-1',
+      token: 'token-1',
+      userId,
+      expiresAt: new Date(Date.now() + 3600000),
+    },
+  });
+  return holdRow(
+    (tx) =>
+      tx.$queryRaw`SELECT id FROM "Session" WHERE id = 'session-1' FOR UPDATE`,
+  );
+}
+
+async function expectNoProfileData(creation: Response) {
+  const profile = await profileOf('op-b');
+  if (creation.status === 409) {
+    expect(profile).toBeNull();
+  } else {
+    expect(creation.status).toBe(201);
+    expect(profile).toMatchObject(cleanProfile);
+  }
+}
+
+async function expectCleanLocation(update: Response) {
+  expect([200, 409]).toContain(update.status);
+  expect(await profileOf('op-a')).toMatchObject(cleanProfile);
+}
+
+describe('#204: eliminar la cuenta a la vez que se escribe el perfil de operador', () => {
+  it('crear el perfil con el borrado en curso: se rechaza o queda limpio', async () => {
+    await seed();
+    await seedNewOperator();
+    const release = await holdSessionOf('op-b');
+
+    const [deletion, creation] = await race(
+      () => deleteMe('op-b'),
+      createProfile,
+      release,
+    );
+
+    expect(deletion.status).toBe(204);
+    await expectNoProfileData(creation);
+  });
+
+  it('borrar con la creación del perfil en curso: se rechaza o queda limpio', async () => {
+    await seed();
+    await seedNewOperator();
+    const release = await holdRow(
+      (tx) => tx.$executeRaw`LOCK TABLE "OperatorProfile" IN SHARE MODE`,
+    );
+
+    const [creation, deletion] = await race(
+      createProfile,
+      () => deleteMe('op-b'),
+      release,
+    );
+
+    expect(deletion.status).toBe(204);
+    await expectNoProfileData(creation);
+  });
+
+  it('actualizar la ubicación con el borrado en curso: el perfil queda limpio', async () => {
+    await seed();
+    const release = await holdSessionOf('op-a');
+
+    const [deletion, update] = await race(
+      () => deleteMe('op-a'),
+      updateLocation,
+      release,
+    );
+
+    expect(deletion.status).toBe(204);
+    await expectCleanLocation(update);
+  });
+
+  it('borrar con la ubicación actualizándose: el perfil queda limpio', async () => {
+    const { operatorProfileId } = await seed();
+    const release = await holdRow(
+      (tx) =>
+        tx.$queryRaw`SELECT id FROM "OperatorProfile" WHERE id = ${operatorProfileId} FOR NO KEY UPDATE`,
+    );
+
+    const [update, deletion] = await race(
+      updateLocation,
+      () => deleteMe('op-a'),
+      release,
+    );
+
+    expect(deletion.status).toBe(204);
+    await expectCleanLocation(update);
+  });
+
+  it('no deja crear el perfil en una cuenta ya eliminada', async () => {
+    await seedNewOperator();
+    expect((await deleteMe('op-b')).status).toBe(204);
+
+    const res = await createProfile();
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(await profileOf('op-b')).toBeNull();
+  });
+
+  it('no deja actualizar la ubicación de una cuenta ya eliminada', async () => {
+    await seed();
+    expect((await deleteMe('op-a')).status).toBe(204);
+
+    const res = await updateLocation();
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(await profileOf('op-a')).toMatchObject(cleanProfile);
+  });
+});
+
+describe('#204: eliminar la cuenta a la vez que el operador cotiza', () => {
+  it('la cotización se rechaza o queda creada antes del borrado', async () => {
+    const { operatorProfileId } = await seed();
+    await prisma.operatorProfile.update({
+      where: { id: operatorProfileId },
+      data: { available: true },
+    });
+    const release = await holdRow(
+      (tx) =>
+        tx.$queryRaw`SELECT id FROM "Service" WHERE id = 'svc-pending' FOR UPDATE`,
+    );
+
+    const [quotation, deletion] = await race(
+      () =>
+        request(app)
+          .post('/services/svc-pending/quotes')
+          .set('Authorization', 'Bearer op-a')
+          .send({ amount: 60000, note: 'Llego en diez minutos' })
+          .then((res) => res),
+      () => deleteMe('op-a'),
+      release,
+    );
+
+    expect(deletion.status).toBe(204);
+    const quote = await prisma.quote.findFirst({
+      where: { serviceId: 'svc-pending' },
+    });
+    if (quotation.status === 409) {
+      expect(quote).toBeNull();
+    } else {
+      expect(quotation.status).toBe(201);
+      expect(quote!.createdAt.getTime()).toBeLessThanOrEqual(
+        (await deletedAt('op-a'))!.getTime(),
+      );
+    }
   });
 });

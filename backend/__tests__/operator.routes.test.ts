@@ -16,16 +16,24 @@ vi.mock('../src/lib/auth', () => ({
 const prismaFindUniqueMock = vi.hoisted(() => vi.fn());
 const prismaCreateMock = vi.hoisted(() => vi.fn());
 const prismaUpdateMock = vi.hoisted(() => vi.fn());
+const prismaQueryRawMock = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
 
-vi.mock('../src/lib/prisma', () => ({
-  prisma: {
+vi.mock('../src/lib/prisma', () => {
+  const client = {
     operatorProfile: {
       findUnique: prismaFindUniqueMock,
       create: prismaCreateMock,
       update: prismaUpdateMock,
     },
-  },
-}));
+    $queryRaw: prismaQueryRawMock,
+  };
+  return {
+    prisma: {
+      ...client,
+      $transaction: (run: (tx: typeof client) => unknown) => run(client),
+    },
+  };
+});
 
 function mockSession(
   overrides: Partial<{ id: string; phone: string; role: string }> = {},
@@ -262,5 +270,26 @@ describe('PATCH /api/operator/location', () => {
 
     expect(res.status).toBe(404);
     expect(res.body).toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('perfil y ubicación de una cuenta eliminada', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prismaQueryRawMock.mockResolvedValue([{ deletedAt: new Date() }]);
+  });
+
+  it.each([
+    ['post', '/api/operator/profile', VALID_PROFILE_BODY],
+    ['patch', '/api/operator/location', VALID_LOCATION_BODY],
+  ] as const)('%s %s responde 409 y no escribe', async (method, path, body) => {
+    mockSession();
+
+    const res = await request(createApp())[method](path).send(body);
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(prismaCreateMock).not.toHaveBeenCalled();
+    expect(prismaUpdateMock).not.toHaveBeenCalled();
   });
 });

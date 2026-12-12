@@ -38,6 +38,8 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Sesión e ingreso: términos      | [ADR-027](./ADR-027-terminos-antes-del-registro.md)     | Sin aceptar los términos no se crea la cuenta                      |
 | Cuenta                          | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Borrar la cuenta la anonimiza                                      |
 | Solicitudes                     | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Crear una solicitud y eliminar la cuenta no corren a la vez        |
+| Perfil de operador y ubicación  | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Escribir el perfil y eliminar la cuenta no corren a la vez         |
+| Sesión e ingreso: borrado       | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Sin cambio de nombre ni teléfono; sin sesiones tras borrar         |
 | Invitaciones de operador        | [ADR-028](./ADR-028-invitaciones-de-operador.md)        | Invitación de un solo uso para un teléfono exacto                  |
 | Listas de datos propios         | [ADR-013](./ADR-013-identidad-desde-la-sesion.md)       | La identidad sale de la sesión, nunca de la consulta               |
 | Coordenadas y mapas             | [ADR-010](./ADR-010-coordenadas-en-colombia.md)         | Solo se aceptan puntos dentro de Colombia                          |

@@ -23,6 +23,7 @@ vi.mock('../src/lib/prisma', () => ({
   prisma: {
     user: { findUnique },
     service: { findUnique: vi.fn(async () => null) },
+    session: { deleteMany: vi.fn(async () => ({ count: 0 })) },
   },
 }));
 vi.mock('../src/lib/smsGuard', async (importOriginal) => ({

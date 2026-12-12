@@ -36,6 +36,12 @@ export const auth = betterAuth({
         return;
       }
       if (ctx.path === '/phone-number/verify') {
+        if (ctx.body?.updatePhoneNumber) {
+          throw new APIError('BAD_REQUEST', {
+            message: 'El número de teléfono no se puede cambiar',
+            code: 'PHONE_CHANGE_NOT_ALLOWED',
+          });
+        }
         const phone = ctx.body?.phoneNumber;
         if (typeof phone !== 'string') return;
         if (ctx.body?.acceptedTermsVersion === TERMS_VERSION) return;
@@ -64,6 +70,18 @@ export const auth = betterAuth({
         termsAcceptedAt: new Date(),
       });
     }),
+  },
+  disabledPaths: ['/update-user'],
+  databaseHooks: {
+    session: {
+      create: {
+        after: async (session) => {
+          await prisma.session.deleteMany({
+            where: { id: session.id, user: { deletedAt: { not: null } } },
+          });
+        },
+      },
+    },
   },
   plugins: [
     bearer(),
