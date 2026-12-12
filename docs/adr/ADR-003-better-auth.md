@@ -65,6 +65,10 @@ Express existente. Los detalles concretos surgidos en la fase de implementación
 - **Campos que solo escribe el servidor:** `role`, `termsVersion`, `termsAcceptedAt` y
   `deletedAt` llevan `input: false`. Sin eso, cualquiera podría darse un rol al registrarse o
   en `update-user`. Un campo nuevo de este tipo debe llevarlo también.
+- **Fallo al leer la sesión (#166):** `requireAuth` responde 401 solo si no hay sesión o si Better
+  Auth la rechaza con un 401. Cualquier otro error de `getSession`, como una caída de Postgres, va a
+  `errorHandler` y sale como 5xx (ADR-019). La app cierra la sesión local con un 401, así que
+  convertir esos fallos en 401 obligaba a pedir otro código por SMS.
 - **Correo temporal:** usa el dominio `.local` para no chocar con un registro por correo futuro.
 - **Filas caducadas:** Better Auth no borra las de `Session` y `Verification`. Lo hace cada hora
   `backend/src/jobs/authCleanup.job.ts` (#25); sin él las tablas solo crecen.

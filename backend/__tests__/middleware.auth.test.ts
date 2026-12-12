@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { UserRole } from '@destrabe/shared';
+import { APIError } from 'better-auth/api';
 
 /**
  * T7 — Middleware requireAuth + requireRole (REQ-008, REQ-009)
@@ -64,6 +65,31 @@ describe('requireAuth middleware (REQ-008)', () => {
     });
     expect(next).not.toHaveBeenCalled();
     expect((req as AuthedRequest).user).toBeUndefined();
+  });
+
+  it('responds 401 when Better Auth rejects the session with a 401', async () => {
+    getSessionMock.mockRejectedValue(
+      new APIError('UNAUTHORIZED', { code: 'FAILED_TO_GET_SESSION' }),
+    );
+    const res = makeRes();
+    const next = makeNext();
+
+    await requireAuth(makeReq() as never, res as never, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('passes any other failure to the error handler', async () => {
+    const failure = new APIError('INTERNAL_SERVER_ERROR');
+    getSessionMock.mockRejectedValue(failure);
+    const res = makeRes();
+    const next = makeNext();
+
+    await requireAuth(makeReq() as never, res as never, next);
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(failure);
   });
 
   it('sets req.user and calls next() when a valid session exists', async () => {
