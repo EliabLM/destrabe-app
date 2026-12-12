@@ -50,6 +50,14 @@ function esOtraDirectiva({ type, value }, texto, inicio, archivo) {
   );
 }
 
+export function clasificar(comentario, texto, archivo) {
+  const tipo = clasificarEslint(comentario);
+  if (tipo && tipo !== 'comentario') return tipo;
+  return esOtraDirectiva(comentario, texto, comentario.range[0], archivo)
+    ? 'permitido'
+    : 'comentario';
+}
+
 const sinComentarios = {
   meta: {
     type: 'suggestion',
@@ -67,19 +75,8 @@ const sinComentarios = {
     return {
       Program() {
         for (const comentario of sourceCode.getAllComments()) {
-          const tipo = clasificarEslint(comentario) ?? 'comentario';
+          const tipo = clasificar(comentario, sourceCode.text, filename);
           if (tipo === 'permitido') continue;
-          if (
-            tipo === 'comentario' &&
-            esOtraDirectiva(
-              comentario,
-              sourceCode.text,
-              comentario.range[0],
-              filename,
-            )
-          ) {
-            continue;
-          }
           context.report({ loc: comentario.loc, messageId: tipo });
         }
       },
