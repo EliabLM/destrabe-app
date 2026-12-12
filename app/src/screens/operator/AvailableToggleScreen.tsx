@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Power } from 'lucide-react-native';
 import { MapPicker } from '../../components/MapPicker';
 import { Alert } from '../../components/ui/alert';
@@ -17,7 +17,7 @@ import { cn } from '../../lib/utils';
 type Point = { lat: number; lng: number } | null;
 
 export default function AvailableToggleScreen() {
-  const [available, setAvailable] = useState(false);
+  const [available, setAvailable] = useState<boolean | null>(null);
   const [position, setPosition] = useState<Point>(null);
   const [saved, setSaved] = useState<Point>(null);
   const [reading, setReading] = useState(true);
@@ -60,7 +60,6 @@ export default function AvailableToggleScreen() {
     try {
       await updateLocation(req.payload);
       setAvailable(value);
-      setReadFailure(null);
     } catch (err: unknown) {
       setFailure({
         title:
@@ -78,6 +77,22 @@ export default function AvailableToggleScreen() {
     setPosition({ lat, lng });
     if (available) void apply({ lat, lng }, true);
   };
+
+  const status =
+    available === null
+      ? {
+          title: reading ? 'Consultando su estado' : 'Estado sin confirmar',
+          help: 'Todavía no sabemos si está disponible.',
+        }
+      : available
+        ? {
+            title: 'Disponible',
+            help: 'Puede ver y cotizar servicios cercanos.',
+          }
+        : {
+            title: 'No disponible',
+            help: 'No puede cotizar mientras esté así.',
+          };
 
   return (
     <ScrollView
@@ -102,21 +117,22 @@ export default function AvailableToggleScreen() {
           />
         </View>
         <View className="flex-1">
-          <Text className="font-heading-semibold text-h3">
-            {available ? 'Disponible' : 'No disponible'}
-          </Text>
+          <Text className="font-heading-semibold text-h3">{status.title}</Text>
           <Text className="text-body-sm text-muted-foreground">
-            {available
-              ? 'Puede ver y cotizar servicios cercanos.'
-              : 'No puede cotizar mientras esté así.'}
+            {status.help}
           </Text>
         </View>
-        <Switch
-          accessibilityLabel="Disponible"
-          checked={available}
-          loading={reading || saving}
-          onCheckedChange={(value) => void apply(position ?? saved, value)}
-        />
+        {available !== null && (
+          <Switch
+            accessibilityLabel="Disponible"
+            checked={available}
+            loading={saving}
+            onCheckedChange={(value) => void apply(position ?? saved, value)}
+          />
+        )}
+        {available === null && reading && (
+          <ActivityIndicator className="w-14 text-asfalto" />
+        )}
       </Card>
 
       {readFailure && (

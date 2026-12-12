@@ -136,7 +136,7 @@ describe('Disponibilidad', () => {
     );
   });
 
-  it('si no se pudo consultar, dice qué hacer y se quita al salir bien', async () => {
+  it('si no se pudo consultar, dice qué hacer y se quita al reintentar con éxito', async () => {
     api({ 'GET /api/me': 'offline' });
     await open();
     await screen.findByText('10.4000, -75.5100');
@@ -144,7 +144,8 @@ describe('Disponibilidad', () => {
       `No pudimos consultar su disponibilidad. ${NEXT}`,
     );
 
-    await userEvent.press(toggle());
+    api({ 'GET /api/me': [200, { operatorProfile: { available: true } }] });
+    await press('Reintentar');
 
     expect(
       await screen.findByText('Puede ver y cotizar servicios cercanos.'),

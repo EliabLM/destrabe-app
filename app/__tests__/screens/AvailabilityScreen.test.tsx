@@ -39,6 +39,7 @@ const me = (available: boolean, lat: number | null = null): Reply => [
 ];
 const OFF_HELP = 'No puede cotizar mientras esté así.';
 const ON_HELP = 'Puede ver y cotizar servicios cercanos.';
+const UNKNOWN_HELP = 'Todavía no sabemos si está disponible.';
 const NO_GPS =
   'No tenemos la ubicación del teléfono. Toque el mapa para marcar dónde está.';
 
@@ -49,6 +50,14 @@ const open = () =>
     </NavigationContainer>,
   );
 const toggle = () => screen.getByRole('switch', { name: 'Disponible' });
+const expectNoState = () => {
+  expect(screen.getByText(UNKNOWN_HELP)).toBeVisible();
+  expect(screen.queryByRole('switch')).not.toBeOnTheScreen();
+  expect(screen.getAllByText('Disponible')).toHaveLength(1);
+  expect(screen.queryByText('No disponible')).not.toBeOnTheScreen();
+  expect(screen.queryByText(ON_HELP)).not.toBeOnTheScreen();
+  expect(screen.queryByText(OFF_HELP)).not.toBeOnTheScreen();
+};
 
 describe('Disponibilidad', () => {
   beforeEach(() => {
@@ -193,12 +202,28 @@ describe('Disponibilidad', () => {
     expect(screen.queryByText(OFF_HELP)).not.toBeOnTheScreen();
   });
 
+  it('mientras consulta, no afirma ningún estado', async () => {
+    const { calls } = fakeApi({ 'GET /api/me': 'pending' });
+    await open();
+    await screen.findByText('10.3997, -75.5144');
+
+    expectNoState();
+    expect(screen.getByText('Consultando su estado')).toBeVisible();
+
+    await fireEvent(screen.getByTestId('mapbox-map'), 'press', {
+      geometry: { type: 'Point', coordinates: [-75.5, 10.4] },
+    });
+    expect(calls).toEqual(['GET /api/me']);
+  });
+
   it('si no se pudo consultar el estado, permite reintentar', async () => {
     fakeApi({ 'GET /api/me': 'offline' });
     await open();
     expect(
       await screen.findByText(/No pudimos consultar su disponibilidad\./),
     ).toBeVisible();
+    expectNoState();
+    expect(screen.getByText('Estado sin confirmar')).toBeVisible();
 
     fakeApi({
       'GET /api/me': me(true),
