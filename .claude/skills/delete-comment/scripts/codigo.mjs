@@ -140,3 +140,71 @@ export function diferencia(antes, despues, archivo) {
     return `no se pudo leer: ${error.message}`;
   }
 }
+
+function leerZonas(texto, archivo) {
+  const arbol = leerArbol(texto, archivo);
+  const jsxVacios = [];
+  const catchVacios = [];
+  const visitar = (nodo) => {
+    const rango = { inicio: nodo.getStart(arbol), fin: nodo.end };
+    if (ts.isJsxExpression(nodo) && !nodo.expression) jsxVacios.push(rango);
+    if (
+      ts.isBlock(nodo) &&
+      ts.isCatchClause(nodo.parent) &&
+      nodo.statements.length === 0
+    ) {
+      catchVacios.push(rango);
+    }
+    ts.forEachChild(nodo, visitar);
+  };
+  visitar(arbol);
+  return { jsxVacios, catchVacios };
+}
+
+const contiene = (zona, { inicio, fin }) =>
+  zona.inicio <= inicio && fin <= zona.fin;
+
+export function leerBorrables(texto, archivo) {
+  const { catchVacios } = leerZonas(texto, archivo);
+  return leerComentarios(texto, archivo)
+    .filter(({ tipo }) => tipo === 'comentario')
+    .map((comentario) => ({
+      ...comentario,
+      queda: catchVacios.some((zona) => contiene(zona, comentario)),
+    }));
+}
+
+function cortar(texto, { inicio, fin }) {
+  const antes = texto.slice(0, inicio);
+  const despues = texto.slice(fin);
+  const principio = antes.slice(antes.lastIndexOf('\n') + 1);
+  const salto = despues.indexOf('\n');
+  const resto = salto === -1 ? despues : despues.slice(0, salto);
+  if (resto.trim()) {
+    return /\S$/.test(antes) ? `${antes} ${despues}` : antes + despues;
+  }
+  if (principio.trim()) return antes.trimEnd() + despues.slice(resto.length);
+  return (
+    antes.slice(0, antes.length - principio.length) +
+    despues.slice(salto === -1 ? despues.length : salto + 1)
+  );
+}
+
+export function quitarComentarios(texto, archivo, borrar) {
+  const { jsxVacios } = leerZonas(texto, archivo);
+  const todos = leerComentarios(texto, archivo);
+  const seVa = (c) => borrar.some(({ inicio }) => inicio === c.inicio);
+  const rangos = new Map();
+  for (const comentario of borrar) {
+    const jsx = jsxVacios.find(
+      (zona) =>
+        contiene(zona, comentario) &&
+        todos.filter((c) => contiene(zona, c)).every(seVa),
+    );
+    const rango = jsx ?? comentario;
+    rangos.set(rango.inicio, rango);
+  }
+  return [...rangos.values()]
+    .sort((a, b) => b.inicio - a.inicio)
+    .reduce(cortar, texto);
+}
