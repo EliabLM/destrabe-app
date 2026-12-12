@@ -9,7 +9,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Alert } from '../../components/ui/alert';
 import { getMe } from '../../lib/apiMe';
+import { nextStep } from '../../lib/userMessage';
 import { authStore } from '../../stores/authStore';
 import type { OnboardingStackParamList } from '../../navigation/OnboardingStack';
 
@@ -19,12 +21,15 @@ export default function RolePickerScreen() {
   const nav = useNavigation<Nav>();
   const user = authStore((s) => s.user);
   const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     checkProfile();
   }, []);
 
   const checkProfile = async () => {
+    setFailure(null);
+    setLoading(true);
     try {
       const me = await getMe();
       if (me.operatorProfile) {
@@ -32,8 +37,8 @@ export default function RolePickerScreen() {
         authStore.setState({ profileReady: true });
         return;
       }
-    } catch {
-      // /api/me may fail; continue to manual onboarding
+    } catch (err: unknown) {
+      setFailure(nextStep(err));
     }
     setLoading(false);
   };
@@ -46,6 +51,23 @@ export default function RolePickerScreen() {
         <View style={styles.center}>
           <ActivityIndicator size="large" />
           <Text style={styles.loadingText}>Verificando perfil...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (failure) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.inner}>
+          <Alert
+            variant="danger"
+            title="No pudimos verificar su perfil."
+            actionLabel="Reintentar"
+            onAction={() => void checkProfile()}
+          >
+            {failure}
+          </Alert>
         </View>
       </SafeAreaView>
     );
