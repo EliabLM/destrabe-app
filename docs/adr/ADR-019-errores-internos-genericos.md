@@ -1,6 +1,6 @@
 # ADR-019: los errores internos no salen en la respuesta
 
-**Fecha:** 18 de noviembre de 2026 (#24)
+**Fecha:** 18 de noviembre de 2026 (#24, #170)
 **Estado:** Aceptado
 **Aplica a:** `backend/src/middleware/errorHandler.ts` y toda ruta que responda un 5xx
 
@@ -16,7 +16,6 @@ Un error que llega a `errorHandler` y termina en 5xx responde un mensaje genéri
 
 Estas respuestas no pasan por `errorHandler`:
 
-- **Invitaciones:** las dos rutas de `invitations.routes.ts` responden 500 sin `requestId` y descartan el error, que no queda en el log. Se arregla en #170.
 - **Ingreso:** Better Auth responde los errores de `/api/auth`. Los 503 de los límites de SMS llevan un mensaje escrito para el usuario.
 - **Salud:** `/health` y `/health/ready` responden 503 con `{ status: 'unavailable' }`.
 

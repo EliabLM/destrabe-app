@@ -63,4 +63,46 @@ describe('log redaction (DCC-17)', () => {
       'call +57******4567 or 300***4567',
     );
   });
+
+  it('redacts hyphenated headers at the top level of an event', () => {
+    const logs = captureLogs();
+
+    logs.logger.info(
+      { 'set-cookie': [COOKIE], 'x-webhook-token': TOKEN },
+      'headers',
+    );
+    logs.logger.child({ 'set-cookie': COOKIE }).info('bound');
+
+    expect(logs.entries()).toMatchObject([
+      { 'set-cookie': '[REDACTED]', 'x-webhook-token': '[REDACTED]' },
+      { 'set-cookie': '[REDACTED]' },
+    ]);
+    expect(logs.text()).not.toContain('cookie-secret-xyz');
+    expect(logs.text()).not.toContain(TOKEN);
+  });
+
+  it('masks a circular error property without changing the error', () => {
+    const logs = captureLogs();
+    const meta: Record<string, unknown> = {
+      phone: PHONE,
+      at: new Date(0),
+      detail: PHONE,
+    };
+    meta.self = meta;
+    const err = Object.assign(new Error('failed'), { meta });
+
+    logs.logger.error({ err }, 'failed');
+
+    expect(logs.entries()[0]).toMatchObject({
+      err: {
+        meta: {
+          at: '1970-01-01T00:00:00.000Z',
+          detail: '+57******4567',
+          self: '[Circular]',
+        },
+      },
+    });
+    expect(logs.text()).not.toContain(PHONE);
+    expect(meta.detail).toBe(PHONE);
+  });
 });

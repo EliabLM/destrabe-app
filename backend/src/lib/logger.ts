@@ -19,32 +19,45 @@ const SENSITIVE_KEYS = [
 ];
 
 export const REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => {
-  const prop = /^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `["${key}"]`;
-  return [`*${prop}`, `*.*${prop}`];
-}).concat(SENSITIVE_KEYS.filter((key) => !key.includes('-')));
+  const plain = /^[A-Za-z_$][\w$]*$/.test(key);
+  const prop = plain ? `.${key}` : `["${key}"]`;
+  return [plain ? key : prop, `*${prop}`, `*.*${prop}`];
+});
 
 const PHONE_IN_TEXT = /\+?\d{10,15}/g;
+const HEX_SECRET_IN_TEXT = /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/gi;
 
 export function maskPhonesInText(text: string): string {
   return text.replace(PHONE_IN_TEXT, (match) => maskPhone(match));
 }
 
+function maskDeep(value: unknown, ancestors = new Set<object>()): unknown {
+  if (typeof value === 'string') {
+    return maskPhonesInText(value.replace(HEX_SECRET_IN_TEXT, '[REDACTED]'));
+  }
+  if (!value || typeof value !== 'object') return value;
+  if (ancestors.has(value)) return '[Circular]';
+  const json = (value as { toJSON?: unknown }).toJSON;
+  if (typeof json === 'function') {
+    return maskDeep(json.call(value), ancestors);
+  }
+  ancestors.add(value);
+  const masked = Array.isArray(value)
+    ? value.map((item) => maskDeep(item, ancestors))
+    : Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [
+          key,
+          maskDeep(item, ancestors),
+        ]),
+      );
+  ancestors.delete(value);
+  return masked;
+}
+
 export function serializeError(err: unknown) {
-  const base = (
-    err instanceof Error ? pino.stdSerializers.err(err) : err
+  return maskDeep(
+    err instanceof Error ? pino.stdSerializers.err(err) : err,
   ) as pino.SerializedError;
-  if (!base || typeof base !== 'object') return base;
-  return {
-    ...base,
-    message:
-      typeof base.message === 'string'
-        ? maskPhonesInText(base.message)
-        : base.message,
-    stack:
-      typeof base.stack === 'string'
-        ? maskPhonesInText(base.stack)
-        : base.stack,
-  };
 }
 
 export interface LoggerOptions {
