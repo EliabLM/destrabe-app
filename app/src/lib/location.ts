@@ -54,14 +54,15 @@ export function withTimeout<T>(
 
 export type AvailabilityRequest =
   | { kind: 'needs-location' }
-  | { kind: 'local-only' }
   | {
       kind: 'send';
-      payload: {
-        lastLatitude: number;
-        lastLongitude: number;
-        available: boolean;
-      };
+      payload:
+        | { available: false }
+        | {
+            lastLatitude: number;
+            lastLongitude: number;
+            available: boolean;
+          };
     };
 
 export function availabilityRequest(
@@ -69,7 +70,9 @@ export function availabilityRequest(
   available: boolean,
 ): AvailabilityRequest {
   if (!position) {
-    return available ? { kind: 'needs-location' } : { kind: 'local-only' };
+    return available
+      ? { kind: 'needs-location' }
+      : { kind: 'send', payload: { available: false } };
   }
   return {
     kind: 'send',

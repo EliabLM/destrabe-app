@@ -36,11 +36,28 @@ export const createOperatorProfileSchema = z.object({
   lastLongitude: longitudeSchema.optional(),
 });
 
-export const updateLocationSchema = z.object({
-  lastLatitude: latitudeSchema,
-  lastLongitude: longitudeSchema,
-  available: z.boolean().optional(),
-});
+export const updateLocationSchema = z
+  .object({
+    lastLatitude: latitudeSchema.optional(),
+    lastLongitude: longitudeSchema.optional(),
+    available: z.boolean().optional(),
+  })
+  .superRefine((body, ctx) => {
+    const onlyTurningOff =
+      body.available === false &&
+      body.lastLatitude === undefined &&
+      body.lastLongitude === undefined;
+    if (onlyTurningOff) return;
+    for (const field of ['lastLatitude', 'lastLongitude'] as const) {
+      if (body[field] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [field],
+          message: `${field} is required`,
+        });
+      }
+    }
+  });
 
 export const listOperatorServicesQuerySchema = listServicesQuerySchema
   .extend({
