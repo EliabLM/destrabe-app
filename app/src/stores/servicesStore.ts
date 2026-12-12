@@ -11,9 +11,7 @@ export interface ServiceItem {
   description?: string | null;
   photoUrl?: string | null;
   expiresAt?: string;
-  /** Solo en el detalle del dueño. */
   acceptedQuoteId?: string | null;
-  /** Solo en `/services/nearby` (desde #57). */
   quoteCount?: number | null;
   createdAt?: string;
   payment?: {

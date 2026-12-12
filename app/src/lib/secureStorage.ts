@@ -38,7 +38,6 @@ export const secureStorage = {
     await SecureStore.deleteItemAsync(USER_ID_KEY);
   },
 
-  /** Últimos feature flags conocidos (JSON `{ userId, features }`). */
   async getFeatures(): Promise<string | null> {
     try {
       return await SecureStore.getItemAsync(FEATURES_KEY);
@@ -51,7 +50,6 @@ export const secureStorage = {
     await SecureStore.setItemAsync(FEATURES_KEY, value);
   },
 
-  /** La bienvenida se ve una vez por teléfono: `clearAll` no la borra. */
   async wasWelcomed(userId: string): Promise<boolean> {
     try {
       return (

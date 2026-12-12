@@ -67,7 +67,6 @@ function Row({
   );
 }
 
-/** El operador ve además su vehículo; si no carga, basta el rol. */
 function useVehicle(isOperator: boolean) {
   const [vehicle, setVehicle] = useState<string | null>(null);
   useEffect(() => {
@@ -83,12 +82,10 @@ function useVehicle(isOperator: boolean) {
   return vehicle;
 }
 
-/** Cuenta (cliente y operador): datos, textos legales, salir y eliminar. */
 export default function AccountScreen() {
   const phone = authStore((s) => s.user?.phone);
   const isOperator = authStore((s) => s.user?.role === UserRole.OPERATOR);
   const vehicle = useVehicle(isOperator);
-  // Solo el cliente navega desde aquí; el operador la ve como pestaña.
   const navigation =
     useNavigation<NativeStackNavigationProp<ClientStackParamList>>();
   const [dialog, setDialog] = useState<'logout' | 'delete' | 'active' | null>(

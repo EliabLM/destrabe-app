@@ -1,12 +1,6 @@
-// La API simulada de las pruebas de pantalla. Se cambia el adaptador de axios:
-// las funciones `api*.ts` y sus interceptores corren de verdad.
 import { AxiosError, type AxiosResponse } from 'axios';
 import { api } from '../../src/lib/api';
 
-/**
- * `[estado, cuerpo, cabeceras]`, `'offline'` para una petición sin respuesta o
- * `'pending'` para una que sigue en camino.
- */
 export type Reply =
   [number, unknown?, Record<string, string>?] | 'offline' | 'pending';
 
@@ -20,9 +14,6 @@ afterEach(() => {
   }
 });
 
-/**
- * Responde por `"MÉTODO /ruta"` y devuelve las peticiones hechas y sus cuerpos.
- */
 export function fakeApi(routes: Record<string, Reply>) {
   const calls: string[] = [];
   const bodies: unknown[] = [];

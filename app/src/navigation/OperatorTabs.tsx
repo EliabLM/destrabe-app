@@ -7,7 +7,6 @@ import AvailableToggleScreen from '../screens/operator/AvailableToggleScreen';
 import NearbyServicesScreen from '../screens/operator/NearbyServicesScreen';
 import ActiveServiceScreen from '../screens/operator/ActiveServiceScreen';
 
-// El nombre de cada ruta es también el texto de su pestaña.
 export type OperatorTabParamList = {
   Disponible: undefined;
   Cercanos: undefined;

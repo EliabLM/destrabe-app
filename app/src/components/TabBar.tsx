@@ -1,4 +1,3 @@
-// Barra de pestañas del Design: la elegida lleva el icono sobre una píldora.
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';

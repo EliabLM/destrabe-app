@@ -8,16 +8,6 @@ import { OperatorTabs } from './OperatorTabs';
 import OfflineScreen from '../screens/OfflineScreen';
 import AdminScreen from '../screens/AdminScreen';
 
-/**
- * RootNavigator conditionally renders the correct stack
- * based on authStore state:
- *  - No token              → AuthStack
- *  - Token + no user       → arranque, o Sin conexión si no se pudo validar
- *  - ADMIN                 → aviso de panel de administración
- *  - Token + user + no profile → OnboardingStack
- *  - CLIENT (profile ready) → ClientStack
- *  - OPERATOR (profile ready) → OperatorTabs
- */
 export function RootNavigator() {
   const token = authStore((s) => s.token);
   const user = authStore((s) => s.user);

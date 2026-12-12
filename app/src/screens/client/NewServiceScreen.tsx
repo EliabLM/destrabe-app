@@ -41,7 +41,6 @@ export default function NewServiceScreen() {
   const [dest, setDest] = useState<Point>(null);
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  // Corta un segundo toque que llegue antes de redibujar el botón.
   const sending = useRef(false);
 
   const isTransfer = type === 'TRANSFER';
@@ -136,7 +135,6 @@ export default function NewServiceScreen() {
             error={descError}
             disabled={submitting}
             multiline
-            // Con tope, un texto largo se desplaza dentro del campo.
             inputClassName="max-h-40"
           />
 

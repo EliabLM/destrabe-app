@@ -1,7 +1,4 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// Tokens del Design (#130). Los colores están en `global.css` y la tipografía en
-// `src/lib/typography.json` (cada familia trae su peso).
-// El espaciado es la escala de Tailwind (pasos de 4 px, ver `metro.config.js`).
 const { hairlineWidth } = require('nativewind/theme');
 const { fontFamily, fontSize } = require('./src/lib/typography.json');
 
@@ -52,8 +49,6 @@ module.exports = {
       minHeight: { touch: '44px' },
     },
   },
-  // `font-medium` y `font-semibold` eligen una familia; con un `fontWeight`
-  // encima, Android falsea el peso o cae en la fuente del sistema.
   corePlugins: { fontWeight: false },
   plugins: [require('tailwindcss-animate')],
 };

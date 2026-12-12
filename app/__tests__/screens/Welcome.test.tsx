@@ -12,7 +12,6 @@ import { fakeApi } from '../helpers/fakeApi';
 
 const WELCOME = 'Bienvenido a Destrabe';
 
-/** Entra con el código como una persona y deja la app donde quede. */
 async function signIn(id: string, me: { role?: string; profile?: boolean }) {
   fakeApi({
     'POST /api/auth/phone-number/send-otp': [200, {}],

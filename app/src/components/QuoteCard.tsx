@@ -13,19 +13,15 @@ import { Icon } from './ui/icon';
 import { Text } from './ui/text';
 
 interface QuoteCardProps {
-  /** El importe a mostrar, ya decidido por la pantalla según el rol. */
   amount: number;
-  /** Aclaración bajo el importe. */
   amountNote?: string;
   estimatedMinutes?: number | null;
   truckType?: string;
   licensePlate?: string;
   note?: string | null;
-  /** Sin él no hay botón. */
   onAccept?: () => void;
   accepting?: boolean;
   disabled?: boolean;
-  /** La cotización aceptada. */
   selected?: boolean;
 }
 

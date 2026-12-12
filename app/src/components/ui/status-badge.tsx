@@ -1,5 +1,3 @@
-// react-native-reusables: Badge con las variantes de estado. Punto y texto,
-// para no depender solo del color.
 import * as React from 'react';
 import { View } from 'react-native';
 import { statusStyle, type StatusVariant } from '../../lib/status';

@@ -9,7 +9,6 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Request interceptor: inject Bearer token
 api.interceptors.request.use((config) => {
   const token = authStore.getState().token;
   if (token) {
@@ -18,13 +17,11 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor: 401 → logout
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       const current = authStore.getState();
-      // A late 401 from a previous session must not log out a newer login.
       if (
         current.token &&
         error.config?.headers?.Authorization === `Bearer ${current.token}`

@@ -1,6 +1,5 @@
 import { toUserMessage } from './userMessage';
 
-/** Lo mínimo de un esquema zod (v3 o v4) que usa este módulo. */
 interface SafeParseSchema {
   safeParse(value: unknown):
     | { success: true }
@@ -10,7 +9,6 @@ interface SafeParseSchema {
       };
 }
 
-/** Etiquetas en español de los campos que validan los esquemas compartidos. */
 const FIELD_LABELS: Record<string, string> = {
   originLat: 'Latitud de origen (entre -90 y 90)',
   originLng: 'Longitud de origen (entre -180 y 180)',
@@ -24,10 +22,6 @@ const FIELD_LABELS: Record<string, string> = {
   licensePlate: 'Placa (formato AAA123 o AAA12B)',
 };
 
-/**
- * Valida `payload` con el esquema compartido que aplica el backend y devuelve
- * un mensaje en español con los campos inválidos, o `null` si es válido.
- */
 export function validationMessage(
   schema: SafeParseSchema,
   payload: unknown,
@@ -42,7 +36,6 @@ export function validationMessage(
     .join('\n')}`;
 }
 
-/** Mensaje en español de un error de la API (ver `toUserMessage`). */
 export function apiErrorMessage(err: unknown, fallback: string): string {
   return toUserMessage(err, fallback);
 }

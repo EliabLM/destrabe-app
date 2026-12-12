@@ -27,11 +27,10 @@ export default function RolePickerScreen() {
   const checkProfile = async () => {
     try {
       const me = await getMe();
-      // If operatorProfile already exists, mark profileReady
       if (me.operatorProfile) {
         authStore.getState().setUser(user);
         authStore.setState({ profileReady: true });
-        return; // RootStack will re-render to OperatorTabs
+        return;
       }
     } catch {
       // /api/me may fail; continue to manual onboarding

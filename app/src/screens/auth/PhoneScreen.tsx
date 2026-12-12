@@ -57,9 +57,7 @@ function LegalLink({
 export default function PhoneScreen() {
   const nav = useNavigation<Nav>();
   const [digits, setDigits] = useState('');
-  // DCC-14: nunca premarcada.
   const [accepted, setAccepted] = useState(false);
-  // Qué falta ya se señaló; cada mensaje se quita solo al corregir su dato.
   const [checkPhone, setCheckPhone] = useState(false);
   const [checkTerms, setCheckTerms] = useState(false);
   const [sending, setSending] = useState(false);
@@ -81,7 +79,6 @@ export default function PhoneScreen() {
       await otpSend(toE164(digits));
       nav.navigate('Code', { phoneNumber: toE164(digits) });
     } catch (err: unknown) {
-      // Una falla del servidor al enviar se dice como la dice el Design.
       const status = isAxiosError(err) ? err.response?.status : undefined;
       setSendError(
         status && status >= 500 ? SEND_ERROR : toUserMessage(err, SEND_ERROR),

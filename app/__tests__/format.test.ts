@@ -17,7 +17,6 @@ describe('formatCop (#130)', () => {
 });
 
 describe('formatDate (#130)', () => {
-  // Fechas construidas en hora local: la app usa la hora del teléfono.
   const now = new Date(2026, 11, 7, 18, 0);
   const iso = (...parts: [number, number, number, number, number]) =>
     new Date(...parts).toISOString();

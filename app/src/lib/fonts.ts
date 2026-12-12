@@ -1,5 +1,3 @@
-// Archivo (títulos e importes) e Inter (texto), con los nombres que usa
-// `typography.json`. Se importa cada peso por su ruta para no empaquetar los 18.
 import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
 import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
 import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';

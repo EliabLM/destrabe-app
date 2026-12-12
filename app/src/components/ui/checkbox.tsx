@@ -1,4 +1,3 @@
-// react-native-reusables: casilla. Toda la fila es el área táctil.
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { Check } from 'lucide-react-native';
@@ -10,11 +9,9 @@ interface CheckboxProps {
   label: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
-  /** Borde rojo: falta marcarla. */
   invalid?: boolean;
   disabled?: boolean;
   className?: string;
-  /** Texto con enlaces en lugar de `label` (que queda para el lector). */
   children?: React.ReactNode;
 }
 
@@ -52,7 +49,6 @@ export function Checkbox({
     onPress: toggle,
   } as const;
 
-  // Con enlaces, casilla y texto van aparte: el lector llega a cada enlace.
   if (children != null) {
     return (
       <View className={row}>

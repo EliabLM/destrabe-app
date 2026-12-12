@@ -1,5 +1,3 @@
-// Hoja inferior (no existe en react-native-reusables): formularios cortos con
-// el teclado abierto y el pulgar a mano.
 import * as React from 'react';
 import {
   KeyboardAvoidingView,
@@ -15,7 +13,6 @@ interface SheetProps {
   visible: boolean;
   title: string;
   onClose: () => void;
-  /** `false` mientras se envía: ni tocar fuera ni atrás la cierran. */
   dismissible?: boolean;
   children: React.ReactNode;
 }

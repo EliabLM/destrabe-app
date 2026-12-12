@@ -16,7 +16,6 @@ import '../global.css';
 export default function App() {
   const hydrated = authStore((s) => s.hydrated);
   const [envState] = useState(() => loadEnv());
-  // Si una fuente falla, se abre igual con la del sistema.
   const [fontsLoaded, fontsError] = useFonts(FONTS);
 
   useEffect(() => {

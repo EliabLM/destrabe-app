@@ -1,6 +1,3 @@
-// Etiqueta y color de cada estado (#130). Todas las pantallas leen de aquí.
-
-/** Colores semánticos del tema (`bg-<variant>`, `text-<variant>-foreground`). */
 export type StatusVariant =
   'warning' | 'info' | 'success' | 'neutral' | 'danger';
 
@@ -22,11 +19,9 @@ export const PAYMENT_STATUS = {
   CONFIRMED: { label: 'Pago confirmado', variant: 'success' },
   FAILED: { label: 'Pago rechazado', variant: 'danger' },
   CANCELLED: { label: 'Pago cancelado', variant: 'neutral' },
-  // Neutro, como un pago cerrado (confirmado por Diseño).
   REFUNDED: { label: 'Pago reembolsado', variant: 'neutral' },
 } as const satisfies Record<string, StatusStyle>;
 
-/** Un estado que la app no conoce se muestra tal cual, en neutro. */
 export function statusStyle(
   kind: 'service' | 'payment',
   status: string,
@@ -36,12 +31,10 @@ export function statusStyle(
   return map[status] ?? { label: status, variant: 'neutral' };
 }
 
-/** Etiqueta del pago. */
 export function paymentLabel(status: string): string {
   return statusStyle('payment', status).label;
 }
 
-/** Nombre en pantalla del tipo de servicio; en el código sigue siendo TRANSFER. */
 export function serviceTypeLabel(type: string): string {
   return type === 'BREAKDOWN' ? 'Avería' : 'Traslado';
 }

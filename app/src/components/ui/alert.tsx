@@ -1,4 +1,3 @@
-// react-native-reusables: aviso dentro de la pantalla.
 import * as React from 'react';
 import { View } from 'react-native';
 import { CircleAlert, CircleCheck, Info } from 'lucide-react-native';
@@ -25,7 +24,6 @@ const VARIANTS = {
 
 interface AlertProps {
   variant?: keyof typeof VARIANTS;
-  /** En negrita, antes del texto. */
   title?: string;
   children: React.ReactNode;
   actionLabel?: string;
@@ -44,7 +42,6 @@ export function Alert({
     <View className={cn('flex-row items-start gap-2.5 rounded-md p-3.5', box)}>
       <Icon as={icon} className={text} />
       <View className="flex-1 items-start gap-2">
-        {/* El rol va en el texto: en el contenedor taparía el botón al lector. */}
         <Text role="alert" className={cn('text-body-sm', text)}>
           {title && (
             <Text className={cn('font-semibold text-body-sm', text)}>

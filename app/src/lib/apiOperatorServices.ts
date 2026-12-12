@@ -4,10 +4,6 @@ import {
 } from '@destrabe/shared';
 import { api } from './api';
 
-/**
- * Servicios ACTIVE asignados al operador de la sesión.
- * GET /api/operator/services?status=ACTIVE (requiere el flag serviciosOperador)
- */
 export async function listActiveOperatorServices(): Promise<
   OperatorServiceItem[]
 > {

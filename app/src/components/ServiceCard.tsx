@@ -22,11 +22,8 @@ interface ServiceCardProps {
   >;
   onPress?: () => void;
   showLocation?: boolean;
-  /** La descripción entera; en las listas se corta a dos líneas. */
   full?: boolean;
-  /** Reemplaza a la fecha (p. ej. «Hace 2 min»). */
   when?: string;
-  /** Pie de la tarjeta. Si trae botones, no pase `onPress`. */
   children?: React.ReactNode;
 }
 

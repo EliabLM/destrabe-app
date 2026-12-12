@@ -9,7 +9,6 @@ export interface PagerState {
   error: string | null;
 }
 
-/** Holds one authenticated listing; stale async results cannot cross sessions or refreshes. */
 export function createServicesPager(
   identity: () => string | null,
   fetchPage: (cursor?: string) => Promise<ListServicesResponse>,
@@ -42,10 +41,8 @@ export function createServicesPager(
   const sync = () => {
     if (owner !== identity()) reset();
   };
-  /** `quiet`: el reintento automático deja el aviso puesto mientras pide. */
   const loadMore = async ({ quiet = false } = {}) => {
     sync();
-    // Si la persona reintenta con uno en camino, se quita el aviso: se ve la carga.
     if (!quiet && state.loading && state.error) {
       emit({ ...state, error: null });
     }

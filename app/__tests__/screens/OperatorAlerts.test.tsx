@@ -1,5 +1,3 @@
-// Avisos de error del operador (#139, tablero O13): junto a lo que falló, qué
-// pasó y qué hacer, y se quitan al reintentar o al salir bien.
 import React from 'react';
 import {
   act,
@@ -35,7 +33,6 @@ const SERVICE = {
   createdAt: '2026-12-07T10:00:00.000Z',
   quoteCount: 0,
 };
-// La lista del operador tiene un esquema estricto: solo estos campos.
 const ACTIVE = {
   items: [
     {

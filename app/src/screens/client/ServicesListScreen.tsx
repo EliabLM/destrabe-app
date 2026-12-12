@@ -21,7 +21,6 @@ import type { ClientStackParamList } from '../../navigation/ClientStack';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'ServicesList'>;
 
-/** Cada cuánto se reintenta sin conexión. */
 const OFFLINE_RETRY_MS = 5_000;
 
 export default function ServicesListScreen() {
@@ -51,7 +50,6 @@ export default function ServicesListScreen() {
   const { items: services, loading, error, initialized, nextCursor } = page;
   const offline = error === OFFLINE_MESSAGE;
 
-  // A focus/identity change starts a fresh traversal. Unmount invalidates late responses.
   useFocusEffect(
     useCallback(() => {
       void pager.refresh();
@@ -100,7 +98,6 @@ export default function ServicesListScreen() {
             }
           />
         )}
-        // El espacio de abajo es para que el botón no tape la última tarjeta.
         contentContainerClassName="grow gap-3 p-4 pb-24"
         onEndReached={() => {
           if (nextCursor && !loading && !error) void pager.loadMore();

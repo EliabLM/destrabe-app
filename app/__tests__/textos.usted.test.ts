@@ -1,6 +1,3 @@
-// Guardia de textos (#139): falla si vuelve un texto en tú o una palabra que el
-// Design reemplazó. Revisa los textos de código (no los comentarios), el permiso
-// de ubicación y los legales.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
@@ -18,7 +15,6 @@ function files(dir: string): string[] {
 }
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 
-/** Literales de texto y texto JSX de un archivo, con los espacios juntos. */
 function codeTexts(file: string): string[] {
   const source = ts.createSourceFile(
     file,
@@ -47,7 +43,6 @@ function jsonTexts(value: unknown): string[] {
   return Object.values((value ?? {}) as object).flatMap(jsonTexts);
 }
 
-/** La pantalla "Tu rol" queda fuera (#139): solo estos textos exactos. */
 const EXCEPTIONS: Record<string, string[]> = {
   'app/src/navigation/OnboardingStack.tsx': ['Tu rol'],
   'app/src/screens/onboarding/RolePickerScreen.tsx': [

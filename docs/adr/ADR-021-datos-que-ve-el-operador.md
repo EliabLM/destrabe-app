@@ -17,3 +17,4 @@ Cualquier operador podía leer la ubicación exacta, la foto y los datos de un c
 
 - `toOperatorPreview` es una lista de campos permitidos. Un campo nuevo del servicio queda oculto hasta que alguien lo agregue ahí.
 - `GET /api/operator/services` también elige sus campos uno por uno.
+- La app valida la respuesta de esa lista con un esquema estricto (`listOperatorServicesResponseSchema`). Un campo nuevo haría fallar las versiones ya instaladas. Por eso la pestaña Activo toma la comisión y el neto de `GET /services/:id`.

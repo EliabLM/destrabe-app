@@ -1,4 +1,3 @@
-// Estado vacío o de error: qué pasa y qué hacer.
 import * as React from 'react';
 import { View } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';

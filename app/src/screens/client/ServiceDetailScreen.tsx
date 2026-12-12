@@ -39,10 +39,8 @@ type Route = RouteProp<ClientStackParamList, 'ServiceDetail'>;
 
 const POLL_MS = 5_000;
 
-/** Por qué no hay nada que mostrar. */
 type LoadError = { missing: true } | { missing: false; message: string };
 
-/** Aviso de un botón tras intentar aceptar. */
 interface Notice {
   title: string;
   text: string;
@@ -62,11 +60,9 @@ export default function ServiceDetailScreen() {
   const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
   const [toast, setToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  // Orden de las consultas: una respuesta vieja no pisa a una más nueva.
   const sent = useRef(0);
   const applied = useRef(0);
 
-  // Hasta que termina, otra persona o el pago pueden cambiarlo.
   const live =
     service?.status === 'PENDING' ||
     service?.status === 'QUOTED' ||
@@ -89,7 +85,6 @@ export default function ServiceDetailScreen() {
       setQuotes(qs);
       setLoadError(null);
     } catch (err: unknown) {
-      // Con datos en pantalla se conservan; sin ellos se explica el fallo.
       if (order < applied.current) return;
       const status = (err as { response?: { status?: number } }).response
         ?.status;
@@ -101,14 +96,12 @@ export default function ServiceDetailScreen() {
     }
   }, [serviceId]);
 
-  // Al abrir y al volver a la pantalla (p. ej. desde Pago)
   useFocusEffect(
     useCallback(() => {
       fetchServiceAndQuotes();
     }, [fetchServiceAndQuotes]),
   );
 
-  // Cada 5 s mientras algo pueda cambiar y la pantalla esté a la vista.
   const focused = useIsFocused();
   const polling = focused && (live || offline);
   useEffect(() => {
@@ -132,7 +125,6 @@ export default function ServiceDetailScreen() {
         ?.status;
       const changedTo = quoteChangedAmount(err);
       if (changedTo !== null) {
-        // #62: el operador cambió el precio; se muestra el nuevo para decidir.
         setNotice({
           title: 'El operador cambió el precio',
           text: `La cotización ahora es de ${formatCop(changedTo)}. Revísela y vuelva a decidir.`,
@@ -152,7 +144,6 @@ export default function ServiceDetailScreen() {
       return;
     }
     try {
-      // El pago se crea al aceptar: se lee el servicio para saber a dónde ir.
       const target = paymentTarget(await getService(serviceId));
       if (target) {
         nav.replace('Payment', target);

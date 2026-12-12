@@ -9,15 +9,10 @@ import { displayMobile } from '../../lib/phone';
 import { secureStorage } from '../../lib/secureStorage';
 import { authStore } from '../../stores/authStore';
 
-/**
- * Bienvenida del cliente nuevo. Su perfil lo crea el backend al pedir el
- * primer servicio.
- */
 export default function ClientProfileScreen() {
   const user = authStore((s) => s.user);
 
   const handleContinue = async () => {
-    // Si no se puede guardar la marca, entra igual.
     if (user) await secureStorage.setWelcomed(user.id).catch(() => {});
     authStore.setState({ profileReady: true });
   };

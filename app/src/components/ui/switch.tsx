@@ -1,4 +1,3 @@
-// react-native-reusables: interruptor, para estados que se aplican al momento.
 import * as React from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { cn } from '../../lib/utils';
@@ -8,7 +7,6 @@ interface SwitchProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
-  /** Guardando: muestra el indicador y no responde. */
   loading?: boolean;
 }
 

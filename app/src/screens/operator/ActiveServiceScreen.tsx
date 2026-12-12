@@ -26,11 +26,9 @@ type Nav = BottomTabNavigationProp<OperatorTabParamList, 'Activo'>;
 
 interface Active {
   service: OperatorServiceItem;
-  /** Del detalle: la lista no trae la comisión ni lo que recibe. */
   payment: ServiceItem['payment'];
 }
 
-/** `null` si el operador no tiene un servicio activo. */
 async function loadActive(): Promise<Active | null> {
   const service = (await listActiveOperatorServices())[0];
   if (!service) return null;

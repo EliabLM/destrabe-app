@@ -10,12 +10,10 @@ import { authStore } from '../stores/authStore';
 
 const RETRY_MS = 5000;
 
-/** Hay sesión guardada pero no se pudo validar (sin red o servidor caído). */
 export default function OfflineScreen() {
   const [retrying, setRetrying] = useState(false);
   const inFlight = useRef<Promise<void> | null>(null);
 
-  /** Un intento a la vez: quien llega con uno en camino espera ese. */
   const attempt = useCallback(() => {
     inFlight.current ??= authStore
       .getState()
@@ -26,7 +24,6 @@ export default function OfflineScreen() {
     return inFlight.current;
   }, []);
 
-  // Se recupera sola: cada pocos segundos y al volver a la app.
   useEffect(() => {
     const timer = setInterval(() => void attempt(), RETRY_MS);
     const subscription = AppState.addEventListener('change', (state) => {

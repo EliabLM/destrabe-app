@@ -12,7 +12,6 @@ const TOKEN: Reply = [200, {}, { 'set-auth-token': 'token-1' }];
 const field = () => screen.getByLabelText('Código de verificación');
 const verify = () => screen.getByRole('button', { name: 'Verificar' });
 
-/** Llega a la pantalla del código como lo hace una persona. */
 async function open(routes: Record<string, Reply> = {}) {
   const api = fakeApi({ [SEND]: [200, {}], ...routes });
   await render(
@@ -30,10 +29,6 @@ async function open(routes: Record<string, Reply> = {}) {
   return api;
 }
 
-/**
- * Adelanta la hora la espera del reenvío y espera el siguiente tic del reloj.
- * Sin temporizadores falsos: con ellos Jest se queda colgado en esta pantalla.
- */
 async function skipResendWait() {
   const later = Date.now() + 60_000;
   jest.spyOn(Date, 'now').mockReturnValue(later);
