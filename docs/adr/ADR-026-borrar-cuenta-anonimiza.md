@@ -34,3 +34,12 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 
 - `deleteUser` de Better Auth: borra la fila y falla si hay servicios o pagos.
 - Volver nulas `originLat` y `originLng`: exige una migración y cambiar los tipos que consumen la app y el backend.
+
+## Escrituras de Better Auth (#206)
+
+Se ampliaron el 12 de diciembre de 2026. Aplica a `backend/src/lib/auth.ts`. No toman el bloqueo de la fila de `User`, porque la librería no escribe dentro de una transacción nuestra:
+
+- La app no cambia el nombre ni el teléfono por esa vía: `/update-user` está desactivado y `/phone-number/verify` rechaza `updatePhoneNumber`.
+- Después de crear una sesión, se borra si la cuenta está eliminada. La inserción espera al borrado por la llave foránea a `User`, así que o el borrado la ve y la elimina, o la comprobación posterior ve la cuenta eliminada.
+
+Activar en Better Auth otra ruta que escriba en `User` exige cubrirla aquí. Un ingreso que se cruce con el borrado puede dejar `phoneNumberVerified` en `true` en la cuenta eliminada, ya sin teléfono.
