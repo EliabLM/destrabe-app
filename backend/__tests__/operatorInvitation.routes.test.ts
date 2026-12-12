@@ -141,6 +141,33 @@ const ROUTES = [
     service: redeem,
   },
 ];
+const LEAKS: [string, () => unknown][] = [
+  ['el mensaje', () => new Error(`token ${TOKEN} de ${PHONE}`)],
+  [
+    'la causa',
+    () =>
+      new Error('falló', { cause: new Error(`${TOKEN} ${PHONE.slice(3)}`) }),
+  ],
+  [
+    'propiedades del primer nivel',
+    () =>
+      Object.assign(new Error('falló'), { token: TOKEN, phoneNumber: PHONE }),
+  ],
+  [
+    'propiedades muy anidadas',
+    () =>
+      Object.assign(new Error('falló'), {
+        meta: {
+          driverAdapterError: {
+            cause: { detail: `Key (phoneNumber)=(${PHONE}) ${TOKEN}` },
+            values: [TOKEN, PHONE],
+          },
+        },
+      }),
+  ],
+  ['un valor que no es Error', () => `token ${TOKEN} de ${PHONE}`],
+];
+
 describe.each(ROUTES)(
   'fallo inesperado en $name',
   ({ path, body, service }) => {
@@ -171,6 +198,15 @@ describe.each(ROUTES)(
           err: { message: 'se cayó la base' },
         },
       ]);
+    });
+
+    it.each(LEAKS)('no registra token ni teléfono en %s', async (_, leak) => {
+      const { res, logs } = await fail(leak());
+
+      expect(res.status).toBe(500);
+      expect(logs.entries().some((entry) => entry.level === 50)).toBe(true);
+      expect(logs.text()).not.toContain(TOKEN);
+      expect(logs.text()).not.toContain(PHONE.slice(3));
     });
   },
 );

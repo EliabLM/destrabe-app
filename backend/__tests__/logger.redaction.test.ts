@@ -80,4 +80,29 @@ describe('log redaction (DCC-17)', () => {
     expect(logs.text()).not.toContain('cookie-secret-xyz');
     expect(logs.text()).not.toContain(TOKEN);
   });
+
+  it('masks a circular error property without changing the error', () => {
+    const logs = captureLogs();
+    const meta: Record<string, unknown> = {
+      phone: PHONE,
+      at: new Date(0),
+      detail: PHONE,
+    };
+    meta.self = meta;
+    const err = Object.assign(new Error('failed'), { meta });
+
+    logs.logger.error({ err }, 'failed');
+
+    expect(logs.entries()[0]).toMatchObject({
+      err: {
+        meta: {
+          at: '1970-01-01T00:00:00.000Z',
+          detail: '+57******4567',
+          self: '[Circular]',
+        },
+      },
+    });
+    expect(logs.text()).not.toContain(PHONE);
+    expect(meta.detail).toBe(PHONE);
+  });
 });
