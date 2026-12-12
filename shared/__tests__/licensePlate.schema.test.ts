@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createOperatorProfileSchema } from '../src';
 
-// #25 — la placa se normaliza (mayúsculas, sin espacios ni guiones) y debe
-// tener formato colombiano: AAA123 (carro) o AAA12B (moto).
-
 const parse = (licensePlate: string) =>
   createOperatorProfileSchema.safeParse({ truckType: 'grúa', licensePlate });
 

@@ -1,19 +1,6 @@
 import { z } from 'zod';
 import { userRoleSchema } from './user.schema';
 
-/**
- * Schemas Zod de los contratos de autenticación (cambio-003 / REQ-006, REQ-007).
- *
- * Validan los payloads de los endpoints `phoneNumber` de Better Auth y la
- * shape de la sesión. Usados tanto en backend (validación de requests) como
- * en frontend (formularios + parseo de respuestas).
- */
-
-/**
- * Móvil colombiano en E.164 (DCC-05): `+57` + `3` + 9 dígitos. El OTP por SMS
- * solo se envía a estos números (decisión del usuario; Plivo cobra mucho más
- * en otras rutas). El backend aplica la misma regla en `phoneNumberValidator`.
- */
 export const COLOMBIAN_MOBILE_REGEX = /^\+573\d{9}$/;
 
 export function isColombianMobile(phoneNumber: unknown): boolean {
@@ -30,7 +17,6 @@ const phoneNumberField = z
     'phoneNumber debe ser un móvil colombiano (ej. +573001234567)',
   );
 
-/** OTP de 6 dígitos (config `otpLength: 6` en design §3). */
 const otpCodeField = z
   .string()
   .min(6, 'code debe tener 6 dígitos')
@@ -64,7 +50,6 @@ export const authSessionSchema = z.object({
   session: authSessionMetaSchema,
 });
 
-/** Tipos inferidos desde los schemas (alineados con `shared/src/types/auth.ts`). */
 export type SendOtpRequestDTO = z.infer<typeof sendOtpRequestSchema>;
 export type VerifyOtpRequestDTO = z.infer<typeof verifyOtpRequestSchema>;
 export type AuthUserDTO = z.infer<typeof authUserSchema>;

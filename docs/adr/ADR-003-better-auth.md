@@ -43,6 +43,8 @@ Express existente. Los detalles concretos surgidos en la fase de implementación
   los modelos en `schema.prisma`.
 - **Campo de teléfono:** el plugin `phoneNumber` exige la columna `phoneNumber` en `User`
   (PascalCase, no configurable). Renombrar a `phone` rompe el binding del plugin.
+  El resto del código lo lee como `phone`: `requireAuth` lo normaliza en `req.user` y la app
+  al guardar la sesión. Ese es el contrato de `AuthUser` en `@destrabe/shared`.
 - **Registro solo por teléfono (`signUpOnVerification`):** obligatorio para alta de usuario
   único-OTP. Sin este callback, el `verify` de un teléfono nuevo lanza
   `FAILED_TO_UPDATE_USER` (500) porque el plugin intenta `findBy phoneNumber → null` y no

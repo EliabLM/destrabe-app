@@ -7,8 +7,6 @@ import {
   updateLocationSchema,
 } from '../src';
 
-// DCC-21: el backend solo acepta coordenadas dentro de Colombia.
-
 const CARTAGENA = { lat: 10.391, lng: -75.479 };
 const SAN_ANDRES = { lat: 12.58, lng: -81.7 };
 const SANTIAGO = { lat: -33.44, lng: -70.66 };

@@ -11,7 +11,6 @@ export enum ServiceType {
   TRANSFER = 'TRANSFER',
 }
 
-// `z.infer` inferred types from Zod schemas (source of truth in schemas/)
 export type {
   CreateServiceInput,
   NearbyServicesQuery,

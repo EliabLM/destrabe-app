@@ -14,21 +14,6 @@ import {
   serviceTypeSchema,
 } from './service.schema';
 
-/**
- * Schema for `POST /api/operator/profile` (cambio-008 / D1 / REQ-OP-001).
- *
- * Fields:
- * - `truckType` (string, required): tipo de vehículo (ej. "grúa", "plataforma")
- * - `licensePlate` (string, required): placa del vehículo (normalizada; formato colombiano AAA123 o AAA12B)
- * - `photoUrl` (string, optional): URL https de foto del operador/vehículo
- * - `available` (boolean, optional, default false): disponible para tomar servicios
- * - `lastLatitude` (number, optional): última latitud conocida
- * - `lastLongitude` (number, optional): última longitud conocida
- */
-/**
- * Placa colombiana (#25): se recorta, se pasa a mayúsculas y se quitan espacios
- * y guiones. Acepta `AAA123` (carro) y `AAA12B` (moto).
- */
 export const licensePlateSchema = z
   .string()
   .max(LICENSE_PLATE_MAX_LENGTH)
@@ -51,32 +36,18 @@ export const createOperatorProfileSchema = z.object({
   lastLongitude: longitudeSchema.optional(),
 });
 
-/**
- * Schema for `PATCH /api/operator/location` (cambio-008 / D2 / REQ-OP-002).
- *
- * Fields:
- * - `lastLatitude` (number, required): nueva latitud
- * - `lastLongitude` (number, required): nueva longitud
- * - `available` (boolean, optional): toggle de disponibilidad
- */
 export const updateLocationSchema = z.object({
   lastLatitude: latitudeSchema,
   lastLongitude: longitudeSchema,
   available: z.boolean().optional(),
 });
 
-/**
- * Schema for `GET /api/operator/services` query (#17 / REQ-OS-002).
- * Mismas reglas de `limit` y `cursor` que `GET /services`, más `status`
- * opcional (ACTIVE o COMPLETED). Estricto: la identidad sale de la sesión.
- */
 export const listOperatorServicesQuerySchema = listServicesQuerySchema
   .extend({
     status: z.enum([ServiceStatus.ACTIVE, ServiceStatus.COMPLETED]).optional(),
   })
   .strict();
 
-/** Elemento de la lista del operador (#17 / REQ-OS-004). */
 export const operatorServiceItemSchema = z
   .object({
     id: z.string(),
@@ -109,8 +80,6 @@ export const listOperatorServicesResponseSchema = z
     nextCursor: z.string().nullable(),
   })
   .strict();
-
-// ─── Inferred types ──────────────────────────────────────────────────────────
 
 export type CreateOperatorProfileInput = z.infer<
   typeof createOperatorProfileSchema

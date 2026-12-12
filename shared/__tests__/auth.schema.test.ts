@@ -5,7 +5,6 @@ import {
   verifyOtpRequestSchema,
 } from '../src/schemas/auth.schema';
 
-/** DCC-05: el OTP por SMS solo se envía a móviles colombianos. */
 describe('auth.schema — teléfono', () => {
   it('acepta móviles colombianos +573XXXXXXXXX', () => {
     expect(isColombianMobile('+573001234567')).toBe(true);
