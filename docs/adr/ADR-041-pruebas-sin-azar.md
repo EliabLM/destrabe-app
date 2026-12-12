@@ -10,7 +10,7 @@ Varias pruebas fallaban en el CI solo a veces: por el orden de dos peticiones, p
 
 ## Decisión
 
-- **Una prueba de concurrencia comprueba el invariante, no quién gana.** Las peticiones salen con `Promise.all` y Postgres decide el orden. Las carreras se repiten `ROUNDS` veces para que aparezcan los dos órdenes.
+- **Una prueba de concurrencia comprueba el invariante, no quién gana.** Las peticiones salen con `Promise.all` y Postgres decide el orden. Las carreras entre dos acciones distintas se repiten `ROUNDS` veces para que aparezcan los dos órdenes.
 - **La carrera entre cancelar y aceptar corre sin `reintentoPago`.** Con esa función, cancelar un servicio ya `ACTIVE` es legal y las dos peticiones podrían responder 200.
 - **Para probar el apagado se espera a que el servidor tenga la petición.** Si se apaga antes, la conexión queda sin aceptar y se reinicia con `ECONNRESET`. Una espera fija no lo garantiza (#73).
 - **Al fijar el reloj en una prueba con base, se simula solo `Date`.** `pg` y Prisma usan sus propios temporizadores.
