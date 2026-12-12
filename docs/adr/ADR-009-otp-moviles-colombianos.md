@@ -10,9 +10,9 @@ El registro está abierto a cualquiera y cada código cuesta un SMS. Plivo cobra
 
 ## Decisión
 
-El OTP solo se envía a móviles colombianos en formato E.164: `+57`, un `3` y 9 dígitos. La regla está una sola vez, en `isColombianMobile` de `@destrabe/shared`, y la usan la app, Better Auth (`phoneNumberValidator`) y el control de envíos. Un número que no cumple se rechaza antes de llamar a Plivo.
+El OTP solo se envía a móviles colombianos en formato E.164: `+57`, un `3` y 9 dígitos. La regla está en `@destrabe/shared` (`isColombianMobile` y `COLOMBIAN_MOBILE_REGEX`), y la usan la app, Better Auth (`phoneNumberValidator`), el control de envíos y las invitaciones. `env.ts` repite la expresión para validar `OTP_TEST_NUMBERS` y `OTP_LOG_NUMBERS`. Un número que no cumple se rechaza antes de llamar a Plivo.
 
 ## Consecuencias
 
 - Quien tenga un número de otro país no puede registrarse.
-- Para abrir otro país se cambia la regla compartida y se revisan los topes de envío.
+- Para abrir otro país se cambia la regla compartida, se cambia `env.ts` y se revisan los topes de envío.

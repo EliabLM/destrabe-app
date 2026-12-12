@@ -15,7 +15,7 @@ La ubicación puede faltar: la persona niega el permiso, no hay señal o el GPS 
 - **El centro por defecto solo ubica el mapa.** Nunca se toma como el punto elegido: la persona debe marcarlo.
 - **El GPS no pisa un punto ya elegido**, salvo que la persona toque "Usar mi ubicación".
 - **El destino de un traslado no usa GPS**, porque no es donde está la persona.
-- **En la pestaña Disponible, encender el interruptor exige un punto; apagarlo, no.** Sin GPS se apaga con el último punto que tiene el servidor. Si tampoco hay, la app envía solo `available: false`; la ruta lo acepta sin coordenadas y conserva el punto que tenga. Cualquier otro cuerpo sin las dos coordenadas responde 400. La app muestra "No disponible" solo cuando el servidor lo confirma.
+- **En la pestaña Disponible, encender el interruptor exige un punto; apagarlo, no.** Sin GPS se apaga con el último punto que tiene el servidor. Si tampoco hay, la app envía solo `available: false`; la ruta lo acepta sin coordenadas y conserva el punto que tenga. Cualquier otro cuerpo sin las dos coordenadas responde 400. Al apagar, la pantalla cambia a "No disponible" solo cuando el servidor lo confirma. Mientras consulta, o si la consulta falla, muestra el mismo texto sin saberlo (#186).
 - **El pin está hecho con vistas, no con un icono.** `PointAnnotation` lo dibuja como imagen, y en Android un SVG puede salir en blanco.
 
 ## Consecuencias

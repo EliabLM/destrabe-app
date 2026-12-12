@@ -10,7 +10,7 @@ La app corre en Hermes y las pruebas en Node. `Intl` puede dar un texto distinto
 
 ## Decisión
 
-`format.ts` arma a mano los pesos (`$95.000`), las fechas (`Hoy · 3:42 p. m.`, `2-dic-2026`) y las distancias (`A 1,2 km`). Todas las pantallas lo usan.
+`format.ts` arma a mano los pesos (`$95.000`), las fechas (`Hoy · 3:42 p. m.`, `2-dic-2026`) y las distancias (`A 1,2 km`). Las pantallas lo usan para los pesos, fechas y distancias que calculan. La ayuda del importe en `QuoteSheet` está escrita a mano.
 
 ## Consecuencias
 

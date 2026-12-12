@@ -18,14 +18,14 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `app`: formato                  | [ADR-038](./ADR-038-formato-sin-intl.md)                | Fechas y pesos sin `Intl`                                          |
 | `app`: pruebas                  | [ADR-039](./ADR-039-pruebas-de-pantalla.md)             | Se simula la red, no las funciones de la API                       |
 | `backend`                       | [ADR-002](../architecture/spec-tecnica-destrabe-app.md) | Express y TypeScript en lugar de NestJS                            |
-| `backend`: tiempo real          | [ADR-004](../architecture/spec-tecnica-destrabe-app.md) | Socket.io en el mismo proceso                                      |
+| `backend`: tiempo real          | [ADR-004](../architecture/spec-tecnica-destrabe-app.md) | Socket.io en el mismo proceso, aún sin construir (ADR-032)         |
 | `backend`: logs                 | [ADR-018](./ADR-018-datos-fuera-del-log.md)             | Los datos sensibles no salen al log                                |
 | `backend`: errores              | [ADR-019](./ADR-019-errores-internos-genericos.md)      | Un 5xx responde un mensaje genérico con el `requestId`             |
 | `backend`: secretos             | [ADR-020](./ADR-020-secretos-en-tiempo-constante.md)    | Los secretos se comparan en tiempo constante                       |
 | `backend`: permisos             | [ADR-022](./ADR-022-lo-ajeno-responde-404.md)           | Lo ajeno responde 404, igual que lo que no existe                  |
 | `backend`: avisos               | [ADR-029](./ADR-029-avisos-solo-en-el-log.md)           | `notifyClient` solo escribe en el log durante la demo              |
-| `backend`: pruebas              | [ADR-040](./ADR-040-bordes-simulados-en-las-pruebas.md) | Solo se reemplazan los bordes; la cobertura suma las de base       |
-| `backend`: pruebas              | [ADR-041](./ADR-041-pruebas-sin-azar.md)                | Las pruebas no dependen del azar ni del reloj                      |
+| `backend`: pruebas              | [ADR-040](./ADR-040-bordes-simulados-en-las-pruebas.md) | Qué se reemplaza; la cobertura suma las de base                    |
+| `backend`: pruebas              | [ADR-041](./ADR-041-pruebas-sin-azar.md)                | El resultado no depende del azar ni del reloj                      |
 | Sesión e ingreso                | [ADR-003](./ADR-003-better-auth.md)                     | Better Auth con Postgres propio; `phoneNumber` se lee como `phone` |
 | Sesión e ingreso: app           | [ADR-031](./ADR-031-sesion-en-la-app.md)                | Solo se borra la sesión si el servidor la rechaza                  |
 | Sesión e ingreso: SMS           | [ADR-008](../architecture/spec-tecnica-destrabe-app.md) | Plivo como proveedor del OTP                                       |
@@ -46,7 +46,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Cotizaciones y cercanos         | [ADR-025](./ADR-025-una-cotizacion-por-operador.md)     | Varias ofertas por servicio, una por operador                      |
 | Cotizaciones                    | [ADR-011](./ADR-011-aceptar-con-importe-visto.md)       | Se acepta con el importe que el cliente vio                        |
 | Cotizaciones y pagos            | [ADR-012](./ADR-012-comision-solo-en-backend.md)        | La comisión se calcula solo en el backend y se fija al aceptar     |
-| Pagos                           | [ADR-006](../architecture/spec-tecnica-destrabe-app.md) | Mercado Pago como pasarela                                         |
+| Pagos                           | [ADR-006](../architecture/spec-tecnica-destrabe-app.md) | Mercado Pago como pasarela; el reparto automático está pendiente   |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado del pago sale del backend, no del navegador              |
 
 ## Agregar uno

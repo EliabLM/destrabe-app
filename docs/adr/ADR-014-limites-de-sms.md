@@ -10,7 +10,7 @@ El registro está abierto a cualquiera y cada código cuesta dinero. En algunas 
 
 ## Decisión
 
-Cada envío se registra en la tabla `SmsSendLog`. Antes de enviar se cuentan los envíos recientes por número, por IP y en total. El tope diario es de 20 SMS, unos USD 7,6 en el peor caso.
+Cada envío se registra en la tabla `SmsSendLog`, salvo los de los números de prueba, que no envían SMS ([ADR-017](./ADR-017-codigos-de-demo-y-pruebas.md)). Antes de enviar se cuentan los envíos recientes por número, por IP y en total. El tope diario es de 20 SMS, unos USD 7,6 en el peor caso.
 
 - **Dos comprobaciones.** `checkSmsAllowed` corta antes de generar el código. `reserveSmsSend` vuelve a contar y registra el envío en una transacción con cerrojo (`pg_advisory_xact_lock`), para que dos peticiones a la vez no pasen el tope.
 - **El envío cuenta aunque Plivo falle.** Se prefiere bloquear de más que gastar de más.

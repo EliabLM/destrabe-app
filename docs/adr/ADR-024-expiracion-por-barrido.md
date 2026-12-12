@@ -18,7 +18,7 @@ El proceso de la API ejecuta un `UPDATE` periódico que cancela los servicios `P
 
 ## Consecuencias
 
-- Entre el vencimiento y el siguiente barrido, el servicio sigue `PENDING` o `QUOTED`. Toda consulta o cambio sobre servicios abiertos debe revisar también `expiresAt`.
+- Entre el vencimiento y el siguiente barrido, el servicio sigue `PENDING` o `QUOTED`. Quien ofrezca, cotice o acepte un servicio abierto debe revisar también `expiresAt`. Cancelarlo no lo necesita, y las listas propias del cliente muestran el estado guardado.
 - Cada cerrojo necesita una clave distinta: 707001 es la del barrido y 4205005 la de los envíos de SMS.
 - Si llegan notificaciones push o colas con reintentos, Redis puede volver a hacer falta.
 

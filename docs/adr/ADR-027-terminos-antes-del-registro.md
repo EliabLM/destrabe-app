@@ -18,7 +18,7 @@ La app pide marcar una casilla antes de enviar el código. La casilla nunca vien
 
 - `otpVerify` envía siempre la versión con la que se compiló la app, porque a esa pantalla solo se llega con la casilla marcada. Otra forma de llegar debe pedir la aceptación antes.
 - Si `TERMS_VERSION` cambia en el backend, las apps ya instaladas reciben 400 `TERMS_NOT_ACCEPTED` al registrar un teléfono nuevo, hasta que se actualicen.
-- Quien ya tiene cuenta entra sin enviar la versión. Cambiar `TERMS_VERSION` no lo obliga a aceptar otra vez.
+- A quien ya tiene cuenta no se le exige la versión: cambiar `TERMS_VERSION` no lo obliga a aceptar otra vez. Como la app la envía siempre, cada ingreso con la versión vigente vuelve a guardar la versión y la fecha, así que la fecha no es la de la primera aceptación.
 - El campo se llama `acceptedTermsVersion` porque Better Auth rechaza un campo con el nombre de una columna del usuario.
 
 ## Alternativa descartada

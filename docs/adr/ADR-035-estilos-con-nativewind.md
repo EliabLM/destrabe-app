@@ -20,7 +20,7 @@ Cada peso de Archivo e Inter se importa por su propia ruta. Importar el paquete 
 
 ## Consecuencias
 
-- `font-bold` y las demás clases de peso no hacen nada. Un peso nuevo se agrega en `fonts.ts` y en `typography.json`.
+- `font-bold` y las demás clases de peso de Tailwind no hacen nada; `font-medium` y `font-semibold` funcionan porque son nombres de familia. Un peso nuevo se agrega en `fonts.ts` y en `typography.json`.
 - Un tamaño o una familia nuevos en `typography.json` llegan solos a Tailwind y a `cn`.
 - `metro.config.js` no lleva `watchFolders` ni `nodeModulesPaths`. Desde el SDK 52, Expo detecta solo el monorepo y los configura. El diseño de cambio-008 todavía los pide, pero ya no hacen falta.
 - `RolePickerScreen` todavía usa estilos sueltos.

@@ -10,9 +10,9 @@ Una lista que acepta `userId` o `clientProfileId` en la consulta invita a pedir 
 
 ## Decisión
 
-El usuario se toma solo de la sesión. Los esquemas de consulta son estrictos (`.strict()`): un parámetro que no esté en la lista responde 400, en vez de ignorarse.
+El usuario se toma solo de la sesión. En las listas paginadas, `GET /services` y `GET /api/operator/services`, el esquema de consulta es estricto (`.strict()`): un parámetro que no esté en la lista responde 400, en vez de ignorarse.
 
 ## Consecuencias
 
 - El cursor solo indica una posición. Aunque alguien lo altere, el filtro por el usuario de la sesión se mantiene.
-- Agregar un filtro nuevo exige declararlo en el esquema.
+- Agregar un filtro a esas listas exige declararlo en el esquema. Una lista paginada nueva debe usar también un esquema estricto.

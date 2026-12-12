@@ -1,4 +1,4 @@
-# ADR-040: las pruebas del backend solo reemplazan los bordes
+# ADR-040: qué reemplazan las pruebas del backend
 
 **Fecha:** 15 de noviembre de 2026 (DES-01; #12, #21, #55 y #166 la amplían)
 **Estado:** Aceptado
@@ -9,6 +9,8 @@
 Una prueba que reemplaza de más pasa aunque falle lo que se quería comprobar: la sesión, los permisos o un envío de SMS que cuesta dinero.
 
 ## Decisión
+
+Las pruebas de rutas sin base pueden reemplazar la sesión (`lib/auth`), Prisma y, si hace falta, un servicio. Comprueban la respuesta de la ruta, no el ingreso ni la base: eso lo cubren las de `db/` y las de ingreso.
 
 - **Ninguna prueba envía un SMS.** Las que piden un código reemplazan `plivo.ts` o `fetch`. `db/auth.otp.demoLog.test.ts` deja `plivo.ts` real, lee el código del log y simula `fetch` para detectar cualquier llamada.
 - **El ingreso corre con Better Auth de verdad.** `auth.mobile.contract.test.ts` y `auth.terms.test.ts` reemplazan la base por un adaptador en memoria, además del SMS y de sus límites, que tienen pruebas propias con base. El contrato móvil usa también las funciones y los interceptores de axios de la app, sin almacén de cookies, como la app con su token Bearer.
