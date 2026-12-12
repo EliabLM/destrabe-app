@@ -230,6 +230,44 @@ describe('PATCH /api/operator/location', () => {
     expect(res.body).toMatchObject({ code: 'FORBIDDEN' });
   });
 
+  it('apaga la disponibilidad sin coordenadas y no toca el punto', async () => {
+    mockSession();
+    prismaFindUniqueMock.mockResolvedValue({
+      id: 'op-1',
+      userId: 'user-op-1',
+      available: true,
+    });
+    prismaUpdateMock.mockResolvedValue({ id: 'op-1', available: false });
+
+    const res = await request(createApp())
+      .patch('/api/operator/location')
+      .send({ available: false });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ available: false });
+    const { data } = prismaUpdateMock.mock.calls[0][0];
+    expect(data.available).toBe(false);
+    expect(data.lastLatitude).toBeUndefined();
+    expect(data.lastLongitude).toBeUndefined();
+  });
+
+  it.each([
+    {},
+    { available: true },
+    { available: false, lastLatitude: 4.6 },
+    { available: false, lastLongitude: -74.0 },
+  ])('responds 400 with %j', async (body) => {
+    mockSession();
+
+    const res = await request(createApp())
+      .patch('/api/operator/location')
+      .send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: 'VALIDATION_ERROR' });
+    expect(prismaUpdateMock).not.toHaveBeenCalled();
+  });
+
   it('responds 404 when operator profile does not exist', async () => {
     mockSession();
     prismaFindUniqueMock.mockResolvedValue(null); // no profile
