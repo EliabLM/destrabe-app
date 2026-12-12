@@ -6,11 +6,11 @@
 
 `DELETE /api/me` limpia el perfil de operador y la cuenta. Estas escrituras no toman el bloqueo de la cuenta. Si corren mientras corre el borrado, su dato puede quedar en una cuenta ya eliminada:
 
-| Escritura                                                    | Dato que puede quedar                  |
-| ------------------------------------------------------------ | -------------------------------------- |
-| `POST /api/operator/profile`                                 | placa, foto, ubicación, disponibilidad |
-| `PATCH /api/operator/location`                               | ubicación, disponibilidad              |
-| `POST /services/:id/quotes`                                  | una cotización y su nota               |
+| Escritura                      | Dato que puede quedar                  |
+| ------------------------------ | -------------------------------------- |
+| `POST /api/operator/profile`   | placa, foto, ubicación, disponibilidad |
+| `PATCH /api/operator/location` | ubicación, disponibilidad              |
+| `POST /services/:id/quotes`    | una cotización y su nota               |
 
 ## Comportamiento esperado
 
