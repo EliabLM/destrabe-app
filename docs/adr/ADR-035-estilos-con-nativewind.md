@@ -1,0 +1,25 @@
+# ADR-035: los estilos del Design con NativeWind
+
+**Fecha:** 7 de diciembre de 2026 (#130)
+**Estado:** Aceptado
+**Aplica a:** `app/global.css`, `app/tailwind.config.js`, `app/metro.config.js`, `app/src/lib/typography.json`, `app/src/lib/fonts.ts` y `app/src/lib/utils.ts`
+
+## Contexto
+
+El Design define colores, tipografía y un espaciado en pasos de 4 px. Las pantallas tenían estilos sueltos.
+
+## Decisión
+
+Se usa NativeWind 4, con los colores en `global.css` y la tipografía en `typography.json`. Hay tres ajustes que no son los de fábrica:
+
+- **`inlineRem: 16` en Metro.** NativeWind usa 14, y con ese valor los pasos no son de 4 px.
+- **La fuente fija el peso.** `font-medium` y `font-semibold` eligen una familia de fuente, y `fontWeight` está apagado en Tailwind. Con un peso encima de la familia, Android lo falsea o usa la fuente del sistema.
+- **`cn` conoce los nombres del tema.** Sin eso, `tailwind-merge` toma `text-h2` por un color y `font-medium` por un peso, y borra clases que no chocan.
+
+Cada peso de Archivo e Inter se importa por su propia ruta. Importar el paquete completo mete las 18 variantes en el APK.
+
+## Consecuencias
+
+- `font-bold` y las demás clases de peso no hacen nada. Un peso nuevo se agrega en `fonts.ts` y en `typography.json`.
+- Un tamaño o una familia nuevos en `typography.json` llegan solos a Tailwind y a `cn`.
+- `RolePickerScreen` todavía usa estilos sueltos.

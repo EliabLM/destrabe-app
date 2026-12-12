@@ -89,8 +89,9 @@ return showNueva ? <BotonNuevo /> : null;
 
 La app pide los flags tras un `/api/me` correcto (al iniciar sesión o al
 reabrirla). Si `/api/me/features` falla, usa los últimos conocidos de ese
-usuario; si no hay, todo apagado. Sin red al abrir la app se cierra la sesión
-(comportamiento previo de `hydrate`), así que no hay modo offline real.
+usuario; si no hay, todo apagado. Sin red al abrir la app se ve "Sin conexión" y
+los flags no se cargan hasta que `/api/me` responda, así que no hay modo offline
+real.
 Ocultar en la app es solo UX: la protección real es el backend.
 
 ## 3. Activarlo solo para mí (allowlist)

@@ -15,6 +15,7 @@ La app envía en `expectedAmount` el importe que mostró. El backend lo compara 
 ## Consecuencias
 
 - `expectedAmount` es obligatorio: una app sin ese campo recibe 400.
+- Ante un `QUOTE_CHANGED`, la app muestra el importe nuevo y la persona decide otra vez. No acepta por ella.
 
 ## Alternativas descartadas
 

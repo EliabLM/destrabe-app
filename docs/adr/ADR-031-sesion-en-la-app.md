@@ -1,0 +1,27 @@
+# ADR-031: la app solo borra la sesión si el servidor la rechaza
+
+**Fecha:** 6 de diciembre de 2026 (#22; #132 y #138 la amplían)
+**Estado:** Aceptado
+**Aplica a:** `app/src/stores/authStore.ts`, `app/src/stores/featuresStore.ts`, `app/src/lib/api.ts`, `app/src/screens/OfflineScreen.tsx` y `app/src/screens/auth/CodeScreen.tsx`
+
+## Contexto
+
+Antes, abrir la app sin red cerraba la sesión. Para volver a entrar hacía falta otro código por SMS, que cuesta dinero y tampoco llega sin señal.
+
+## Decisión
+
+- **Al abrir, la app valida el token guardado con `GET /api/me`.** Sin respuesta o con un 5xx conserva la sesión y muestra "Sin conexión". Con cualquier otro estado la borra del teléfono.
+- **"Sin conexión" se recupera sola.** Reintenta cada 5 segundos y al volver a la app, un intento a la vez. `sessionError` no se limpia al empezar un intento, para no saltar a la pantalla de carga.
+- **Una respuesta vieja no toca la sesión actual.** `hydrate` y los feature flags descartan la respuesta si entretanto se cerró la sesión o entró otra persona. Un 401 solo cierra la sesión si la petición llevaba el token actual.
+- **Al ingresar, el token se valida antes de guardarlo.** Guardarlo cambia de pantalla, y si la validación falla después se pierde el aviso.
+- **Cerrar sesión siempre funciona.** Si el servidor no responde, la sesión se borra solo del teléfono.
+
+## Consecuencias
+
+- Al cerrar sesión sin red, el token sigue activo en el servidor hasta que venza.
+- Un 401 falso cierra la sesión. Hoy pasa si falla la base de datos del backend (#166).
+- Un cliente entra sin tener perfil: el backend lo crea con su primer servicio. Un operador sí necesita el suyo.
+
+## Alternativa descartada
+
+Detectar la red con NetInfo: agrega un módulo nativo, y lo que importa es que responda el servidor.

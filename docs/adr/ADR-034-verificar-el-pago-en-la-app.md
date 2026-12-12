@@ -1,0 +1,23 @@
+# ADR-034: el estado del pago sale del backend, no del navegador
+
+**Fecha:** 7 de julio de 2026 (cambio-008; #135 la amplía el 7 de diciembre)
+**Estado:** Aceptado
+**Aplica a:** `app/src/screens/client/PaymentScreen.tsx` y el paso a Pago en `app/src/screens/client/ServiceDetailScreen.tsx`
+
+## Contexto
+
+El cliente paga en la página de MercadoPago, en el navegador. La preferencia no tiene `back_urls`, así que nada devuelve a la persona a la app: vuelve a mano. MercadoPago le avisa el resultado al backend.
+
+## Decisión
+
+- **`GET /services/:id` es la única fuente** del importe y del estado del pago. La app solo guarda en qué va la acción en curso.
+- **La verificación empieza cuando `openBrowserAsync` responde.** En Android responde al abrir el navegador, no al cerrarlo. Por eso esa respuesta no significa que la persona haya pagado.
+- **Consulta cada 3 segundos durante 5 minutos.** Los relojes se pausan con la app en segundo plano, así que al terminar consulta una vez más antes de decir que sigue pendiente. Si una consulta falla, espera a la siguiente.
+- **"Consultar de nuevo" solo consulta.** No inicia otro cobro, para no pagar dos veces.
+- **Tras aceptar, la app lee el servicio para abrir Pago**, porque el pago se crea en el backend al aceptar.
+
+## Consecuencias
+
+- La pantalla de espera no ofrece pagar, pero la persona puede volver al servicio, abrir Pago e iniciar otro cobro mientras el primero siga pendiente.
+- Al aceptar, Pago reemplaza al detalle en la navegación. Para volver se usa `popTo`, que abre el detalle aunque ya no esté. Con `goBack` llegaría a Mis servicios.
+- Si la lectura después de aceptar falla, el cliente no recibe ningún aviso (#172).
