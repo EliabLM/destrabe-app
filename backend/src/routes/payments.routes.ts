@@ -16,12 +16,15 @@ import {
 } from '../services/paymentSettlement';
 import {
   AlreadyProcessedError,
-  PaymentPendingError,
-  MercadoPagoError,
   type WebhookHeaders,
 } from '../services/paymentGateway';
 
 type PaymentRequest = AuthedRequest & ValidatedRequest;
+
+function asUnauthorized(err: unknown) {
+  if ((err as { status?: unknown }).status !== 401) return err;
+  return Object.assign(err as Error, { code: 'UNAUTHORIZED' });
+}
 
 export const paymentsRouter = Router();
 
@@ -151,28 +154,7 @@ paymentsRouter.post('/webhook', async (req, res, next) => {
 
     res.json({ status: result.status });
   } catch (err) {
-    const e = err as Error & { status?: number; code?: string };
-    if (
-      e instanceof AlreadyProcessedError ||
-      e instanceof PaymentPendingError
-    ) {
-      return res.status(409).json({ error: e.message, code: e.code });
-    }
-    if (e instanceof MercadoPagoError) {
-      return res.status(502).json({ error: e.message, code: e.code });
-    }
-    if (e.status === 401 || e.code === 'UNAUTHORIZED') {
-      return res.status(401).json({ error: e.message, code: 'UNAUTHORIZED' });
-    }
-    if (e.status === 404 || e.code === 'NOT_FOUND') {
-      return res.status(404).json({ error: e.message, code: 'NOT_FOUND' });
-    }
-    if (e.status === 400 || e.code === 'VALIDATION_ERROR') {
-      return res
-        .status(400)
-        .json({ error: e.message, code: 'VALIDATION_ERROR' });
-    }
-    next(err);
+    next(asUnauthorized(err));
   }
 });
 

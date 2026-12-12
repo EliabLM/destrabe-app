@@ -1,11 +1,11 @@
+import { ConflictError } from '../lib/errors';
 import { prisma } from '../lib/prisma';
 
-export class ActiveServiceError extends Error {
-  readonly status = 409;
-  readonly code = 'ACTIVE_SERVICE';
+export class ActiveServiceError extends ConflictError {
   constructor() {
     super(
       'Tiene un servicio activo; termínelo o cancélelo antes de eliminar su cuenta',
+      'ACTIVE_SERVICE',
     );
   }
 }

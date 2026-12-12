@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler } from 'express';
+import { ConflictError } from '../lib/errors';
 import { logger } from '../lib/logger';
 
 function statusOf(err: { status?: unknown; statusCode?: unknown }): number {
@@ -11,9 +12,11 @@ function statusOf(err: { status?: unknown; statusCode?: unknown }): number {
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   const status = statusOf(err ?? {});
   if (status < 500) {
-    res
-      .status(status)
-      .json({ error: err.message, code: err.code ?? 'INTERNAL_ERROR' });
+    res.status(status).json({
+      error: err.message,
+      code: err.code ?? 'INTERNAL_ERROR',
+      ...(err instanceof ConflictError ? err.details : {}),
+    });
     return;
   }
   const requestId = req.id === undefined ? undefined : String(req.id);
