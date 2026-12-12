@@ -75,6 +75,23 @@ describe('deleteAccount', () => {
     });
   });
 
+  it('quita ubicaciones, descripción y foto de los servicios del cliente', async () => {
+    await deleteAccount('u1');
+    expect(tx.service.updateMany).toHaveBeenCalledWith({
+      where: { clientProfileId: 'c1', status: { not: 'ACTIVE' } },
+      data: {
+        originLat: 0,
+        originLng: 0,
+        originAddress: null,
+        destLat: null,
+        destLng: null,
+        destAddress: null,
+        description: null,
+        photoUrl: null,
+      },
+    });
+  });
+
   it('con un servicio ACTIVE no cambia nada', async () => {
     tx.service.count.mockResolvedValue(1);
     await expect(deleteAccount('u1')).rejects.toBeInstanceOf(

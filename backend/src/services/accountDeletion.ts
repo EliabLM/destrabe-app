@@ -39,6 +39,19 @@ export async function deleteAccount(userId: string): Promise<void> {
         },
         data: { status: 'CANCELLED' },
       });
+      await tx.service.updateMany({
+        where: { clientProfileId: client.id, status: { not: 'ACTIVE' } },
+        data: {
+          originLat: 0,
+          originLng: 0,
+          originAddress: null,
+          destLat: null,
+          destLng: null,
+          destAddress: null,
+          description: null,
+          photoUrl: null,
+        },
+      });
     }
     if (operator) {
       await tx.operatorProfile.update({
