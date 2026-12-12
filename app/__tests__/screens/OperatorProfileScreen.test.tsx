@@ -117,4 +117,14 @@ describe('Perfil de operador', () => {
     });
     expect(authStore.getState().profileReady).toBe(true);
   });
+
+  it('si el servidor dice que ya tiene perfil, entra', async () => {
+    api([409, { code: 'PROFILE_ALREADY_EXISTS' }]);
+    await open();
+    await fill();
+
+    await userEvent.press(submit());
+
+    expect(authStore.getState().profileReady).toBe(true);
+  });
 });
