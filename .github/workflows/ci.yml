@@ -34,6 +34,12 @@ jobs:
       # Pruebas de pantalla (Jest + jest-expo).
       - run: npm test -w @destrabe/app
       - run: npm run lint
+      - name: La base de comentarios solo baja
+        env:
+          REF_BASE: ${{ github.event_name == 'push' && github.event.before || 'main' }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$REF_BASE"
+          npm run lint:comentarios -- FETCH_HEAD
       - run: npm run format:check
       - run: npm run build
       - name: npm audit (informativo)

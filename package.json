@@ -19,6 +19,8 @@
     "db:down": "docker compose -f infra/docker-compose.dev.yml down",
     "db:migrate": "prisma migrate dev --schema=backend/prisma/schema.prisma",
     "lint": "eslint .",
+    "lint:bajar-base": "eslint . --prune-suppressions",
+    "lint:comentarios": "node scripts/base-comentarios.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

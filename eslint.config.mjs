@@ -1,14 +1,13 @@
 import tseslint from 'typescript-eslint';
+import {
+  ARCHIVOS,
+  IGNORADOS,
+  NOMBRE_REGLA,
+  plugin,
+} from './scripts/eslint/sin-comentarios.mjs';
 
 export default tseslint.config(
-  {
-    ignores: [
-      '**/dist/**',
-      '**/node_modules/**',
-      '**/coverage/**',
-      '**/.expo/**',
-    ],
-  },
+  { ignores: IGNORADOS },
   ...tseslint.configs.recommended,
   {
     rules: {
@@ -17,5 +16,10 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
     },
+  },
+  {
+    files: ARCHIVOS,
+    plugins: { destrabe: plugin },
+    rules: { [NOMBRE_REGLA]: 'error' },
   },
 );

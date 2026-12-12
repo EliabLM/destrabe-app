@@ -1,0 +1,1102 @@
+{
+  "app/__tests__/apiBaseUrl.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/components/AlertDialog.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/components/MapPicker.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/components/Toast.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/format.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/helpers/css.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/helpers/fakeApi.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/__tests__/helpers/mapbox.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/helpers/setup.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/__tests__/helpers/textos.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 9
+    }
+  },
+  "app/__tests__/screens/AccountScreen.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/__tests__/screens/CodeScreen.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/__tests__/screens/Navigation.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/__tests__/screens/NearbyServicesScreen.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/screens/NewServiceScreen.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/screens/OfflineScreen.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/__tests__/screens/OperatorAlerts.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/__tests__/screens/OperatorProfileScreen.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/__tests__/screens/PaymentScreen.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/__tests__/screens/ServiceDetailScreen.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/__tests__/screens/Welcome.test.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/__tests__/textos.usted.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/__tests__/theme.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/metro.config.js": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/nativewind-env.d.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/App.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/components/BootScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/components/Footer.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/components/MapPicker.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 9
+    }
+  },
+  "app/src/components/QuoteCard.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/components/QuoteSheet.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/src/components/ServiceCard.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/components/TabBar.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/components/ui/alert-dialog.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/components/ui/alert.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/components/ui/button.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/components/ui/card.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/components/ui/checkbox.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/components/ui/empty-state.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/components/ui/icon.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/components/ui/input.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/src/components/ui/sheet.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/components/ui/skeleton.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/components/ui/status-badge.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/components/ui/switch.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/components/ui/text.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/components/ui/toast.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/components/ui/toggle-group.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/lib/api.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/lib/apiAuth.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/lib/apiFeatures.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/lib/apiMe.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/lib/apiOnboarding.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/lib/apiOperatorServices.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/lib/apiPayments.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/lib/apiQuotes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 6
+    }
+  },
+  "app/src/lib/apiServices.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/src/lib/env.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/lib/fonts.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/lib/format.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/src/lib/inputErrors.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/lib/keyboard.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/lib/legal.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/lib/location.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 7
+    }
+  },
+  "app/src/lib/operatorInvitation.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/lib/otpResend.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/lib/paymentFlow.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/lib/phone.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/lib/quoteAmount.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/src/lib/quoteCount.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/lib/secureStorage.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/lib/servicesPager.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/lib/status.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 6
+    }
+  },
+  "app/src/lib/useDeviceLocation.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/lib/useMapbox.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/lib/usePolling.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/lib/userMessage.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/lib/utils.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/navigation/OnboardingStack.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/navigation/OperatorTabs.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/navigation/RootStack.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/screens/AccountScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/screens/AdminScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "app/src/screens/OfflineScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/screens/auth/CodeScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 7
+    }
+  },
+  "app/src/screens/auth/PhoneScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/screens/client/NewServiceScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/screens/client/OperatorInvitationScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/screens/client/PaymentScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 12
+    }
+  },
+  "app/src/screens/client/ServiceDetailScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 10
+    }
+  },
+  "app/src/screens/client/ServicesListScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/screens/onboarding/ClientProfileScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/screens/onboarding/OperatorProfileScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/screens/onboarding/RolePickerScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "app/src/screens/operator/ActiveServiceScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/src/screens/operator/AvailableToggleScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/src/screens/operator/NearbyServicesScreen.tsx": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "app/src/stores/authStore.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 10
+    }
+  },
+  "app/src/stores/featuresStore.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "app/src/stores/servicesStore.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "app/tailwind.config.js": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/__tests__/auth.config.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/__tests__/auth.mobile.contract.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 8
+    }
+  },
+  "backend/__tests__/auth.mount.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/__tests__/auth.phone.validation.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/__tests__/auth.terms.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/__tests__/bootstrap.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/__tests__/clientIp.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/__tests__/commission.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/__tests__/coordinates.colombia.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/db/auth.otp.demoLog.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 6
+    }
+  },
+  "backend/__tests__/db/auth.otp.flow.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 24
+    }
+  },
+  "backend/__tests__/db/auth.otp.limits.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 9
+    }
+  },
+  "backend/__tests__/db/authCleanup.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/db/cascade.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/db/helpers.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/__tests__/db/migration.copAmounts.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/__tests__/db/operator.services.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/db/operatorInvitation.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/db/payments.lifecycle.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 29
+    }
+  },
+  "backend/__tests__/db/payments.retry.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 7
+    }
+  },
+  "backend/__tests__/db/quotes.lifecycle.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 20
+    }
+  },
+  "backend/__tests__/db/services.expiry.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 7
+    }
+  },
+  "backend/__tests__/db/services.inputBounds.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 7
+    }
+  },
+  "backend/__tests__/db/services.lifecycle.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 26
+    }
+  },
+  "backend/__tests__/db/services.operatorAccess.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 16
+    }
+  },
+  "backend/__tests__/db/transitions.concurrency.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 13
+    }
+  },
+  "backend/__tests__/env.logLevel.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/env.otp.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/env.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 6
+    }
+  },
+  "backend/__tests__/helpers/logCapture.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/helpers/mockLogger.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/__tests__/legal.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/logger.redaction.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/__tests__/me.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/__tests__/mercadopagoGateway.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 15
+    }
+  },
+  "backend/__tests__/middleware.auth.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "backend/__tests__/notifications.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/operator.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/__tests__/operator.services.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/operatorInvitation.navigation.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/paymentGateway.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 8
+    }
+  },
+  "backend/__tests__/paymentGateway.token.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/paymentSettlement.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/payments.retry.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/payments.simulate.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/plivo.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/__tests__/quotes.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/security.headers.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/__tests__/serviceExpiry.job.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/__tests__/serviceMachine.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 16
+    }
+  },
+  "backend/__tests__/services.cancelActive.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "backend/__tests__/services.operatorAccess.routes.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/__tests__/shutdown.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/__tests__/smsGuard.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/__tests__/smsGuard.tx.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/__tests__/validate.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/app.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/src/bootstrap.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/src/jobs/authCleanup.job.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/src/jobs/periodic.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/src/jobs/serviceExpiry.job.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 6
+    }
+  },
+  "backend/src/lib/auth.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 19
+    }
+  },
+  "backend/src/lib/env.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 25
+    }
+  },
+  "backend/src/lib/featureFlags.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/src/lib/featureFlagsConfig.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/src/lib/legal.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "backend/src/lib/listCursor.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/src/lib/logLevel.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/lib/logMask.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/src/lib/logger.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 6
+    }
+  },
+  "backend/src/lib/notifications.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/lib/otpDelivery.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "backend/src/lib/plivo.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 8
+    }
+  },
+  "backend/src/lib/prisma.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/src/lib/shutdown.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 7
+    }
+  },
+  "backend/src/lib/smsGuard.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 13
+    }
+  },
+  "backend/src/middleware/auth.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "backend/src/middleware/clientIp.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/middleware/errorHandler.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/middleware/requestLogger.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/src/middleware/requireFeature.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/src/middleware/validate.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/routes/health.routes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/routes/index.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 18
+    }
+  },
+  "backend/src/routes/invitations.routes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/src/routes/legal.routes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/src/routes/me.routes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 5
+    }
+  },
+  "backend/src/routes/operator.routes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 12
+    }
+  },
+  "backend/src/routes/payments.routes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 20
+    }
+  },
+  "backend/src/routes/quotes.routes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 34
+    }
+  },
+  "backend/src/routes/services.routes.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 56
+    }
+  },
+  "backend/src/scripts/checkFeatureFlags.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/src/server.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/services/accountDeletion.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/src/services/commission.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/src/services/mercadopagoGateway.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 11
+    }
+  },
+  "backend/src/services/operatorInvitation.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "backend/src/services/paymentFactory.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "backend/src/services/paymentGateway.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 12
+    }
+  },
+  "backend/src/services/paymentSettlement.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "backend/src/services/serviceAccess.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "backend/src/services/serviceMachine.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 10
+    }
+  },
+  "prisma.config.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "scripts/validar-titulo-pr.mjs": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "shared/__tests__/auth.schema.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "shared/__tests__/colombiaBounds.schema.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "shared/__tests__/inputBounds.schema.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "shared/__tests__/licensePlate.schema.test.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "shared/src/featureFlags.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "shared/src/legal.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 3
+    }
+  },
+  "shared/src/location.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  },
+  "shared/src/schemas/auth.schema.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "shared/src/schemas/inputBounds.schema.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 9
+    }
+  },
+  "shared/src/schemas/operator.schema.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 6
+    }
+  },
+  "shared/src/schemas/payment.schema.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 4
+    }
+  },
+  "shared/src/schemas/service.schema.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 10
+    }
+  },
+  "shared/src/types/auth.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 8
+    }
+  },
+  "shared/src/types/service.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 1
+    }
+  },
+  "vitest.coverage.config.ts": {
+    "destrabe/sin-comentarios": {
+      "count": 2
+    }
+  }
+}

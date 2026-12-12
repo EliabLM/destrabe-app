@@ -5,3 +5,4 @@ coverage/
 .git/
 *.lock
 package-lock.json
+eslint-suppressions.json
