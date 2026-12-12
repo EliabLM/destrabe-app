@@ -11,6 +11,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `app`: actualización            | [ADR-032](./ADR-032-consultas-periodicas.md)            | Consultas periódicas en vez de tiempo real                         |
 | `app`: formularios              | [ADR-033](./ADR-033-un-solo-envio-por-toque.md)         | Una referencia corta el segundo toque                              |
 | `app`: estilos                  | [ADR-035](./ADR-035-estilos-con-nativewind.md)          | NativeWind ajustado al Design                                      |
+| `app`: Metro                    | [ADR-035](./ADR-035-estilos-con-nativewind.md)          | Expo configura solo el monorepo                                    |
 | `app`: componentes              | [ADR-036](./ADR-036-componentes-propios.md)             | Los componentes viven en el repo                                   |
 | `app`: formato                  | [ADR-038](./ADR-038-formato-sin-intl.md)                | Fechas y pesos sin `Intl`                                          |
 | `app`: pruebas                  | [ADR-039](./ADR-039-pruebas-de-pantalla.md)             | Se simula la red, no las funciones de la API                       |

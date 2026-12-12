@@ -2,7 +2,7 @@
 
 **Fecha:** 7 de diciembre de 2026 (#130, #131)
 **Estado:** Aceptado
-**Aplica a:** `app/src/components/ui/`
+**Aplica a:** `app/src/components/ui/` y `app/src/components/ServiceCard.tsx`
 
 ## Contexto
 
@@ -23,7 +23,8 @@ Para quien usa lector de pantalla o no distingue los colores:
 - Una actualización de react-native-reusables no llega sola: se copia a mano.
 - Una confirmación usa `AlertDialog`, no `Alert.alert`.
 - Un formulario corto con teclado va en `Sheet`.
-- `Toast` se quita solo a los 4 segundos. Un fallo va en `Alert`, para que no desaparezca.
+- Una `ServiceCard` con botones no lleva `onPress`. Con `onPress` toda la tarjeta es un botón, y quedaría un botón dentro de otro.
+- `Toast` se quita solo a los 4 segundos. Por eso un fallo nunca va ahí: va en `Alert`, `AlertDialog` o `EmptyState`, que no desaparecen solos.
 
 ## Alternativa descartada
 

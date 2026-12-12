@@ -10,7 +10,7 @@ El cliente paga en la página de MercadoPago, en el navegador. La preferencia no
 
 ## Decisión
 
-- **`GET /services/:id` es la única fuente** del importe y del estado del pago. La app solo guarda en qué va la acción en curso.
+- **El importe y el estado del pago salen siempre del backend.** El importe viene de `GET /services/:id`. El estado también, y además de las respuestas de simular y de reintentar el pago. La app solo guarda en qué va la acción en curso.
 - **La verificación empieza cuando `openBrowserAsync` responde.** En Android responde al abrir el navegador, no al cerrarlo. Por eso esa respuesta no significa que la persona haya pagado.
 - **Consulta cada 3 segundos durante 5 minutos.** Los relojes se pausan con la app en segundo plano, así que al terminar consulta una vez más antes de decir que sigue pendiente. Si una consulta falla, espera a la siguiente.
 - **"Consultar de nuevo" solo consulta.** No inicia otro cobro, para no pagar dos veces.
