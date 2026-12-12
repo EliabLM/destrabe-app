@@ -38,10 +38,13 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
       sessionId: s.session?.id,
     };
     next();
-  } catch {
-    return res
-      .status(401)
-      .json({ error: 'Unauthorized', code: 'UNAUTHORIZED' });
+  } catch (err) {
+    if ((err as { statusCode?: number }).statusCode === 401) {
+      return res
+        .status(401)
+        .json({ error: 'Unauthorized', code: 'UNAUTHORIZED' });
+    }
+    next(err);
   }
 };
 
