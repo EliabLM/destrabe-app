@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const tx = vi.hoisted(() => ({
+  $queryRaw: vi.fn(),
   user: { findUnique: vi.fn(), update: vi.fn() },
   service: { count: vi.fn(), updateMany: vi.fn() },
   clientProfile: { findUnique: vi.fn() },
@@ -90,6 +91,16 @@ describe('deleteAccount', () => {
         photoUrl: null,
       },
     });
+  });
+
+  it('#190: bloquea la fila del usuario antes de leer sus servicios', async () => {
+    await deleteAccount('u1');
+    const [sql, id] = tx.$queryRaw.mock.calls[0]!;
+    expect(sql.join('?')).toContain('FROM "User" WHERE id = ? FOR UPDATE');
+    expect(id).toBe('u1');
+    expect(tx.$queryRaw.mock.invocationCallOrder[0]!).toBeLessThan(
+      tx.service.count.mock.invocationCallOrder[0]!,
+    );
   });
 
   it('con un servicio ACTIVE no cambia nada', async () => {
