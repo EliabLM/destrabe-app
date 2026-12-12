@@ -24,33 +24,49 @@ import type { ServiceItem } from '../../stores/servicesStore';
 const RADIUS_KM = 5;
 const POLL_MS = 10_000;
 
-type Point = { lat: number; lng: number } | null;
+type Point = { lat: number; lng: number };
 type Nav = BottomTabNavigationProp<OperatorTabParamList, 'Cercanos'>;
+
+const pointKey = ({ lat, lng }: Point) => `${lat},${lng}`;
 
 export default function NearbyServicesScreen() {
   const nav = useNavigation<Nav>();
-  const [origin, setOrigin] = useState<Point>(null);
+  const [origin, setOrigin] = useState<Point | null>(null);
   const [services, setServices] = useState<ServiceItem[] | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [selected, setSelected] = useState<ServiceItem | null>(null);
   const [sent, setSent] = useState<{ title: string; text: string } | null>(
     null,
   );
-  const latest = useRef(0);
+  const chosen = useRef('');
+  const running = useRef(new Map<string, Promise<void>>());
 
-  const fetchNearby = useCallback(async () => {
-    if (!origin) return;
-    const request = ++latest.current;
-    try {
-      const data = await getNearbyServices(origin.lat, origin.lng, RADIUS_KM);
-      if (request !== latest.current) return;
-      setServices(data);
-      setFailure(null);
-    } catch (err: unknown) {
-      if (request !== latest.current) return;
-      setFailure(err);
-    }
+  const fetchNearby = useCallback(() => {
+    if (!origin) return Promise.resolve();
+    const key = pointKey(origin);
+    const current = running.current.get(key);
+    if (current) return current;
+    const request = getNearbyServices(origin.lat, origin.lng, RADIUS_KM)
+      .then(
+        (data) => {
+          if (key !== chosen.current) return;
+          setServices(data);
+          setFailure(null);
+        },
+        (err: unknown) => {
+          if (key === chosen.current) setFailure(err);
+        },
+      )
+      .finally(() => running.current.delete(key));
+    running.current.set(key, request);
+    return request;
   }, [origin]);
+
+  const fetchAfterRunning = () => {
+    if (!origin) return;
+    const current = running.current.get(pointKey(origin)) ?? Promise.resolve();
+    void current.then(fetchNearby);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -66,6 +82,7 @@ export default function NearbyServicesScreen() {
   };
 
   const pick = (lat: number, lng: number) => {
+    chosen.current = pointKey({ lat, lng });
     setServices(null);
     setFailure(null);
     setOrigin({ lat, lng });
@@ -178,7 +195,7 @@ export default function NearbyServicesScreen() {
           onSent={(replaced) => {
             setSelected(null);
             setSent(quoteSuccessMessage(replaced));
-            void fetchNearby();
+            fetchAfterRunning();
           }}
           onGoToAvailability={() => {
             setSelected(null);
