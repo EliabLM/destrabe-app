@@ -19,9 +19,10 @@ const SENSITIVE_KEYS = [
 ];
 
 export const REDACT_PATHS = SENSITIVE_KEYS.flatMap((key) => {
-  const prop = /^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `["${key}"]`;
-  return [`*${prop}`, `*.*${prop}`];
-}).concat(SENSITIVE_KEYS.filter((key) => !key.includes('-')));
+  const plain = /^[A-Za-z_$][\w$]*$/.test(key);
+  const prop = plain ? `.${key}` : `["${key}"]`;
+  return [plain ? key : prop, `*${prop}`, `*.*${prop}`];
+});
 
 const PHONE_IN_TEXT = /\+?\d{10,15}/g;
 

@@ -30,26 +30,20 @@ invitationRouter.post('/admin/operator-invitations', async (req, res) => {
     return res
       .status(400)
       .json({ error: 'Solicitud inválida', code: 'BAD_REQUEST' });
-  try {
-    const result = await issueInvitation(
-      actor.id,
-      parsed.data.phoneNumber,
-      actor.sessionId,
-    );
-    if (result.status === 'unauthorized') return res.status(401).json(unauth);
-    if (result.status === 'forbidden') return res.status(403).json(forbidden);
-    if (result.status === 'limited')
-      return res
-        .status(429)
-        .json({ error: 'Inténtelo más tarde', code: 'RATE_LIMITED' });
+  const result = await issueInvitation(
+    actor.id,
+    parsed.data.phoneNumber,
+    actor.sessionId,
+  );
+  if (result.status === 'unauthorized') return res.status(401).json(unauth);
+  if (result.status === 'forbidden') return res.status(403).json(forbidden);
+  if (result.status === 'limited')
     return res
-      .status(201)
-      .json({ token: result.token, expiresAt: result.expiresAt });
-  } catch {
-    return res
-      .status(500)
-      .json({ error: 'Error interno', code: 'INTERNAL_ERROR' });
-  }
+      .status(429)
+      .json({ error: 'Inténtelo más tarde', code: 'RATE_LIMITED' });
+  return res
+    .status(201)
+    .json({ token: result.token, expiresAt: result.expiresAt });
 });
 
 invitationRouter.post('/operator/invitations/redeem', async (req, res) => {
@@ -60,19 +54,13 @@ invitationRouter.post('/operator/invitations/redeem', async (req, res) => {
     return res
       .status(400)
       .json({ error: 'Solicitud inválida', code: 'BAD_REQUEST' });
-  try {
-    const result = await redeemInvitation(actor.sessionId, parsed.data.token);
-    if (result === 'unauthorized') return res.status(401).json(unauth);
-    if (result === 'forbidden') return res.status(403).json(forbidden);
-    if (result === 'limited')
-      return res
-        .status(429)
-        .json({ error: 'Inténtelo más tarde', code: 'RATE_LIMITED' });
-    if (result === 'invalid') return res.status(400).json(invalid);
-    return res.status(200).json({ redeemed: true });
-  } catch {
+  const result = await redeemInvitation(actor.sessionId, parsed.data.token);
+  if (result === 'unauthorized') return res.status(401).json(unauth);
+  if (result === 'forbidden') return res.status(403).json(forbidden);
+  if (result === 'limited')
     return res
-      .status(500)
-      .json({ error: 'Error interno', code: 'INTERNAL_ERROR' });
-  }
+      .status(429)
+      .json({ error: 'Inténtelo más tarde', code: 'RATE_LIMITED' });
+  if (result === 'invalid') return res.status(400).json(invalid);
+  return res.status(200).json({ redeemed: true });
 });
