@@ -37,7 +37,7 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 
 ## Escrituras de Better Auth (#206)
 
-Se ampliaron el 12 de diciembre de 2026. Aplica a `backend/src/lib/auth.ts`. No toman el bloqueo de la fila de `User`, porque la librería no escribe dentro de una transacción nuestra:
+Se ampliaron el 12 de diciembre de 2026. Aplica a `backend/src/lib/auth.ts`. Cubren lo que #204 dejó para #206. No toman el bloqueo de la fila de `User`, porque la librería no escribe dentro de una transacción nuestra:
 
 - La app no cambia el nombre ni el teléfono por esa vía: `/update-user` está desactivado y `/phone-number/verify` rechaza `updatePhoneNumber`.
 - Después de crear una sesión, se borra si la cuenta está eliminada. La inserción espera al borrado por la llave foránea a `User`, así que o el borrado la ve y la elimina, o la comprobación posterior ve la cuenta eliminada.
