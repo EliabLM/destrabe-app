@@ -113,21 +113,27 @@ async function blockedQueries() {
   return row!.count;
 }
 
-async function race(userId: string, release: () => Promise<void>) {
-  let deletion: ReturnType<typeof deleteMe>;
-  let acceptance: ReturnType<typeof accept>;
+type Response = Awaited<ReturnType<typeof deleteMe>>;
+
+async function race(
+  first: () => Promise<Response>,
+  second: () => Promise<Response>,
+  release: () => Promise<void>,
+) {
+  let firstResponse: Promise<Response>;
+  let secondResponse: Promise<Response>;
   try {
-    deletion = deleteMe(userId);
+    firstResponse = first();
     await vi.waitFor(async () => expect(await blockedQueries()).toBe(1));
     let settled = false;
-    acceptance = accept().finally(() => (settled = true));
+    secondResponse = second().finally(() => (settled = true));
     await vi.waitFor(async () =>
       expect(settled || (await blockedQueries()) === 2).toBe(true),
     );
   } finally {
     await release();
   }
-  return Promise.all([deletion, acceptance]);
+  return Promise.all([firstResponse, secondResponse]);
 }
 
 const quotedService = () =>
@@ -147,7 +153,11 @@ describe('#190: eliminar la cuenta a la vez que se acepta una cotización', () =
         tx.$queryRaw`SELECT id FROM "Service" WHERE id = 'svc-pending' FOR UPDATE`,
     );
 
-    const [deletion, acceptance] = await race('client-1', release);
+    const [deletion, acceptance] = await race(
+      () => deleteMe('client-1'),
+      accept,
+      release,
+    );
 
     const service = await quotedService();
     if (deletion.status === 409) {
@@ -175,7 +185,11 @@ describe('#190: eliminar la cuenta a la vez que se acepta una cotización', () =
         tx.$queryRaw`SELECT id FROM "OperatorProfile" WHERE id = ${operatorProfileId} FOR NO KEY UPDATE`,
     );
 
-    const [deletion, acceptance] = await race('op-a', release);
+    const [deletion, acceptance] = await race(
+      () => deleteMe('op-a'),
+      accept,
+      release,
+    );
 
     const service = await quotedService();
     if (deletion.status === 409) {
@@ -206,5 +220,86 @@ describe('#190: eliminar la cuenta a la vez que se acepta una cotización', () =
       assignedOperatorProfileId: null,
       payment: null,
     });
+  });
+});
+
+const createRequest = () =>
+  request(app)
+    .post('/services')
+    .set('Authorization', 'Bearer client-1')
+    .send({
+      type: 'BREAKDOWN',
+      originLat: 4.65,
+      originLng: -74.1,
+      description: 'Llanta pinchada',
+    })
+    .then((res) => res);
+
+async function expectNoDataLeft(creation: Response) {
+  const created = await prisma.service.findMany({
+    where: { id: { notIn: ['svc-pending', 'svc-quoted'] } },
+  });
+  if (creation.status === 409) {
+    expect(created).toEqual([]);
+  } else {
+    expect(creation.status).toBe(201);
+    expect(created).toMatchObject([
+      { status: 'CANCELLED', originLat: 0, originLng: 0, description: null },
+    ]);
+  }
+}
+
+describe('#202: eliminar la cuenta a la vez que se crea una solicitud', () => {
+  it('con el borrado en curso: la solicitud se rechaza o queda sin datos', async () => {
+    await seed();
+    await prisma.session.create({
+      data: {
+        id: 'session-1',
+        token: 'token-1',
+        userId: 'client-1',
+        expiresAt: new Date(Date.now() + 3600000),
+      },
+    });
+    const release = await holdRow(
+      (tx) =>
+        tx.$queryRaw`SELECT id FROM "Session" WHERE id = 'session-1' FOR UPDATE`,
+    );
+
+    const [deletion, creation] = await race(
+      () => deleteMe('client-1'),
+      createRequest,
+      release,
+    );
+
+    expect(deletion.status).toBe(204);
+    await expectNoDataLeft(creation);
+  });
+
+  it('con la creación en curso: la solicitud se rechaza o queda sin datos', async () => {
+    await seed();
+    const release = await holdRow(
+      (tx) =>
+        tx.$queryRaw`SELECT id FROM "ClientProfile" WHERE "userId" = 'client-1' FOR UPDATE`,
+    );
+
+    const [creation, deletion] = await race(
+      createRequest,
+      () => deleteMe('client-1'),
+      release,
+    );
+
+    expect(deletion.status).toBe(204);
+    await expectNoDataLeft(creation);
+  });
+
+  it('no deja crear una solicitud en una cuenta ya eliminada', async () => {
+    await seed();
+    expect((await deleteMe('client-1')).status).toBe(204);
+
+    const res = await createRequest();
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+    await expectNoDataLeft(res);
   });
 });
