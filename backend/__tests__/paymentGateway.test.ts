@@ -8,17 +8,8 @@ import {
 import { getPaymentGateway } from '../src/services/paymentFactory';
 import { MercadoPagoGateway } from '../src/services/mercadopagoGateway';
 
-/** Webhook token coincidente con `TEST_DEFAULTS.PAYMENT_WEBHOOK_TOKEN` en env.ts */
 const VALID_TOKEN = 'test-webhook-token';
 const AUTH_HEADERS: WebhookHeaders = { 'x-webhook-token': VALID_TOKEN };
-
-/**
- * T4 — PaymentGateway + Stub + factory (REQ-005)
- *
- * Cobertura: stub retorna id determinístico; factory default 'stub'.
- */
-
-// ─── StubPaymentGateway ───────────────────────────────────────────────────────
 
 describe('StubPaymentGateway (REQ-005)', () => {
   const gateway = new StubPaymentGateway();
@@ -34,7 +25,6 @@ describe('StubPaymentGateway (REQ-005)', () => {
     expect(result.gatewayPaymentId).toBe('stub-pay-123');
   });
 
-  // #16: el stub no tiene página de pago; la app usa la simulación.
   it('initPayment marks the payment as simulated without redirectUrl', async () => {
     const result = await gateway.initPayment({
       id: 'pay-123',
@@ -80,7 +70,6 @@ describe('StubPaymentGateway (REQ-005)', () => {
     expect(result.status).toBe('FAILED');
   });
 
-  // Express 5 deja `req.body` en `undefined` si la petición no trae cuerpo.
   it('processWebhook returns no paymentId when payload is undefined', async () => {
     const result = await gateway.processWebhook(undefined, AUTH_HEADERS);
     expect(result.paymentId).toBeUndefined();
@@ -111,8 +100,6 @@ describe('StubPaymentGateway (REQ-005)', () => {
   });
 });
 
-// ─── Factory ──────────────────────────────────────────────────────────────────
-
 describe('getPaymentGateway factory (REQ-005)', () => {
   it('returns StubPaymentGateway when gateway is stub', () => {
     const gateway = getPaymentGateway('stub');
@@ -131,8 +118,6 @@ describe('getPaymentGateway factory (REQ-005)', () => {
   });
 });
 
-// ─── AlreadyProcessedError ────────────────────────────────────────────────────
-
 describe('AlreadyProcessedError', () => {
   it('has status=409, code="ALREADY_PROCESSED", and message', () => {
     const err = new AlreadyProcessedError('Payment already processed');
@@ -147,8 +132,6 @@ describe('AlreadyProcessedError', () => {
     expect(err.message).toBe('Payment already processed');
   });
 });
-
-// ─── MercadoPagoError (T4) ──────────────────────────────────────────────────
 
 describe('MercadoPagoError (T4)', () => {
   it('has status=502, code="MERCADOPAGO_ERROR", and message', () => {

@@ -3,15 +3,6 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { prisma, resetDb, seedUser } from './helpers';
 
-/**
- * DCC-08 — La migración `cop_integer_amounts` sobre datos previos: importes
- * Float con decimales y cotizaciones duplicadas del mismo operador.
- *
- * Devuelve la BD al estado anterior (columnas double precision, sin índice
- * único y con borrados en cascada), siembra datos y ejecuta el SQL de la
- * migración. Al terminar, la BD queda otra vez en el estado migrado.
- */
-
 const MIGRATION = join(
   __dirname,
   '../../prisma/migrations/20261119120000_cop_integer_amounts/migration.sql',
@@ -38,7 +29,6 @@ const PREVIOUS_STATE = [
      ON DELETE CASCADE ON UPDATE CASCADE`,
 ];
 
-/** Ejecuta la migración sentencia a sentencia (sin comentarios). */
 async function runMigration() {
   const statements = readFileSync(MIGRATION, 'utf8')
     .split('\n')
@@ -102,11 +92,9 @@ describe('Migración cop_integer_amounts con datos previos (DCC-08)', () => {
     const open = await svc('QUOTED');
     const active = await svc('ACTIVE');
 
-    // Servicio abierto: A cotizó dos veces (se queda la más reciente).
     await insertQuote('q-old', open.id, opA!.id, 12345.5, '2026-11-01 10:00');
     await insertQuote('q-new', open.id, opA!.id, 20000.4, '2026-11-01 10:05');
     await insertQuote('q-b', open.id, opB!.id, 30000.5, '2026-11-01 10:01');
-    // Servicio aceptado: se conserva la aceptada aunque haya una más nueva.
     await insertQuote('q-acc', active.id, opA!.id, 50000.5, '2026-11-01 11:00');
     await insertQuote('q-late', active.id, opA!.id, 60000, '2026-11-01 11:05');
     await prisma.$executeRaw`
@@ -134,7 +122,6 @@ describe('Migración cop_integer_amounts con datos previos (DCC-08)', () => {
         .acceptedQuoteId,
     ).toBe('q-acc');
 
-    // Columnas enteras y restricciones nuevas activas.
     const types = await prisma.$queryRaw<
       Array<{ table_name: string; column_name: string; data_type: string }>
     >`SELECT table_name, column_name, data_type FROM information_schema.columns

@@ -27,8 +27,6 @@ import {
 } from '../src/lib/smsGuard';
 import { maskPhone } from '../src/lib/logMask';
 
-/** DCC-05: lógica de límites de SMS sin BD (la parte persistente va en db/). */
-
 const limits: SmsLimits = {
   phone15Min: 3,
   phoneDay: 10,
@@ -132,7 +130,6 @@ describe('acceso restringido sin proveedor de SMS (DCC-22)', () => {
 
   it('en producción sin Plivo rechaza los números fuera de OTP_LOG_NUMBERS antes de tocar la BD', async () => {
     envMock.NODE_ENV = 'production';
-    // `prisma` es un objeto vacío: si se llegara a la BD, fallaría con otro error.
     await expect(
       checkSmsAllowed('+573001234567', '203.0.113.7'),
     ).rejects.toMatchObject(restricted);

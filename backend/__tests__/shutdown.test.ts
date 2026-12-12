@@ -8,7 +8,6 @@ import { captureLogs } from './helpers/logCapture';
 function listen(onSlow?: (release: () => void) => void) {
   const app = express();
   app.get('/slow', (_req, res) => {
-    // Sin gate responde enseguida; con gate la prueba decide cuándo termina.
     if (onSlow) onSlow(() => res.send('done'));
     else res.send('done');
   });
@@ -49,8 +48,6 @@ describe('graceful shutdown (DCC-17)', () => {
   });
 
   it('waits for in-flight requests before disconnecting Prisma', async () => {
-    // El servidor avisa cuando la petición ya es suya: apagar antes dejaría la
-    // conexión sin aceptar y el kernel la resetearía (ECONNRESET, #73).
     let arrived!: (release: () => void) => void;
     const arrival = new Promise<() => void>((resolve) => (arrived = resolve));
     const server = await listen((release) => arrived(release));

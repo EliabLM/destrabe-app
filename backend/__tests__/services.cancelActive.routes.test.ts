@@ -4,12 +4,6 @@ import { createApp } from '../src/app';
 import { configFlagStore, setFeatureFlagStore } from '../src/lib/featureFlags';
 import { parseFeatureFlagsConfig } from '../src/lib/featureFlagsConfig';
 
-/**
- * #81 — PATCH /services/:id/status → CANCELLED sobre un servicio ACTIVE sin
- * pago confirmado (REQ-RP-002), con Prisma simulado. El flujo completo está
- * en db/payments.retry.test.ts.
- */
-
 const m = vi.hoisted(() => ({
   session: vi.fn(),
   serviceFindUnique: vi.fn(),
@@ -125,8 +119,6 @@ describe('cancelar un servicio ACTIVE (#81)', () => {
     m.paymentFindUnique.mockResolvedValue({ status: 'PENDING' });
 
     expect((await cancel()).status).toBe(200);
-    // Si una confirmación entra entre las dos escrituras, la fila del pago ya
-    // está bloqueada por esta transacción: no puede quedar CANCELLED+CONFIRMED.
     expect(m.paymentUpdateMany.mock.invocationCallOrder[0]).toBeLessThan(
       m.serviceUpdateMany.mock.invocationCallOrder[0],
     );
@@ -137,7 +129,6 @@ describe('cancelar un servicio ACTIVE (#81)', () => {
     m.paymentFindUnique.mockResolvedValue({ status: 'PENDING' });
     m.serviceUpdateMany.mockResolvedValue({ count: 0 });
 
-    // La transacción se revierte: el pago no queda FAILED.
     expect((await cancel()).status).toBe(409);
   });
 

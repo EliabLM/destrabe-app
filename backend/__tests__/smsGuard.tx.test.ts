@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { captured } from './helpers/mockLogger';
 
-/**
- * DCC-05 (revisión): ante una ráfaga, si la transacción de conteo agota
- * `maxWait`/`timeout` (Prisma P2028), la respuesta es 503 y nunca 500.
- */
-
 const { transactionMock } = vi.hoisted(() => ({ transactionMock: vi.fn() }));
 vi.mock('../src/lib/prisma', () => ({
   prisma: { $transaction: transactionMock },
@@ -44,7 +39,6 @@ describe('reserveSmsSend — tiempos de espera de la transacción', () => {
       statusCode: 503,
       body: expect.objectContaining({ code: 'SMS_TEMPORARILY_UNAVAILABLE' }),
     });
-    // #66: aviso JSON con el teléfono enmascarado.
     expect(captured.entries()).toEqual([
       expect.objectContaining({
         level: 40,

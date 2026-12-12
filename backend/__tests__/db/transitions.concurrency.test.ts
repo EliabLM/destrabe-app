@@ -16,18 +16,6 @@ import {
   UserRole,
 } from '@destrabe/shared';
 
-/**
- * #23 (DCC-16) — transiciones de estado atómicas con BD real.
- *
- * Las peticiones se lanzan a la vez con `Promise.all`. El orden en que
- * Postgres las serializa cambia de una ejecución a otra, así que cada prueba
- * comprueba el invariante (nunca un estado incoherente) y no quién gana. Las
- * carreras se repiten `ROUNDS` veces para que aparezcan los dos órdenes.
- *
- * Requiere Postgres+PostGIS (`npm run db:up`); en la CI corre en el job
- * «Contratos DB».
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
@@ -98,8 +86,6 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 const ROUNDS = 5;
 
 type Agent = ReturnType<typeof request.agent>;
@@ -146,7 +132,6 @@ interface Actors {
   operatorB: Agent;
 }
 
-/** Cliente y dos operadores con sesión, una vez por prueba. */
 async function actors(): Promise<Actors> {
   return {
     client: await authenticateAs('+573009230001', UserRole.CLIENT),
@@ -173,14 +158,12 @@ async function quote(operator: Agent, serviceId: string, amount = 50000) {
   return res.body.id as string;
 }
 
-/** Servicio QUOTED con una cotización del operador A. */
 async function quotedService(a: Actors) {
   const serviceId = await createService(a.client);
   const quoteId = await quote(a.operatorA, serviceId);
   return { serviceId, quoteId };
 }
 
-/** Servicio ACTIVE con pago PENDING. */
 async function activeService(a: Actors) {
   const { serviceId, quoteId } = await quotedService(a);
   const res = await a.client
@@ -196,12 +179,8 @@ async function activeService(a: Actors) {
 const statuses = (responses: { status: number }[]) =>
   responses.map((r) => r.status).sort();
 
-// ─── PATCH /services/:id/status ──────────────────────────────────────────────
-
 describe('#23: cambio de estado del servicio contra otras transiciones', () => {
   it('cancelar y aceptar a la vez no deja CANCELLED con cotización aceptada', async () => {
-    // Sin `reintentoPago`: cancelar un ACTIVE (#81) haría legal que la
-    // cancelación llegue después de aceptar.
     setFeatureFlagStore(configFlagStore({}));
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {
@@ -275,9 +254,6 @@ describe('#23: cambio de estado del servicio contra otras transiciones', () => {
   });
 });
 
-// ─── Cotizar y aceptar contra la expiración ──────────────────────────────────
-
-/** Vence el servicio sin barrerlo: sigue PENDING/QUOTED. */
 async function expire(serviceId: string) {
   await prisma.service.update({
     where: { id: serviceId },
@@ -404,8 +380,6 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
   });
 });
 
-// ─── Confirmación de pago (webhook y simulación) ─────────────────────────────
-
 describe('#23: confirmaciones de pago simultáneas', () => {
   it('dos simulaciones de aprobación: un solo cambio de estado', async () => {
     const a = await actors();
@@ -461,8 +435,6 @@ describe('#23: confirmaciones de pago simultáneas', () => {
           .set('x-webhook-token', 'test-webhook-token')
           .send({ paymentId, status: 'CONFIRMED' });
 
-      // El webhook es idempotente: el que llega tarde no cambia nada y
-      // responde el estado actual.
       const results = await Promise.all([webhook(), webhook()]);
 
       expect(results.map((r) => r.status)).toEqual([200, 200]);

@@ -4,20 +4,6 @@ import request from 'supertest';
 import { UserRole } from '@destrabe/shared';
 import { createApp } from '../src/app';
 
-/**
- * T4 — Operator routes tests (cambio-008 / D1-D2 / REQ-OP-001/002)
- *
- * Unit tests via supertest. Mockea `auth.api.getSession` para controlar
- * autenticación sin tocar DB, y `prisma.operatorProfile` para controlar
- * persistencia.
- *
- * Cobertura:
- *  - POST /api/operator/profile: 201 happy, 409 si existe, 401 sin Bearer, 403 si no OPERATOR
- *  - PATCH /api/operator/location: 200 happy, actualiza lastSeenAt, 401 sin Bearer, 403 si no OPERATOR, 404 si no existe perfil
- */
-
-// ─── Hoisted mocks ──────────────────────────────────────────────────────────
-
 const getSessionMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../src/lib/auth', () => ({
@@ -40,8 +26,6 @@ vi.mock('../src/lib/prisma', () => ({
     },
   },
 }));
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function mockSession(
   overrides: Partial<{ id: string; phone: string; role: string }> = {},
@@ -76,7 +60,7 @@ describe('POST /api/operator/profile', () => {
 
   it('responds 201 with created profile (happy path)', async () => {
     mockSession();
-    prismaFindUniqueMock.mockResolvedValue(null); // no existing profile
+    prismaFindUniqueMock.mockResolvedValue(null);
     prismaCreateMock.mockResolvedValue({
       id: 'op-1',
       userId: 'user-op-1',
@@ -270,7 +254,7 @@ describe('PATCH /api/operator/location', () => {
 
   it('responds 404 when operator profile does not exist', async () => {
     mockSession();
-    prismaFindUniqueMock.mockResolvedValue(null); // no profile
+    prismaFindUniqueMock.mockResolvedValue(null);
 
     const res = await request(createApp())
       .patch('/api/operator/location')

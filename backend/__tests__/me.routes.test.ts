@@ -4,19 +4,6 @@ import request from 'supertest';
 import { UserRole } from '@destrabe/shared';
 import { createApp } from '../src/app';
 
-/**
- * T5 — /me route tests (cambio-008 / D3 / REQ-AUTH-011)
- *
- * Unit tests via supertest. Mockea `auth.api.getSession` para controlar
- * autenticación, y `prisma.user.findUnique` para controlar la DB.
- *
- * Cobertura:
- *  - GET /api/me: 200 con cliente+operador, 200 con solo cliente,
- *    200 con solo operador, 200 sin perfiles, 401 sin Bearer
- */
-
-// ─── Hoisted mocks ──────────────────────────────────────────────────────────
-
 const getSessionMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../src/lib/auth', () => ({
@@ -35,8 +22,6 @@ vi.mock('../src/lib/prisma', () => ({
     },
   },
 }));
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function mockSession(
   overrides: Partial<{ id: string; phone: string; role: string }> = {},

@@ -1,16 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-/**
- * DCC-07 / DCC-19 — expiración de servicios sin Redis.
- *
- *  - `expireOverdueServices()` — notifica cada servicio cancelado, después
- *    del commit; si otra réplica tiene el lock, no hace nada.
- *  - `startServiceExpirySweeper()` — corre al arrancar y cada intervalo, sin
- *    solaparse, y sigue tras un error.
- *
- * El UPDATE real contra Postgres está en `db/services.expiry.test.ts`.
- */
-
 import { captured } from './helpers/mockLogger';
 
 vi.mock('../src/lib/logger', async (orig) =>
@@ -69,7 +58,7 @@ describe('expireOverdueServices', () => {
 
     await expect(expireOverdueServices()).resolves.toBe(0);
 
-    expect(queryRawMock).toHaveBeenCalledTimes(1); // no UPDATE
+    expect(queryRawMock).toHaveBeenCalledTimes(1);
     expect(notifyClientMock).not.toHaveBeenCalled();
   });
 });
@@ -158,7 +147,7 @@ describe('startServiceExpirySweeper', () => {
     });
     await vi.advanceTimersByTimeAsync(5000);
     expect(stopped).toBe(false);
-    expect(run).toHaveBeenCalledTimes(1); // y no vuelve a programarse
+    expect(run).toHaveBeenCalledTimes(1);
 
     finish();
     await stopping;

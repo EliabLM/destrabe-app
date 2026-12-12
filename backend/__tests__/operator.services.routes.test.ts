@@ -3,12 +3,6 @@ import request from 'supertest';
 import { createApp } from '../src/app';
 import { configFlagStore, setFeatureFlagStore } from '../src/lib/featureFlags';
 
-/**
- * #17 — GET /api/operator/services (REQ-OS-001..005).
- * Supertest con sesión y Prisma simulados; el filtro real sobre Postgres
- * está en `db/operator.services.test.ts`.
- */
-
 const session = vi.hoisted(() => vi.fn());
 const profile = vi.hoisted(() => vi.fn());
 const findMany = vi.hoisted(() => vi.fn());

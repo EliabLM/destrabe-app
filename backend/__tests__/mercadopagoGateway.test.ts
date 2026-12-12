@@ -1,16 +1,6 @@
-/**
- * Tests unitarios para MercadoPagoGateway (cambio-007 / T5, D7).
- *
- * Usa `vi.mock('mercadopago')` para evitar llamadas de red.
- * Cobertura: init, HMAC inválido, lookup miss, no terminales ignored,
- * approved/rejected, retry idempotente.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MercadoPagoGateway } from '../src/services/mercadopagoGateway';
 import type { MpGatewayConfig } from '../src/services/mercadopagoGateway';
-
-// ─── Hoisted mocks ───────────────────────────────────────────────────────────
 
 const { mockPreferenceCreate, mockValidate } = vi.hoisted(() => ({
   mockPreferenceCreate: vi.fn(),
@@ -19,14 +9,11 @@ const { mockPreferenceCreate, mockValidate } = vi.hoisted(() => ({
 
 vi.mock('mercadopago', () => ({
   MercadoPagoConfig: vi.fn(),
-  // `function` (no flecha): Vitest 4 exige mocks construibles con `new`.
   Preference: vi.fn(function () {
     return { create: mockPreferenceCreate };
   }),
   WebhookSignatureValidator: { validate: mockValidate },
 }));
-
-// ─── Prisma mock ─────────────────────────────────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MockPrisma = any;
@@ -39,8 +26,6 @@ function createMockPrisma(): MockPrisma {
     },
   };
 }
-
-// ─── Fixtures ────────────────────────────────────────────────────────────────
 
 const CONFIG: MpGatewayConfig = {
   accessToken: 'APP_USR-test-access-token',
@@ -63,14 +48,10 @@ function createGateway(
   return new MercadoPagoGateway(prisma, CONFIG);
 }
 
-// ─── Tests ───────────────────────────────────────────────────────────────────
-
 describe('MercadoPagoGateway (T5)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
-
-  // ── initPayment ──────────────────────────────────────────────────────────
 
   describe('initPayment', () => {
     it('creates a Preference and returns gatewayPaymentId + redirectUrl', async () => {
@@ -146,11 +127,9 @@ describe('MercadoPagoGateway (T5)', () => {
     });
   });
 
-  // ── processWebhook: HMAC ─────────────────────────────────────────────────
-
   describe('processWebhook — HMAC validation', () => {
     it('validates HMAC and returns CONFIRMED for approved payment', async () => {
-      mockValidate.mockReturnValueOnce(undefined); // OK
+      mockValidate.mockReturnValueOnce(undefined);
       const prisma = createMockPrisma();
       prisma.payment.findUnique.mockResolvedValueOnce({
         id: LOCAL_PAYMENT_ID,
@@ -196,8 +175,6 @@ describe('MercadoPagoGateway (T5)', () => {
     });
   });
 
-  // ── processWebhook: reverse lookup ───────────────────────────────────────
-
   describe('processWebhook — reverse lookup', () => {
     it('throws 404 when mpPaymentId not found', async () => {
       mockValidate.mockReturnValueOnce(undefined);
@@ -213,8 +190,6 @@ describe('MercadoPagoGateway (T5)', () => {
       });
     });
   });
-
-  // ── processWebhook: state mapping ────────────────────────────────────────
 
   describe('processWebhook — state mapping', () => {
     function setupPayment(status: string = 'PENDING') {
@@ -318,8 +293,6 @@ describe('MercadoPagoGateway (T5)', () => {
     });
   });
 
-  // ── processWebhook: retry / idempotent ───────────────────────────────────
-
   describe('processWebhook — idempotent retry', () => {
     it('returns already-terminal status without error when payment is CONFIRMED', async () => {
       mockValidate.mockReturnValueOnce(undefined);
@@ -336,19 +309,14 @@ describe('MercadoPagoGateway (T5)', () => {
         validHeaders,
       );
 
-      // Gateway returns CONFIRMED — route handles idempotency
       expect(result.status).toBe('CONFIRMED');
       expect(result.paymentId).toBe(LOCAL_PAYMENT_ID);
     });
   });
 
-  // ── processWebhook: missing data.id ──────────────────────────────────────
-
   describe('processWebhook — missing data.id', () => {
     it('throws 400 when data.id is missing from payload', async () => {
-      mockValidate.mockImplementationOnce(() => {
-        // validate passes but there's no data.id
-      });
+      mockValidate.mockImplementationOnce(() => {});
 
       const gateway = createGateway();
       await expect(

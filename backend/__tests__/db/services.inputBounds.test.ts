@@ -20,17 +20,6 @@ import {
   UserRole,
 } from '@destrabe/shared';
 
-/**
- * DCC-03 — Validación estricta de entradas (db).
- *
- *   - POST /services con coordenadas fuera de rango → 400 y nada persistido.
- *   - GET /services/nearby: radio por encima del máximo o lat/lng vacíos → 400;
- *     nunca más de `NEARBY_MAX_RESULTS` filas.
- *   - CHECK en BD validado: rechaza coordenadas fuera de rango.
- *   - La migración limpia filas inválidas previas, que después se pueden
- *     expirar, cancelar y cotizar.
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
@@ -242,7 +231,6 @@ describe('Migración de coordenadas con filas inválidas previas', () => {
     'utf8',
   );
 
-  /** Ejecuta la migración sentencia a sentencia (sin comentarios). */
   async function runMigration() {
     const statements = migrationSql
       .split('\n')
@@ -266,7 +254,6 @@ describe('Migración de coordenadas con filas inválidas previas', () => {
       data: { phoneNumber: '+573002400000', role: UserRole.OPERATOR },
     });
 
-    // Estado previo a la migración: sin CHECK y con filas inválidas.
     await prisma.$executeRawUnsafe(
       'ALTER TABLE "Service" DROP CONSTRAINT IF EXISTS "Service_coordinates_range_check"',
     );
@@ -310,7 +297,6 @@ describe('Migración de coordenadas con filas inválidas previas', () => {
 
     await runMigration();
 
-    // Limpieza: origen acotado (abiertos cancelados), destino y operador a NULL.
     const after = async (id: string) =>
       prisma.service.findUniqueOrThrow({ where: { id } });
     expect(await after(badOrigin.id)).toMatchObject({
@@ -334,7 +320,6 @@ describe('Migración de coordenadas con filas inválidas previas', () => {
       }),
     ).toMatchObject({ lastLatitude: null, lastLongitude: null });
 
-    // Las filas antes inválidas admiten actualizaciones.
     await prisma.service.update({
       where: { id: toExpire.id },
       data: { expiresAt: new Date(Date.now() - 60_000) },
@@ -368,8 +353,6 @@ describe('Migración de coordenadas con filas inválidas previas', () => {
       data: { available: true },
     });
 
-    // /nearby sigue en 200 y solo devuelve servicios abiertos válidos: el
-    // QUOTED sigue abierto a otras ofertas (DCC-07).
     const op = await authenticateAs(OPERATOR_PHONE, UserRole.OPERATOR);
     const res = await op.get('/services/nearby').query(QUERY);
     expect(res.status).toBe(200);

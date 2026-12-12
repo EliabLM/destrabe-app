@@ -17,15 +17,6 @@ vi.mock('../../src/lib/logger', async (orig) =>
   (await import('../helpers/mockLogger')).withCapturedLogger(await orig()),
 );
 
-/**
- * DCC-05 — Límites del OTP por SMS persistidos en Postgres.
- *
- * Requiere Postgres (`npm run db:up` o el job "Contratos DB" de CI). El
- * proveedor SMS está simulado: nunca se envían SMS reales. Cada prueba carga
- * la app de nuevo (`vi.resetModules`) con sus propias variables de entorno,
- * lo que además equivale a reiniciar el proceso.
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
@@ -54,7 +45,6 @@ const ENV_KEYS = [
   'OTP_TEST_CODE',
 ] as const;
 
-/** Carga una app nueva (nuevo `env`, Better Auth y Prisma) = reinicio. */
 async function loadApp(
   overrides: Partial<Record<(typeof ENV_KEYS)[number], string>> = {},
 ) {
@@ -85,7 +75,6 @@ function sendOtp(
     .send({ phoneNumber });
 }
 
-/** Registra envíos antiguos (fuera de la ventana corta) directamente en BD. */
 async function seedSends(
   guard: typeof import('../../src/lib/smsGuard'),
   n: number,
@@ -136,14 +125,12 @@ describe('OTP por SMS — límites persistentes (DCC-05)', () => {
     expect(fourth.body.code).toBe('TOO_MANY_OTP_REQUESTS');
     expect(sendOtpMock).toHaveBeenCalledTimes(3);
 
-    // "Reinicio": módulos, Better Auth y Prisma nuevos; los límites siguen.
     const restarted = await loadApp();
     const afterRestart = await sendOtp(restarted.app, phone(1), '203.0.113.31');
     expect(afterRestart.status).toBe(429);
     expect(sendOtpMock).toHaveBeenCalledTimes(3);
     expect(await db.smsSendLog.count()).toBe(3);
 
-    // Otro número no se ve afectado.
     expect((await sendOtp(restarted.app, phone(2))).status).toBe(200);
   });
 
@@ -167,19 +154,16 @@ describe('OTP por SMS — límites persistentes (DCC-05)', () => {
 
   it('por IP: una X-Forwarded-For con varios saltos no evita el límite ni cae en un contador compartido', async () => {
     const { app } = await loadApp({ SMS_LIMIT_IP_HOUR: '2' });
-    // El cliente falsea el primer salto; Traefik añade la IP real al final.
     const spoof = (n: number) => `10.9.9.${n}, 203.0.113.60`;
     expect((await sendOtp(app, phone(1), spoof(1))).status).toBe(200);
     expect((await sendOtp(app, phone(2), spoof(2))).status).toBe(200);
     expect((await sendOtp(app, phone(3), spoof(3))).status).toBe(429);
-    // Otra IP real sigue pudiendo enviar.
     expect(
       (await sendOtp(app, phone(4), '10.9.9.4, 203.0.113.61')).status,
     ).toBe(200);
   });
 
   it('por IP: 30 envíos en 24 h → 429', async () => {
-    // Tope global por encima de los 30 envíos sembrados.
     const { app, guard } = await loadApp({ SMS_DAILY_CAP: '100' });
     await seedSends(guard, 30, phone(99), '203.0.113.70', 2 * HOUR);
     const res = await sendOtp(app, phone(1), '203.0.113.70');
@@ -203,7 +187,6 @@ describe('OTP por SMS — límites persistentes (DCC-05)', () => {
         dailyCap: 2,
       }),
     );
-    // El log enmascara el teléfono.
     expect(logs.text()).not.toContain('3007000003');
   });
 

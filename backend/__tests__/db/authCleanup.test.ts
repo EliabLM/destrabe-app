@@ -7,8 +7,6 @@ process.env.DATABASE_URL =
 
 import { purgeExpiredAuthRecords } from '../../src/jobs/authCleanup.job';
 
-// #25 — la limpieza borra solo Verification y Session caducadas, con BD real.
-
 const HOUR = 3_600_000;
 
 beforeEach(resetDb);

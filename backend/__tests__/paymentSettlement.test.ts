@@ -4,11 +4,6 @@ import {
   settlePendingPayment,
 } from '../src/services/paymentSettlement';
 
-/**
- * #16 — Transición PENDING → CONFIRMED/FAILED compartida por el webhook y
- * la simulación de pago. Solo cambia el pago si sigue PENDING.
- */
-
 const updateMany = vi.hoisted(() => vi.fn());
 vi.mock('../src/lib/prisma', () => ({
   prisma: { payment: { updateMany } },

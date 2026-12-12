@@ -7,11 +7,6 @@ import {
   setFeatureFlagStore,
 } from '../../src/lib/featureFlags';
 
-/**
- * #17 — GET /api/operator/services sobre Postgres real: aislamiento entre
- * dos operadores, contacto mínimo del cliente, pago, filtro y páginas.
- */
-
 vi.mock('../../src/lib/auth', () => ({
   auth: {
     api: {

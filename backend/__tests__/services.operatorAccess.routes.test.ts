@@ -7,12 +7,6 @@ import {
   toOperatorPreview,
 } from '../src/services/serviceAccess';
 
-/**
- * DCC-02 — rutas de servicios con Prisma simulado: acceso del rol OPERATOR
- * (operador asignado vs. no asignado), cambio de estado y aceptación de
- * cotización (fija `assignedOperatorProfileId`).
- */
-
 const m = vi.hoisted(() => ({
   session: vi.fn(),
   serviceFindUnique: vi.fn(),
@@ -380,7 +374,6 @@ describe('PATCH /services/:id/status — rol OPERATOR', () => {
     const res = await patch('COMPLETED');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('COMPLETED');
-    // #23: la escritura condiciona el estado de origen y el pago confirmado.
     expect(m.serviceUpdateMany).toHaveBeenCalledWith({
       where: {
         id: 'svc-1',

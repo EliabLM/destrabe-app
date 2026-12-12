@@ -12,24 +12,9 @@ import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
-/**
- * T8 — Payments lifecycle db smoke (cambio-006 / REQ-001..005 + service-lifecycle).
- *
- * Cobertura end-to-end:
- *   Flujo feliz:    quotes→accept→init→webhook→COMPLETED con pago confirmado
- *   Init 403:       CLIENT ajeno no puede iniciar
- *   Init 409:       Payment ya CONFIRMED → ALREADY_PROCESSED
- *   Webhook 404:    Payment inexistente
- *   Webhook 401:    X-Webhook-Token faltante / inválido
- *   Webhook duplicado: idempotente (200 sin mutar)
- *   Guard 409:      COMPLETED con Payment PENDING → PAYMENT_PENDING
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
-
-// ─── Hoisted mocks ───────────────────────────────────────────────────────────
 
 const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
   capturedSendOtps: [] as { phoneNumber: string; code: string }[],
@@ -38,8 +23,6 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
   }),
 }));
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
-
-// ─── Prisma dedicado para limpieza/siembra ───────────────────────────────────
 
 const prisma = createPrismaClient();
 
@@ -55,7 +38,7 @@ const TABLES = [
   'Account',
   'Session',
   'User',
-  'SmsSendLog', // DCC-05: límites de OTP por SMS
+  'SmsSendLog',
 ] as const;
 
 async function truncateAll() {
@@ -85,8 +68,6 @@ import {
   configFlagStore,
   setFeatureFlagStore,
 } from '../../src/lib/featureFlags';
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 async function authenticateAs(
   phoneNumber: string,
@@ -123,7 +104,6 @@ async function authenticateOperatorWithProfile(phone: string) {
   return agent;
 }
 
-/** Crea un service y lo acepta, devolviendo el Payment id. */
 async function createAcceptedService(
   clientPhone: string,
   operatorPhone: string,
@@ -149,7 +129,6 @@ async function createAcceptedService(
     .send({ expectedAmount: 50000 });
   expect(acceptRes.status).toBe(200);
 
-  // Get payment id
   const payment = await prisma.payment.findUnique({
     where: { serviceId },
   });
@@ -164,8 +143,6 @@ const OPERATOR_PHONE = '+573005000002';
 const CLIENT2_PHONE = '+573005000003';
 const WEBHOOK_URL = '/payments/webhook';
 
-// ─── POST /payments/:id/init (REQ-001) ───────────────────────────────────────
-
 describe('POST /payments/:id/init (REQ-001)', () => {
   it('CLIENT dueño inicia pago PENDING → 200 + gatewayData', async () => {
     const { client, paymentId } = await createAcceptedService(
@@ -177,11 +154,9 @@ describe('POST /payments/:id/init (REQ-001)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.gatewayPaymentId).toMatch(/^stub-/);
-    // #16: con el stub no hay URL de pago; la app usa la simulación.
     expect(res.body.simulated).toBe(true);
     expect(res.body).not.toHaveProperty('redirectUrl');
 
-    // Comisión fijada al aceptar (10 % por defecto, DCC-08).
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
     });
@@ -195,7 +170,6 @@ describe('POST /payments/:id/init (REQ-001)', () => {
       CLIENT_PHONE,
       OPERATOR_PHONE,
     );
-    // Importes fijados con otra tasa: deben quedar intactos.
     await prisma.payment.update({
       where: { id: paymentId },
       data: { commission: 7500, operatorAmount: 42500 },
@@ -236,14 +210,12 @@ describe('POST /payments/:id/init (REQ-001)', () => {
       OPERATOR_PHONE,
     );
 
-    // Init + webhook para ponerlo CONFIRMED
     await client.post(`/payments/${paymentId}/init`);
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
       .send({ paymentId, status: 'CONFIRMED' });
 
-    // Segundo init → 409
     const res = await client.post(`/payments/${paymentId}/init`);
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('ALREADY_PROCESSED');
@@ -262,8 +234,6 @@ describe('POST /payments/:id/init (REQ-001)', () => {
     expect(res.status).toBe(401);
   });
 });
-
-// ─── POST /payments/webhook (REQ-002/004) ────────────────────────────────────
 
 describe('POST /payments/webhook (REQ-002/004)', () => {
   it('webhook CONFIRMED sobre PENDING → 200 + status CONFIRMED con la comisión guardada', async () => {
@@ -296,13 +266,11 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     );
     await client.post(`/payments/${paymentId}/init`);
 
-    // Primer webhook
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
       .send({ paymentId, status: 'CONFIRMED' });
 
-    // Segundo webhook duplicado
     const res2 = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
@@ -311,7 +279,6 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     expect(res2.status).toBe(200);
     expect(res2.body.status).toBe('CONFIRMED');
 
-    // Sigue siendo 1 after updateAt check (no volvió a mutar)
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
     });
@@ -331,9 +298,8 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     const res = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ status: 'CONFIRMED' }); // falta paymentId
+      .send({ status: 'CONFIRMED' });
 
-    // T7: Route valida que gateway devolvió paymentId antes del lookup
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
@@ -383,13 +349,11 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     );
     await client.post(`/payments/${paymentId}/init`);
 
-    // FAIL via webhook
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
       .send({ paymentId, status: 'FAILED' });
 
-    // Intento CONFIRMED después de FAILED → idempotente
     const res = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
@@ -400,21 +364,17 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
   });
 });
 
-// ─── PATCH /services/:id/status con guard PAYMENT_PENDING (service-lifecycle) ─
-
 describe('PATCH /services/:id/status — payment guard (service-lifecycle REQ-005)', () => {
   it('ACTIVE→COMPLETED con Payment CONFIRMED → 200', async () => {
     const { client, operator, serviceId, paymentId } =
       await createAcceptedService(CLIENT_PHONE, OPERATOR_PHONE);
 
-    // Init + webhook CONFIRMED
     await client.post(`/payments/${paymentId}/init`);
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
       .send({ paymentId, status: 'CONFIRMED' });
 
-    // Operator completes
     const res = await operator
       .patch(`/services/${serviceId}/status`)
       .send({ status: ServiceStatus.COMPLETED });
@@ -428,7 +388,6 @@ describe('PATCH /services/:id/status — payment guard (service-lifecycle REQ-00
       CLIENT_PHONE,
       OPERATOR_PHONE,
     );
-    // No init — payment stays PENDING
 
     const res = await operator
       .patch(`/services/${serviceId}/status`)
@@ -439,8 +398,6 @@ describe('PATCH /services/:id/status — payment guard (service-lifecycle REQ-00
   });
 
   it('CLIENT cancela PENDING sin payment guard (no afectado)', async () => {
-    // CLIENT cannot cancel ACTIVE, but we can test a regular cancel scenario
-    // Create a fresh PENDING service and cancel it
     const clientAgent = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const createRes = await clientAgent.post('/services').send({
       type: ServiceType.BREAKDOWN,
@@ -457,8 +414,6 @@ describe('PATCH /services/:id/status — payment guard (service-lifecycle REQ-00
     expect(res.body.status).toBe(ServiceStatus.CANCELLED);
   });
 });
-
-// ─── GET /services/:id con el pago (#16, REQ-PS-001) ─────────────────────────
 
 describe('GET /services/:id — pago en el detalle (#16)', () => {
   it('dueño y operador asignado ven el pago; otro cliente 404', async () => {
@@ -484,8 +439,6 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
     expect((await client2.get(`/services/${serviceId}`)).status).toBe(404);
   });
 });
-
-// ─── POST /payments/:id/simulate (#16, REQ-PS-002) ───────────────────────────
 
 describe('POST /payments/:id/simulate (#16)', () => {
   const originalGateway = env.PAYMENT_GATEWAY;

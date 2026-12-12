@@ -12,6 +12,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `app`: actualización            | [ADR-032](./ADR-032-consultas-periodicas.md)            | Consultas periódicas en vez de tiempo real                         |
 | `app`: formularios              | [ADR-033](./ADR-033-un-solo-envio-por-toque.md)         | Una referencia corta el segundo toque                              |
 | `app`: estilos                  | [ADR-035](./ADR-035-estilos-con-nativewind.md)          | NativeWind ajustado al Design                                      |
+| `backend`: páginas legales      | [ADR-035](./ADR-035-estilos-con-nativewind.md)          | Repiten a mano los colores de la app                               |
 | `app`: Metro                    | [ADR-035](./ADR-035-estilos-con-nativewind.md)          | Expo configura solo el monorepo                                    |
 | `app`: componentes              | [ADR-036](./ADR-036-componentes-propios.md)             | Los componentes viven en el repo                                   |
 | `app`: formato                  | [ADR-038](./ADR-038-formato-sin-intl.md)                | Fechas y pesos sin `Intl`                                          |
@@ -23,6 +24,8 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `backend`: secretos             | [ADR-020](./ADR-020-secretos-en-tiempo-constante.md)    | Los secretos se comparan en tiempo constante                       |
 | `backend`: permisos             | [ADR-022](./ADR-022-lo-ajeno-responde-404.md)           | Lo ajeno responde 404, igual que lo que no existe                  |
 | `backend`: avisos               | [ADR-029](./ADR-029-avisos-solo-en-el-log.md)           | `notifyClient` solo escribe en el log durante la demo              |
+| `backend`: pruebas              | [ADR-040](./ADR-040-bordes-simulados-en-las-pruebas.md) | Solo se reemplazan los bordes; la cobertura suma las de base       |
+| `backend`: pruebas              | [ADR-041](./ADR-041-pruebas-sin-azar.md)                | Las pruebas no dependen del azar ni del reloj                      |
 | Sesión e ingreso                | [ADR-003](./ADR-003-better-auth.md)                     | Better Auth con Postgres propio; `phoneNumber` se lee como `phone` |
 | Sesión e ingreso: app           | [ADR-031](./ADR-031-sesion-en-la-app.md)                | Solo se borra la sesión si el servidor la rechaza                  |
 | Sesión e ingreso: SMS           | [ADR-008](../architecture/spec-tecnica-destrabe-app.md) | Plivo como proveedor del OTP                                       |

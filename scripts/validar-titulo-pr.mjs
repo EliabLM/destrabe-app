@@ -1,5 +1,3 @@
-// Regla del título de PR: Conventional Commits 1.0.0 (issue #39).
-// Se usa desde .github/workflows/titulo-pr.yml y se prueba con vitest.
 import { pathToFileURL } from 'node:url';
 
 export const TIPOS = [

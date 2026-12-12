@@ -3,7 +3,6 @@ import request from 'supertest';
 import { createApp } from '../src/app';
 import { captureLogs } from './helpers/logCapture';
 
-// Id generado fijo: contiene «bad», como puede pasarle a un UUID real (#143).
 const GENERATED_ID = vi.hoisted(() => 'bad00bad-0000-4000-8000-000000000bad');
 
 vi.mock('node:crypto', async (importOriginal) => ({

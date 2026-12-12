@@ -4,13 +4,6 @@ import { validate } from '../src/middleware/validate';
 import type { ValidatedRequest } from '../src/middleware/validate';
 import type { Request, Response, NextFunction } from 'express';
 
-/**
- * T4 — validate middleware (REQ-009)
- *
- * Unit tests for the Zod validation factory.
- * Express-style (req, res, next) mocks without a server.
- */
-
 const testSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   age: z.number().int().positive(),
@@ -71,7 +64,6 @@ describe('validate middleware — body (REQ-009)', () => {
         issues: expect.any(Array),
       }),
     );
-    // Verify issues contain field-level errors
     const jsonArg = (res.json as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(jsonArg.issues.length).toBeGreaterThanOrEqual(1);
   });

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseEnv } from '../src/lib/env';
 
-/** DCC-05: variables de límites de SMS, proxy de confianza y OTP de pruebas. */
-
 const production = {
   NODE_ENV: 'production',
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',

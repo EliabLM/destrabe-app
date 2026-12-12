@@ -7,11 +7,6 @@ vi.mock('../src/lib/logger', async (orig) =>
   (await import('./helpers/mockLogger')).withCapturedLogger(await orig()),
 );
 
-/**
- * DCC-07 — al arrancar el servidor queda activo el barrido de expiración,
- * con el intervalo de SERVICE_EXPIRY_SWEEP_SECONDS; al cerrar, se detiene.
- */
-
 const expireMock = vi.hoisted(() => vi.fn().mockResolvedValue(0));
 vi.mock('../src/jobs/serviceExpiry.job', async (importOriginal) => {
   const actual =
@@ -46,7 +41,6 @@ describe('startServer', () => {
     await once(running.server, 'listening');
 
     expect((running.server.address() as AddressInfo).port).toBeGreaterThan(0);
-    // El arranque queda en el log JSON (#66).
     expect(captured.entries()).toContainEqual(
       expect.objectContaining({
         level: 30,
@@ -56,7 +50,6 @@ describe('startServer', () => {
       }),
     );
     expect(startServiceExpirySweeper).toHaveBeenCalledWith(30_000);
-    // El barrido corre una vez al arrancar.
     expect(expireMock).toHaveBeenCalledTimes(1);
   });
 

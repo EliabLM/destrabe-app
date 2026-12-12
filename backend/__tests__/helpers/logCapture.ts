@@ -1,7 +1,6 @@
 import { Writable } from 'node:stream';
 import { createLogger } from '../../src/lib/logger';
 
-/** Logger real (mismas reglas de redacción) que escribe en memoria. */
 export function captureLogs() {
   const lines: string[] = [];
   const destination = new Writable({

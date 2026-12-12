@@ -3,8 +3,6 @@ import express from 'express';
 import request from 'supertest';
 import { normalizeClientIp, parseTrustProxy } from '../src/middleware/clientIp';
 
-/** DCC-05: IP real del cliente detrás de Traefik (`trust proxy`). */
-
 function appWith(trust: string) {
   const app = express();
   app.set('trust proxy', parseTrustProxy(trust));
@@ -45,7 +43,6 @@ describe('normalizeClientIp', () => {
   });
 
   it('una X-Forwarded-For falsa desde un par que no es proxy de confianza se ignora', async () => {
-    // Solo la red de Traefik es de confianza; la conexión llega por loopback.
     const res = await request(appWith('10.0.1.0/24'))
       .get('/ip')
       .set('X-Forwarded-For', '203.0.113.99');

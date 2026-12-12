@@ -6,12 +6,6 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-/**
- * Borrados (REQ-006 / DCC-08). Los registros financieros (Service, Quote,
- * Payment) no se borran en cascada: borrar un usuario con historial falla y
- * el borrado de cuenta se hará anonimizando (DCC-14).
- */
-
 const isFkViolation = (err: unknown) =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003';
 
