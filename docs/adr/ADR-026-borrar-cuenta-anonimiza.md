@@ -1,8 +1,8 @@
 # ADR-026: borrar la cuenta la anonimiza
 
-**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190)
+**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/accountDeletion.ts`, `DELETE /api/me` y `POST /quotes/:id/accept`
+**Aplica a:** `backend/src/services/accountDeletion.ts`, `DELETE /api/me`, `POST /quotes/:id/accept` y `POST /services`
 
 ## Contexto
 
@@ -14,7 +14,7 @@ La fila del usuario se queda sin datos personales, y el perfil de operador sin u
 
 Con un servicio `ACTIVE`, como cliente o como operador, responde 409 y no cambia nada.
 
-El borrado y la aceptación de una cotización se ordenan con la fila de `User`. El borrado la bloquea (`FOR UPDATE`) antes de leer los servicios. La aceptación bloquea la del cliente y la del operador (`FOR SHARE`) antes de tocar el servicio, y responde 409 si alguna cuenta ya se eliminó.
+El borrado se ordena con la aceptación de una cotización y con la creación de una solicitud usando la fila de `User`. El borrado la bloquea (`FOR UPDATE`) antes de leer los servicios. La aceptación bloquea la del cliente y la del operador (`FOR SHARE`) antes de tocar el servicio. La creación bloquea la del cliente (`FOR SHARE`) antes de escribir el perfil y la solicitud. Las dos responden 409 si la cuenta ya se eliminó.
 
 ## Consecuencias
 
@@ -25,8 +25,9 @@ El borrado y la aceptación de una cotización se ordenan con la fila de `User`.
 - El operador que atendió uno de esos servicios deja de ver dónde fue y qué se pidió.
 - Las cotizaciones, con su nota, y los pagos no cambian.
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
-- Otra vía que ponga un servicio en `ACTIVE` debe tomar el mismo bloqueo antes de escribirlo.
-- El bloqueo no cubre crear una solicitud. Una creada mientras corre el borrado puede quedar abierta y con sus datos; sus cotizaciones no se pueden aceptar, y el barrido de vencimiento la cancela sin quitarle los datos.
+- Otra vía que cree un servicio o lo ponga en `ACTIVE` debe tomar el mismo bloqueo antes de escribirlo.
+- Las solicitudes que hayan quedado con datos antes de #202 los conservan: no hubo migración.
+- El bloqueo no cubre crear el perfil de operador ni actualizar su ubicación (`operator.routes.ts`). Una de esas peticiones, a la vez que el borrado, podría dejar ubicación en una cuenta eliminada. Se dedujo del código; no se ha reproducido.
 
 ## Alternativas descartadas
 
