@@ -1,15 +1,3 @@
-/**
- * Cálculo de la comisión de la plataforma (cambio-006 / DCC-08).
- *
- * Importes en pesos COP enteros. `rate` es un porcentaje entero (0..100):
- *   commission     = round(amount * rate / 100)   (0,5 se redondea hacia arriba)
- *   operatorAmount = amount - commission
- *
- * Es el único sitio donde se calcula la comisión. Se usa al crear el Payment
- * (aceptación de la cotización) y en el estimado del operador (#137); los
- * importes ya guardados no se recalculan aunque cambie
- * `PAYMENT_COMMISSION_RATE`.
- */
 export function calculateCommission(
   amount: number,
   rate: number,

@@ -1,14 +1,3 @@
-/**
- * MercadoPagoGateway — implementación real de PaymentGateway (cambio-007 / REQ-001 MODIFIED, REQ-002, REQ-005).
- *
- * Usa el SDK oficial `mercadopago` (~3.2.0) para:
- *   - Crear Checkout Pro Preferences (initPayment)
- *   - Validar webhooks via HMAC (processWebhook)
- *
- * El constructor recibe PrismaClient + config snapshot (sin importar env).
- * Tests usan `vi.mock('mercadopago')` (D7).
- */
-
 import {
   MercadoPagoConfig,
   Preference,
@@ -17,16 +6,12 @@ import {
 import type { PrismaClient } from '@prisma/client';
 import type { PaymentGateway, WebhookHeaders } from './paymentGateway';
 
-// ─── Tipos ──────────────────────────────────────────────────────────────────
-
 export interface MpGatewayConfig {
   accessToken: string;
   webhookSecret: string;
   sandbox: boolean;
   webhookUrl?: string;
 }
-
-// ─── Gateway ─────────────────────────────────────────────────────────────────
 
 export class MercadoPagoGateway implements PaymentGateway {
   private prisma: PrismaClient;
@@ -37,10 +22,6 @@ export class MercadoPagoGateway implements PaymentGateway {
     this.config = config;
   }
 
-  /**
-   * Crea una Preference de Checkout Pro en MercadoPago.
-   * Persiste el `preference.id` como `mpPaymentId` en la BD (el route lo guarda).
-   */
   async initPayment(payment: {
     id: string;
     amount: number;
@@ -75,15 +56,6 @@ export class MercadoPagoGateway implements PaymentGateway {
     };
   }
 
-  /**
-   * Procesa una notificación IPN/webhook de MercadoPago:
-   *   1. Valida HMAC via `WebhookSignatureValidator.validate`
-   *   2. Reverse-lookup: `body.data.id` (mpPaymentId) → `payment.id`
-   *   3. Mapea estado MP → estado local
-   *
-   * Estados no terminales (pending, in_process, in_mediation) → `{ status: 'ignored' }`
-   * approved → CONFIRMED, rejected/cancelled/refunded → FAILED
-   */
   async processWebhook(
     payload: unknown,
     headers?: WebhookHeaders,
@@ -97,7 +69,6 @@ export class MercadoPagoGateway implements PaymentGateway {
       (body?.data as Record<string, unknown> | undefined)?.id ??
       (body?.id as string | undefined);
 
-    // 1. Validar HMAC
     const dataIdStr = dataId as string | undefined;
 
     try {
@@ -124,7 +95,6 @@ export class MercadoPagoGateway implements PaymentGateway {
       });
     }
 
-    // 2. Reverse-lookup by mpPaymentId
     const payment = await this.prisma.payment.findUnique({
       where: { mpPaymentId: dataIdStr },
     });
@@ -139,18 +109,15 @@ export class MercadoPagoGateway implements PaymentGateway {
       );
     }
 
-    // 3. Mapear estado MP → local
     const mpStatus =
       (body?.action as string)?.replace(/^payment\./, '') ??
       (body?.status as string) ??
       '';
 
-    // Estados no terminales → ignorar
     if (['pending', 'in_process', 'in_mediation'].includes(mpStatus)) {
       return { paymentId: payment.id, status: 'ignored' };
     }
 
-    // Estados terminales
     if (mpStatus === 'approved') {
       return {
         paymentId: payment.id,
@@ -167,7 +134,6 @@ export class MercadoPagoGateway implements PaymentGateway {
       };
     }
 
-    // Estado desconocido → ignorar por defecto (no terminal)
     return { paymentId: payment.id, status: 'ignored' };
   }
 }

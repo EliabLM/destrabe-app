@@ -10,33 +10,12 @@ import { prisma } from './prisma';
 
 const log = logger.child({ module: 'smsGuard' });
 
-/**
- * Protección del envío de OTP por SMS (DCC-05 / DES-A03, DES-A06).
- *
- * Límites persistentes en Postgres (tabla `SmsSendLog`), ventanas deslizantes:
- * - por número: `SMS_LIMIT_PHONE_15MIN` en 15 min y `SMS_LIMIT_PHONE_DAY` en 24 h;
- * - por IP: `SMS_LIMIT_IP_HOUR` en 1 h y `SMS_LIMIT_IP_DAY` en 24 h;
- * - global: `SMS_DAILY_CAP` en 24 h (tope de coste de Plivo).
- *
- * `checkSmsAllowed` se usa antes de generar el código (respuesta temprana) y
- * `reserveSmsSend` justo antes de enviarlo: comprueba de nuevo y registra el
- * envío dentro de una transacción con *advisory lock*, para que peticiones
- * concurrentes no superen los topes.
- */
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-/** Filas más antiguas que esto ya no cuentan para ningún límite. */
 const RETENTION_MS = 2 * DAY;
-/** Clave arbitraria y fija del `pg_advisory_xact_lock` de los envíos. */
 const SMS_LOCK_KEY = 4_205_005;
-/**
- * Tiempos de la transacción de conteo: `maxWait` para obtener conexión del
- * pool y `timeout` total (incluye esperar el *advisory lock*).
- */
 export const SMS_TX_OPTIONS = { maxWait: 5_000, timeout: 10_000 } as const;
-/** Contador usado cuando no se pudo resolver la IP del cliente. */
 export const UNKNOWN_IP = 'unknown';
 
 export type SmsLimitReason =
@@ -68,7 +47,6 @@ export function limitsFromEnv(): SmsLimits {
   };
 }
 
-/** Primer límite alcanzado (el tope global tiene prioridad) o `null`. */
 export function evaluateSmsLimits(
   counts: SmsCounts,
   limits: SmsLimits,
@@ -81,7 +59,6 @@ export function evaluateSmsLimits(
   return null;
 }
 
-/** Números de prueba con OTP fijo: solo fuera de producción. */
 export function isOtpTestNumber(phone: string): boolean {
   return (
     env.NODE_ENV !== 'production' &&
@@ -90,10 +67,6 @@ export function isOtpTestNumber(phone: string): boolean {
   );
 }
 
-/**
- * IP del cliente tal como la dejó el middleware `normalizeClientIp` (una sola
- * IP en `x-forwarded-for`, calculada por Express con `trust proxy`).
- */
 export function clientIpFromHeaders(
   headers: Headers | undefined | null,
 ): string {
@@ -107,7 +80,6 @@ function hmac(kind: string, value: string): string {
     .digest('hex');
 }
 
-/** HMAC del teléfono y de la IP tal como se guardan en `SmsSendLog`. */
 export function smsHashes(phone: string, ip: string) {
   return { phoneHash: hmac('phone', phone), ipHash: hmac('ip', ip) };
 }
@@ -178,7 +150,6 @@ function restrictedLoginError(): APIError {
   });
 }
 
-/** Comprueba sin registrar nada. Lanza `APIError` 400/403/429/503. */
 export async function checkSmsAllowed(
   phone: unknown,
   ip: string,
@@ -193,10 +164,6 @@ export async function checkSmsAllowed(
   if (reason) throw limitError(reason, phoneStr);
 }
 
-/**
- * Comprueba y registra un envío de forma atómica. Si lanza, no se envía.
- * El envío cuenta aunque luego falle el proveedor (criterio conservador).
- */
 export async function reserveSmsSend(phone: string, ip: string): Promise<void> {
   if (!isColombianMobile(phone)) throw invalidPhoneError();
   if (isOtpDeliveryRestricted(phone)) throw restrictedLoginError();
@@ -218,8 +185,6 @@ export async function reserveSmsSend(phone: string, ip: string): Promise<void> {
       return found;
     }, SMS_TX_OPTIONS);
   } catch (err) {
-    // Ráfaga: no se obtuvo conexión o el bloqueo a tiempo (P2028). Se responde
-    // 503 (nunca 500) y no se envía.
     if (isTransactionTimeout(err)) {
       log.warn(
         { phoneMasked: maskPhone(phone) },

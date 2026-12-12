@@ -8,15 +8,6 @@ function statusOf(err: { status?: unknown; statusCode?: unknown }): number {
     : 500;
 }
 
-/**
- * Errores de la API (DCC-17).
- *
- * - 4xx: mismo contrato de siempre, `{ error: err.message, code }`.
- * - 5xx: mensaje genérico y el `requestId` para buscar el error en el log.
- *   El mensaje, el código interno (p. ej. `P2002` de Prisma) y la traza solo
- *   van al log. Los errores de dominio 5xx (con `status` propio, como
- *   `MercadoPagoError`) conservan su `code`.
- */
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   const status = statusOf(err ?? {});
   if (status < 500) {
@@ -27,7 +18,6 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   }
   const requestId = req.id === undefined ? undefined : String(req.id);
   if (req.log) {
-    // pino-http lo registra al terminar la respuesta, junto al requestId.
     res.err = err;
   } else {
     logger.error({ err, status }, 'request failed');

@@ -1,8 +1,3 @@
-/**
- * Cursor de las listas paginadas por keyset `(createdAt DESC, id DESC)`
- * (DES-02a, #17). Es base64url canónico de `[createdAt ISO, id]`: solo
- * indica posición, nunca identidad ni permiso.
- */
 export interface ListCursor {
   createdAt: Date;
   id: string;
@@ -14,7 +9,6 @@ export function encodeListCursor({ createdAt, id }: ListCursor): string {
   );
 }
 
-/** Devuelve la posición o `null` si el cursor no es canónico o válido. */
 export function decodeListCursor(value: string): ListCursor | null {
   try {
     const decoded = Buffer.from(value, 'base64url');
@@ -38,7 +32,6 @@ export function decodeListCursor(value: string): ListCursor | null {
   }
 }
 
-/** Predicado Prisma de las filas posteriores al cursor. */
 export function afterCursor({ createdAt, id }: ListCursor) {
   return {
     OR: [{ createdAt: { lt: createdAt } }, { createdAt, id: { lt: id } }],

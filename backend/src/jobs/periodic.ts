@@ -1,18 +1,9 @@
 import type { Logger } from 'pino';
 
 export interface PeriodicJob {
-  /**
-   * Cancela el intervalo y espera a que termine la ejecución en curso (si la
-   * hay), para no cortar el trabajo a medias al apagar.
-   */
   stop(): Promise<void>;
 }
 
-/**
- * Ejecuta `run` al arrancar y luego cada `intervalMs`. Si una ejecución sigue
- * en curso cuando llega la siguiente, la salta. Los errores se registran con
- * `log` (evento `failEvent`) y el trabajo continúa en el siguiente intervalo.
- */
 export function startPeriodicJob(
   intervalMs: number,
   run: () => Promise<unknown>,
@@ -36,7 +27,6 @@ export function startPeriodicJob(
 
   tick();
   const timer = setInterval(tick, intervalMs);
-  // No impide que el proceso termine (p. ej. al apagar el servidor).
   timer.unref();
   return {
     stop: async () => {

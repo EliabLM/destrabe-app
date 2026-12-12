@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LEGAL_DOCS, type LegalDocSlug } from '@destrabe/shared';
 
-// backend/{src,dist}/lib → raíz del repo (o /srv en la imagen) → docs/legal.
 const LEGAL_DIR = resolve(__dirname, '../../../docs/legal');
 
 export function isLegalSlug(value: string): value is LegalDocSlug {
@@ -17,18 +16,12 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Escapa el texto y aplica negritas y enlaces relativos (`/ruta`). */
 function inline(text: string): string {
   return escapeHtml(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
 }
 
-/**
- * Colores y tipografía de la app (`app/global.css`). Las fuentes se usan si el
- * teléfono las tiene: la página no carga nada de terceros. El primer párrafo es
- * la marca de plantilla y la cita, la nota de borrador.
- */
 const STYLE = `
 :root{color-scheme:light}
 body{font-family:Inter,system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1rem;font-size:16px;line-height:1.5;background:#F4F6F8;color:#111827}
@@ -40,7 +33,6 @@ a{color:#0B4DB3}
 body>p:first-child,blockquote{margin:1rem 0;padding:.75rem 1rem;border-radius:8px;background:#FFF1D1;color:#7A4B00;font-size:14px}
 `;
 
-/** Markdown mínimo (títulos, listas, citas y párrafos) a una página HTML. */
 export function renderLegalHtml(title: string, markdown: string): string {
   const out: string[] = [];
   let list = false;

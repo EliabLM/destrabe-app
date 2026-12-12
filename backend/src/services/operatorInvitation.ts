@@ -18,7 +18,6 @@ function digest(token: string) {
   return createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
-/** Serializa por usuario mediante bloqueo de fila: contador, evento y mutación son una unidad. */
 export async function issueInvitation(
   actorId: string,
   phoneNumber: string,
@@ -72,13 +71,11 @@ export async function issueInvitation(
   });
 }
 
-/** Session ID proviene de Better Auth; revalidar sesión + usuario actuales dentro de la transacción. */
 export async function redeemInvitation(
   sessionId: string,
   token: string,
 ): Promise<RedeemResult> {
   return prisma.$transaction(async (tx) => {
-    // Primera lectura para localizar actor; el lock de User serializa intentos y cambios de rol.
     const initial = await tx.session.findUnique({
       where: { id: sessionId },
       select: { userId: true },
@@ -161,7 +158,6 @@ export async function redeemInvitation(
       },
       data: { role: 'OPERATOR' },
     });
-    // Throw revierte consumo + cualquier escritura. Nunca devolver error después de consumir.
     if (promoted.count !== 1) throw new Error('Invitation promotion failed');
     await event('redeemed', 'ok');
     return 'redeemed';

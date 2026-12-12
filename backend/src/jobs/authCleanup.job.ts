@@ -2,15 +2,8 @@ import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
 import { startPeriodicJob, type PeriodicJob } from './periodic';
 
-/**
- * Limpieza de `Verification` y `Session` caducadas (#25). Better Auth no las
- * borra: sin esto las tablas solo crecen. Una fila caducada ya no sirve para
- * nada (la sesión o el código no se aceptan), así que borrarla es seguro.
- */
-
 const log = logger.child({ module: 'authCleanup' });
 
-/** Cada hora. */
 export const AUTH_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
 export interface AuthCleanupResult {
@@ -38,7 +31,6 @@ export async function purgeExpiredAuthRecords(
 
 export type AuthCleanup = PeriodicJob;
 
-/** Corre al arrancar y cada `intervalMs`; ver `startPeriodicJob`. */
 export function startAuthCleanup(
   intervalMs: number = AUTH_CLEANUP_INTERVAL_MS,
   run: () => Promise<unknown> = () => purgeExpiredAuthRecords(),
