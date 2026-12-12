@@ -41,7 +41,7 @@ Usted tiene derecho a:
 - revocar la autorización que dio;
 - pedir prueba de la autorización y presentar quejas ante la Superintendencia de Industria y Comercio.
 
-Puede eliminar su cuenta desde la app (Cuenta → Eliminar mi cuenta). Quitamos su teléfono, nombre, foto y ubicaciones. Conservamos, sin datos que lo identifiquen directamente, los servicios, cotizaciones y pagos, porque son registros financieros que debemos mantener.
+Puede eliminar su cuenta desde la app (Cuenta → Eliminar mi cuenta). Quitamos su teléfono, nombre, foto y ubicaciones, y, de sus solicitudes, las direcciones, la descripción y la foto. Conservamos, sin datos que lo identifiquen directamente, los servicios, cotizaciones y pagos, porque son registros financieros que debemos mantener.
 
 ## 5. Consultas y reclamos
 
