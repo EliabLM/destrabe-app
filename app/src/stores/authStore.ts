@@ -23,6 +23,8 @@ export interface AuthState {
   setUser: (user: AuthUser | null) => void;
 }
 
+const signOutLocallyAnyway = () => undefined;
+
 export const authStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
@@ -40,13 +42,8 @@ export const authStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
-    try {
-      if (get().token) await otpSignOut();
-    } catch {
-      // Sin red no se puede revocar en el servidor; la sesión local se cierra igual.
-    } finally {
-      await get().clearLocalSession();
-    }
+    if (get().token) await otpSignOut().catch(signOutLocallyAnyway);
+    await get().clearLocalSession();
   },
   clearLocalSession: async () => {
     await secureStorage.clearAll();
