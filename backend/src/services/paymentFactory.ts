@@ -1,9 +1,3 @@
-/**
- * Factoría de PaymentGateway (cambio-006 / REQ-005, cambio-007 / T6).
- *
- * Selecciona la implementación según el env `PAYMENT_GATEWAY`.
- * Acepta un override opcional para tests sin mockear el módulo env.
- */
 import { env } from '../lib/env';
 import { prisma } from '../lib/prisma';
 import { PaymentGateway, StubPaymentGateway } from './paymentGateway';

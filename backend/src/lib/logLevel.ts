@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-/** Niveles de pino aceptados en `LOG_LEVEL` (#66). */
 export const LOG_LEVELS = [
   'fatal',
   'error',
@@ -15,11 +14,6 @@ export const logLevelSchema = z.enum(LOG_LEVELS);
 
 export type LogLevel = z.infer<typeof logLevelSchema>;
 
-/**
- * Nivel efectivo: `LOG_LEVEL` si viene; si no, `info` (`silent` en pruebas).
- * Vive aparte de `env.ts` para que `logger.ts` lo use sin ciclo de imports
- * (`env` carga `featureFlagsConfig`, que registra avisos con el logger).
- */
 export function resolveLogLevel(
   input: Record<string, string | undefined> = process.env,
 ): LogLevel {

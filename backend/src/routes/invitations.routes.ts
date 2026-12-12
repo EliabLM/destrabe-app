@@ -10,8 +10,6 @@ import {
 } from '../services/operatorInvitation';
 
 export const invitationRouter = Router();
-// Solo estos prefijos pasan por `requireAuth`: una ruta /api/* desconocida
-// debe llegar a `notFound` (404), no morir en un 401 (#25).
 const noStore: RequestHandler = (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
@@ -44,7 +42,6 @@ invitationRouter.post('/admin/operator-invitations', async (req, res) => {
       return res
         .status(429)
         .json({ error: 'Inténtelo más tarde', code: 'RATE_LIMITED' });
-    // Única exposición del secreto; nunca incluir digest, teléfono ni metadata de DB.
     return res
       .status(201)
       .json({ token: result.token, expiresAt: result.expiresAt });

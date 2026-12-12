@@ -24,27 +24,10 @@ import { isFeatureEnabled } from '../lib/featureFlags';
 import { PaymentPendingError } from '../services/paymentGateway';
 import { isOpenForQuotes, toOperatorPreview } from '../services/serviceAccess';
 
-/**
- * Combined request type: authenticated (`user`) + validated (`validated`).
- * Express types `req` as `Request` in handlers; cast to this to access both.
- */
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
-/**
- * Services router — cambio-004 / REQ-002, REQ-003, REQ-004, REQ-005.
- *
- * 5 endpoints bajo requireAuth:
- *   POST  /services              — create (CLIENT role)
- *   GET   /services              — own paginated list (CLIENT role)
- *   GET   /services/nearby       — radius search (OPERATOR role, PostGIS ST_DWithin):
- *                                  PENDING/QUOTED sin expirar + quoteCount
- *   GET   /services/:id          — get by id (owner full / assigned operator /
- *                                  operator preview if open for quotes / other 404)
- *   PATCH /services/:id/status   — update status (owner / assigned operator, FSM)
- */
 export const servicesRouter = Router();
 
-/** OperatorProfile.id del usuario de la sesión, o null si no tiene perfil. */
 async function findOperatorProfileId(userId: string): Promise<string | null> {
   const profile = await prisma.operatorProfile.findUnique({
     where: { userId },
@@ -53,11 +36,7 @@ async function findOperatorProfileId(userId: string): Promise<string | null> {
   return profile?.id ?? null;
 }
 
-// ─── All routes require authentication ───────────────────────────────────────
-
 servicesRouter.use(requireAuth);
-
-// ─── POST /services — Create service (CLIENT) ────────────────────────────────
 
 servicesRouter.post(
   '/',
@@ -77,7 +56,6 @@ servicesRouter.post(
         photoUrl?: string;
       };
 
-      // REQ-002: Lazy upsert ClientProfile (design §D4)
       const clientProfile = await prisma.clientProfile.upsert({
         where: { userId: user.id },
         update: {},
@@ -88,7 +66,6 @@ servicesRouter.post(
         Date.now() + env.SERVICE_TIMEOUT_MINUTES * 60 * 1000,
       );
 
-      // REQ-002: Create Service with status PENDING
       const service = await prisma.service.create({
         data: {
           clientProfileId: clientProfile.id,
@@ -104,10 +81,6 @@ servicesRouter.post(
         },
       });
 
-      // DCC-07: el barrido periódico (jobs/serviceExpiry.job.ts) lo cancela
-      // al vencer `expiresAt`; no hace falta programar nada al crearlo.
-
-      // REQ-002: 201 response
       res.status(201).json({
         id: service.id,
         status: service.status,
@@ -122,8 +95,6 @@ servicesRouter.post(
   },
 );
 
-// ─── GET /services — own, keyset-paginated list (CLIENT) ────────────────────
-// Cursor is an opaque, canonical base64url tuple; it never carries identity.
 servicesRouter.get(
   '/',
   requireRole(UserRole.CLIENT),
@@ -141,7 +112,6 @@ servicesRouter.get(
           .status(400)
           .json({ error: 'Validation failed', code: 'VALIDATION_ERROR' });
       }
-      // Identity comes only from requireAuth, never from a client parameter.
       const profile = await prisma.clientProfile.findUnique({
         where: { userId: sr.user!.id },
         select: { id: true },
@@ -186,8 +156,6 @@ servicesRouter.get(
   },
 );
 
-// ─── GET /services/nearby — Radius search (OPERATOR, PostGIS) ────────────────
-
 servicesRouter.get(
   '/nearby',
   requireRole(UserRole.OPERATOR),
@@ -200,19 +168,12 @@ servicesRouter.get(
         lng: number;
         radiusKm?: number;
       };
-      // DCC-03: radio acotado por el schema; por defecto NEARBY_RADIUS_KM
-      // (también acotado al máximo permitido).
       const radiusMeters =
         (radiusKm ?? Math.min(env.NEARBY_RADIUS_KM, NEARBY_MAX_RADIUS_KM)) *
         1000;
 
-      // DCC-07: los servicios que este operador ya cotizó no se repiten.
       const operatorProfileId = await findOperatorProfileId(sr.user!.id);
 
-      // REQ-003 / DCC-07: PostGIS ST_DWithin con binds. Varias ofertas por
-      // servicio: PENDING y QUOTED sin expirar, con su número de cotizaciones.
-      // El filtro de estado y la expresión del punto coinciden con el índice
-      // parcial "Service_open_origin_geog_idx" (migración DCC-07).
       const services = await prisma.$queryRaw<
         Array<{
           id: string;
@@ -254,7 +215,6 @@ servicesRouter.get(
         LIMIT ${NEARBY_MAX_RESULTS}
       `;
 
-      // REQ-003 / DCC-02: vista previa (coordenadas aproximadas, sin foto)
       res.json(
         services.map((s) => ({
           ...toOperatorPreview(s),
@@ -267,15 +227,11 @@ servicesRouter.get(
   },
 );
 
-// ─── GET /services/:id — Get service by id ───────────────────────────────────
-
 servicesRouter.get('/:id', async (req, res, next) => {
   try {
     const user = (req as AuthedRequest).user!;
     const serviceId = req.params.id as string;
 
-    // #16: el pago va para el dueño y el operador asignado; la vista previa
-    // (toOperatorPreview) lo deja fuera por ser lista blanca.
     const service = await prisma.service.findUnique({
       where: { id: serviceId },
       include: {
@@ -293,7 +249,6 @@ servicesRouter.get('/:id', async (req, res, next) => {
     });
 
     if (!service) {
-      // REQ-004: Inexistente → 404 (no revela existencia)
       return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
     }
 
@@ -301,7 +256,6 @@ servicesRouter.get('/:id', async (req, res, next) => {
     const isAdmin = user.role === UserRole.ADMIN;
 
     if (isOwner || isAdmin) {
-      // REQ-004: Dueño/Admin ve completo
       return res.json(service);
     }
 
@@ -311,7 +265,6 @@ servicesRouter.get('/:id', async (req, res, next) => {
         operatorProfileId !== null &&
         service.assignedOperatorProfileId === operatorProfileId
       ) {
-        // DCC-02: el operador asignado ve el detalle (sin datos del cliente)
         const {
           client: _client,
           clientProfileId: _cpid,
@@ -320,19 +273,15 @@ servicesRouter.get('/:id', async (req, res, next) => {
         return res.json(assignedData);
       }
       if (isOpenForQuotes(service)) {
-        // DCC-02: no asignado → vista previa mientras admite cotizaciones
         return res.json(toOperatorPreview(service));
       }
     }
 
-    // REQ-004: Ajeno → 404 (no revela existencia)
     return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
   } catch (err) {
     next(err);
   }
 });
-
-// ─── PATCH /services/:id/status — Update status (owner/assigned) ─────────────
 
 servicesRouter.patch(
   '/:id/status',
@@ -358,17 +307,13 @@ servicesRouter.patch(
       const fromStatus = service.status as ServiceStatusEnum;
       const isOwner = service.client.userId === user.id;
 
-      // #81: cancelar un servicio ACTIVE (pago rechazado o sin confirmar),
-      // detrás del flag `reintentoPago`.
       const isActiveCancel =
         fromStatus === ServiceStatus.ACTIVE &&
         targetStatus === ServiceStatus.CANCELLED;
       const activeCancelEnabled =
         isActiveCancel && (await isFeatureEnabled('reintentoPago', user));
 
-      // REQ-005: Ownership checks based on target transition
       if (user.role === UserRole.CLIENT) {
-        // CLIENT can only cancel own services (PENDING→CANCELLED)
         if (!isOwner) {
           return res
             .status(activeCancelEnabled ? 404 : 403)
@@ -379,8 +324,6 @@ servicesRouter.patch(
             );
         }
       } else if (user.role === UserRole.OPERATOR) {
-        // DCC-02: solo el operador asignado actúa sobre el servicio; para
-        // cualquier otro el servicio "no existe" (no revela existencia).
         const operatorProfileId = await findOperatorProfileId(user.id);
         if (
           operatorProfileId === null ||
@@ -390,24 +333,15 @@ servicesRouter.patch(
             .status(404)
             .json({ error: 'Not Found', code: 'NOT_FOUND' });
         }
-        // OPERATOR can only complete assigned services (ACTIVE→COMPLETED)
         if (targetStatus !== ServiceStatus.COMPLETED && !activeCancelEnabled) {
           return res
             .status(403)
             .json({ error: 'Forbidden', code: 'FORBIDDEN' });
         }
       } else {
-        // ADMIN and other roles not permitted via API
         return res.status(403).json({ error: 'Forbidden', code: 'FORBIDDEN' });
       }
 
-      // NOTE: QUOTED→ACTIVE is unreachable at runtime in cambio-004
-      // (no quotes yet). The FSM allows it (CLIENT + acceptedQuoteId), but
-      // there is no code path that produces a QUOTED service. Transition
-      // is covered by unit tests of serviceMachine and by comentario
-      // explícito per REQ-005 / design §6.
-
-      // REQ-005 / REQ-001: FSM assertTransition
       assertTransition(fromStatus, targetStatus, user.role);
       if (isActiveCancel && !activeCancelEnabled) {
         throw new ConflictError(
@@ -416,8 +350,6 @@ servicesRouter.patch(
       }
 
       if (isActiveCancel) {
-        // #81: la escritura condiciona el estado de origen y que el pago no
-        // esté CONFIRMED (como settlePendingPayment).
         const payment = await prisma.payment.findUnique({
           where: { serviceId },
         });
@@ -426,11 +358,6 @@ servicesRouter.patch(
             'Cannot cancel a service with a confirmed payment',
           );
         }
-        // Servicio y pago en una transacción: el pago PENDING queda FAILED
-        // para que un simulate o webhook tardío no lo confirme (REQ-RP-002).
-        // #23: el pago se escribe primero. Así su fila queda bloqueada y una
-        // confirmación concurrente espera; si la confirmación llegó antes, la
-        // condición del servicio la ve y la cancelación responde 409.
         await prisma.$transaction(async (tx) => {
           await tx.payment.updateMany({
             where: { serviceId, status: 'PENDING' },
@@ -453,7 +380,6 @@ servicesRouter.patch(
         );
       }
 
-      // REQ-005 / service-lifecycle: Guard de pago ACTIVE→COMPLETED
       if (
         fromStatus === ServiceStatus.ACTIVE &&
         targetStatus === ServiceStatus.COMPLETED
@@ -466,9 +392,6 @@ servicesRouter.patch(
         }
       }
 
-      // REQ-005 / #23: la escritura condiciona el estado de origen (y el pago
-      // confirmado al completar). Si otra petición o el barrido cambió el
-      // servicio entre la lectura y la escritura → 409.
       const isCompletion = targetStatus === ServiceStatus.COMPLETED;
       const { count } = await prisma.service.updateMany({
         where: {

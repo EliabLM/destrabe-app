@@ -1,7 +1,6 @@
 import type { Server } from 'node:http';
 import type { Logger } from 'pino';
 
-/** Algo que hay que cerrar al apagar: worker, cola, barrido periódico… */
 export interface ShutdownStep {
   name: string;
   close: () => unknown;
@@ -10,13 +9,8 @@ export interface ShutdownStep {
 export interface ShutdownOptions {
   server: Server;
   logger: Logger;
-  /**
-   * Se cierran en orden después del servidor HTTP y antes de la BD. Punto de
-   * extensión para el barrido de expiración (DCC-07) u otros procesos de fondo.
-   */
   steps?: ShutdownStep[];
   disconnectDb: () => Promise<unknown>;
-  /** Tiempo máximo antes de forzar la salida (Docker manda SIGKILL a los 10 s). */
   timeoutMs?: number;
   exit?: (code: number) => void;
 }
@@ -27,17 +21,10 @@ function closeServer(server: Server): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!server.listening) return resolve();
     server.close((err) => (err ? reject(err) : resolve()));
-    // Las conexiones keep-alive sin petición en curso no deben retrasar el cierre.
     server.closeIdleConnections();
   });
 }
 
-/**
- * Apagado ordenado (DCC-17): deja de aceptar conexiones y espera las
- * peticiones en curso, cierra los procesos de fondo, desconecta Prisma y sale.
- * Si algo se cuelga más de `timeoutMs`, sale con código 1.
- * Llamarlo dos veces no repite el cierre.
- */
 export function createShutdown(options: ShutdownOptions) {
   const {
     server,
@@ -66,8 +53,6 @@ export function createShutdown(options: ShutdownOptions) {
         code = 1;
         logger.error({ err }, 'failed to close HTTP server');
       }
-      // Los pasos se cierran aunque el servidor no haya cerrado bien: un
-      // proceso de fondo no debe seguir vivo mientras se desconecta la BD.
       for (const step of steps) {
         try {
           await step.close();

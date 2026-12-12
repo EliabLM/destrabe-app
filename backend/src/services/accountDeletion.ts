@@ -10,14 +10,6 @@ export class ActiveServiceError extends Error {
   }
 }
 
-/**
- * Borrado de cuenta (DCC-14): anonimiza en lugar de borrar, porque servicios,
- * cotizaciones y pagos se conservan (`onDelete: Restrict`, DCC-08).
- *
- * Todo en una transacción: o queda anonimizado entero o no cambia nada. Con un
- * servicio ACTIVE (como cliente u operador asignado) falla con 409. Es
- * idempotente: una cuenta ya anonimizada no hace nada.
- */
 export async function deleteAccount(userId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const user = await tx.user.findUnique({ where: { id: userId } });

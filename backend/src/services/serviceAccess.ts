@@ -1,16 +1,5 @@
 import { ServiceStatus } from '@destrabe/shared';
 
-/**
- * Reglas de acceso del rol OPERATOR a un servicio (DCC-02).
- *
- * - El operador asignado (`assignedOperatorProfileId`) ve el detalle completo
- *   y es el único que puede cambiar su estado.
- * - Un operador no asignado solo ve servicios abiertos a cotización
- *   (PENDING/QUOTED sin expirar) y en vista previa: coordenadas aproximadas y
- *   sin foto, direcciones ni datos del cliente.
- */
-
-/** 3 decimales ≈ 110 m de latitud; precisión suficiente para cotizar. */
 const COORD_DECIMALS = 3;
 const COORD_FACTOR = 10 ** COORD_DECIMALS;
 
@@ -46,7 +35,6 @@ export interface ServicePreviewSource {
   updatedAt: Date;
 }
 
-/** Vista previa para operadores no asignados (lista blanca de campos). */
 export function toOperatorPreview(service: ServicePreviewSource) {
   return {
     id: service.id,

@@ -11,19 +11,12 @@ import { startAuthCleanup, type AuthCleanup } from './jobs/authCleanup.job';
 export interface RunningServer {
   server: Server;
   expirySweeper: ServiceExpirySweeper;
-  /** Limpieza periódica de `Verification` y `Session` caducadas (#25). */
   authCleanup: AuthCleanup;
-  /** Detiene el barrido (esperando el que esté en curso) y cierra el servidor HTTP. */
   close(): Promise<void>;
 }
 
 type StartEnv = Pick<Env, 'PORT' | 'NODE_ENV' | 'SERVICE_EXPIRY_SWEEP_SECONDS'>;
 
-/**
- * Arranca la API y el barrido de expiración de servicios (DCC-07). El barrido
- * corre en el mismo proceso; con varias réplicas, el advisory lock de
- * `expireOverdueServices` evita que trabajen a la vez.
- */
 export function startServer(
   env: StartEnv,
   startSweeper: (intervalMs: number) => ServiceExpirySweeper = (ms) =>

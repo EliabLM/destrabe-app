@@ -21,24 +21,11 @@ import {
   encodeListCursor,
 } from '../lib/listCursor';
 
-/**
- * Operator routes — cambio-008 / D1-D2 / REQ-OP-001, REQ-OP-002.
- *
- * 3 endpoints bajo requireAuth + requireRole(OPERATOR):
- *   POST /api/operator/profile       — crear perfil (201) o 409 si ya existe
- *   PATCH /api/operator/location     — actualizar ubicación (200) o 404 si no hay perfil
- *   GET /api/operator/services       — servicios asignados, paginados (#17)
- */
-
 type OperatorRequest = AuthedRequest & ValidatedRequest;
 
 export const operatorRouter = Router();
 
-// ─── All routes require authentication ───────────────────────────────────────
-
 operatorRouter.use(requireAuth);
-
-// ─── POST /api/operator/profile — Create profile ────────────────────────────
 
 operatorRouter.post(
   '/profile',
@@ -50,7 +37,6 @@ operatorRouter.post(
       const user = r.user!;
       const data = r.validated!['body'] as CreateOperatorProfileInput;
 
-      // REQ-OP-001: Check if profile already exists
       const existing = await prisma.operatorProfile.findUnique({
         where: { userId: user.id },
       });
@@ -61,7 +47,6 @@ operatorRouter.post(
         });
       }
 
-      // REQ-OP-001: Create profile
       const profile = await prisma.operatorProfile.create({
         data: {
           userId: user.id,
@@ -81,8 +66,6 @@ operatorRouter.post(
   },
 );
 
-// ─── PATCH /api/operator/location — Update location ──────────────────────────
-
 operatorRouter.patch(
   '/location',
   requireRole(UserRole.OPERATOR),
@@ -93,7 +76,6 @@ operatorRouter.patch(
       const user = r.user!;
       const data = r.validated!['body'] as UpdateLocationInput;
 
-      // REQ-OP-002: Check profile exists
       const existing = await prisma.operatorProfile.findUnique({
         where: { userId: user.id },
       });
@@ -104,7 +86,6 @@ operatorRouter.patch(
         });
       }
 
-      // REQ-OP-002: Update location + lastSeenAt
       const updated = await prisma.operatorProfile.update({
         where: { userId: user.id },
         data: {
@@ -121,8 +102,6 @@ operatorRouter.patch(
     }
   },
 );
-
-// ─── GET /api/operator/services — Servicios asignados (#17) ─────────────────
 
 operatorRouter.get(
   '/services',
@@ -141,14 +120,12 @@ operatorRouter.get(
           .status(400)
           .json({ error: 'Validation failed', code: 'VALIDATION_ERROR' });
       }
-      // REQ-OS-003: la identidad sale solo de la sesión.
       const profile = await prisma.operatorProfile.findUnique({
         where: { userId: r.user!.id },
         select: { id: true },
       });
       if (!profile) return res.json({ items: [], nextCursor: null });
 
-      // REQ-OS-005: mismo keyset que GET /services.
       const rows = await prisma.service.findMany({
         where: {
           assignedOperatorProfileId: profile.id,
@@ -157,7 +134,6 @@ operatorRouter.get(
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit + 1,
-        // REQ-OS-004: selección explícita; del cliente solo nombre y teléfono.
         select: {
           id: true,
           type: true,

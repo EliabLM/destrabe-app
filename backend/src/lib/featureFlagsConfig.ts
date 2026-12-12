@@ -8,35 +8,16 @@ import { logger } from './logger';
 
 const log = logger.child({ module: 'featureFlags' });
 
-/**
- * Formato de la variable `FEATURE_FLAGS` (issue #13). JSON con un objeto por
- * flag del catálogo (`@destrabe/shared`):
- *
- *   {"pagoSimulado":{"mode":"allowlist","users":["+573001234567"]},
- *    "ubicacionGps":"all"}
- *
- * - `"off"` / `{"mode":"off"}`: apagado para todos.
- * - `{"mode":"allowlist","users":[...]}`: solo para esos usuarios (id de
- *   usuario o teléfono E.164). Una entrada de solo dígitos (10-15) se rechaza
- *   por ser casi seguro un teléfono sin `+`.
- * - `"all"` / `{"mode":"all"}`: liberado para todos.
- *
- * Un flag que no aparece queda apagado (falla cerrado). JSON inválido, modo
- * desconocido o teléfono mal escrito hacen fallar el arranque.
- */
-
 export type FlagMode = 'off' | 'allowlist' | 'all';
 
 export interface FlagRule {
   mode: FlagMode;
-  /** Ids de usuario o teléfonos E.164. Solo cuenta en modo `allowlist`. */
   users: string[];
 }
 
 export type FeatureFlagsConfig = Partial<Record<FeatureFlag, FlagRule>>;
 
 const E164 = /^\+[1-9]\d{7,14}$/;
-/** Solo dígitos y largo de teléfono: casi seguro un E.164 sin el `+`. */
 const PHONE_WITHOUT_PLUS = /^\d{10,15}$/;
 
 const userEntry = z
@@ -89,8 +70,6 @@ export function parseFeatureFlagsConfig(
   const config: FeatureFlagsConfig = {};
   for (const [name, rule] of Object.entries(result.data)) {
     if (!isFeatureFlag(name)) {
-      // Se ignora (queda apagado) para que retirar un flag del catálogo no
-      // tumbe el arranque si la variable aún lo menciona.
       warn(
         `FEATURE_FLAGS: flag desconocido "${name}" ignorado. Válidos: ${FEATURE_FLAGS.join(', ')}`,
       );
