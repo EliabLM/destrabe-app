@@ -26,7 +26,7 @@ El borrado y la aceptación de una cotización se ordenan con la fila de `User`.
 - Las cotizaciones, con su nota, y los pagos no cambian.
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
 - Otra vía que ponga un servicio en `ACTIVE` debe tomar el mismo bloqueo antes de escribirlo.
-- El bloqueo no cubre crear una solicitud. Una creada mientras corre el borrado puede quedar `PENDING` con sus datos; no se puede aceptar y vence con el barrido.
+- El bloqueo no cubre crear una solicitud. Una creada mientras corre el borrado puede quedar abierta y con sus datos; sus cotizaciones no se pueden aceptar, y el barrido de vencimiento la cancela sin quitarle los datos.
 
 ## Alternativas descartadas
 
