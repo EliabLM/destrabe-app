@@ -63,4 +63,21 @@ describe('log redaction (DCC-17)', () => {
       'call +57******4567 or 300***4567',
     );
   });
+
+  it('redacts hyphenated headers at the top level of an event', () => {
+    const logs = captureLogs();
+
+    logs.logger.info(
+      { 'set-cookie': [COOKIE], 'x-webhook-token': TOKEN },
+      'headers',
+    );
+    logs.logger.child({ 'set-cookie': COOKIE }).info('bound');
+
+    expect(logs.entries()).toMatchObject([
+      { 'set-cookie': '[REDACTED]', 'x-webhook-token': '[REDACTED]' },
+      { 'set-cookie': '[REDACTED]' },
+    ]);
+    expect(logs.text()).not.toContain('cookie-secret-xyz');
+    expect(logs.text()).not.toContain(TOKEN);
+  });
 });
