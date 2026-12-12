@@ -1,6 +1,6 @@
 # ADR-032: la app se actualiza con consultas periódicas
 
-**Fecha:** 7 de julio de 2026 (cambio-008; #133, #134, #136, #137 y #179 la amplían)
+**Fecha:** 7 de julio de 2026 (cambio-008; #133, #134, #136, #137, #171 y #179 la amplían)
 **Estado:** Aceptado
 **Aplica a:** `app/src/lib/usePolling.ts`, `app/src/lib/servicesPager.ts`, `app/src/components/QuoteSheet.tsx` y las pantallas `ServicesListScreen`, `ServiceDetailScreen` y `NearbyServicesScreen`
 
@@ -30,7 +30,7 @@ El pago tiene su propia espera ([ADR-034](./ADR-034-verificar-el-pago-en-la-app.
 
 - Los cambios tardan hasta un intervalo en verse. En Activo, el operador ve el pago confirmado al volver a abrir la pestaña.
 - En Cercanos, mientras una consulta no responde no sale otra del mismo punto. Si la red no responde, vence a los 15 segundos, la pantalla avisa y la siguiente sale en el turno que sigue, así que se pregunta cada 20 segundos.
-- Una consulta periódica nueva debe parar al salir de la pantalla y descartar las respuestas viejas. `usePolling` hace lo primero y evita dos consultas a la vez, pero se traga los fallos (#171).
+- Una consulta periódica nueva debe parar al salir de la pantalla y descartar las respuestas viejas. `usePolling` hace lo primero, evita dos consultas a la vez y devuelve el fallo de la última que terminó (`null` si salió bien). No muestra ningún aviso: eso le toca a la pantalla. Mis servicios no usa ese valor, porque su lista guarda su propio error.
 - Con la lista de Mis servicios ya cargada, la falta de red se nota al volver a la pantalla, al refrescar o al pedir más.
 
 ## Alternativa descartada

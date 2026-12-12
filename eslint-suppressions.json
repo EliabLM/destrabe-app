@@ -1,9 +1,4 @@
 {
-  "app/src/lib/usePolling.ts": {
-    "destrabe/sin-comentarios": {
-      "count": 1
-    }
-  },
   "app/src/screens/client/ServiceDetailScreen.tsx": {
     "destrabe/sin-comentarios": {
       "count": 1
