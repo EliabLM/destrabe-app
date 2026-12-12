@@ -27,6 +27,7 @@ El borrado se ordena con la aceptación de una cotización y con la creación de
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
 - Otra vía que cree un servicio o lo ponga en `ACTIVE` debe tomar el mismo bloqueo antes de escribirlo.
 - Las solicitudes que hayan quedado con datos antes de #202 los conservan: no hubo migración.
+- El bloqueo no cubre crear el perfil de operador ni actualizar su ubicación (`operator.routes.ts`). Una de esas peticiones, a la vez que el borrado, podría dejar ubicación en una cuenta eliminada. Se dedujo del código; no se ha reproducido.
 
 ## Alternativas descartadas
 
