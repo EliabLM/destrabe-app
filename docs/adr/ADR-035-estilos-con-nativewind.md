@@ -2,7 +2,7 @@
 
 **Fecha:** 7 de diciembre de 2026 (#130)
 **Estado:** Aceptado
-**Aplica a:** `app/global.css`, `app/tailwind.config.js`, `app/metro.config.js`, `app/src/lib/typography.json`, `app/src/lib/fonts.ts` y `app/src/lib/utils.ts`
+**Aplica a:** `app/global.css`, `app/tailwind.config.js`, `app/metro.config.js`, `app/src/lib/typography.json`, `app/src/lib/fonts.ts`, `app/src/lib/utils.ts` y `backend/src/lib/legal.ts`
 
 ## Contexto
 
@@ -24,3 +24,4 @@ Cada peso de Archivo e Inter se importa por su propia ruta. Importar el paquete 
 - Un tamaño o una familia nuevos en `typography.json` llegan solos a Tailwind y a `cn`.
 - `metro.config.js` no lleva `watchFolders` ni `nodeModulesPaths`. Desde el SDK 52, Expo detecta solo el monorepo y los configura. El diseño de cambio-008 todavía los pide, pero ya no hacen falta.
 - `RolePickerScreen` todavía usa estilos sueltos.
+- Las páginas legales del backend no usan NativeWind: `legal.ts` repite a mano los colores de `global.css`. Al cambiar un color, hay que cambiarlo en los dos. La prueba de `legal.routes.test.ts` solo mira cuatro de ellos en el HTML.
