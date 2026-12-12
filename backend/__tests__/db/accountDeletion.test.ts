@@ -171,4 +171,95 @@ describe('borrado de cuenta en DB (REQ-LEG-006 a 008)', () => {
     });
     expect(s.status).toBe('CANCELLED');
   });
+
+  const details = {
+    originLat: 10.39,
+    originLng: -75.48,
+    originAddress: 'Calle 30 # 5-20',
+    destLat: 10.4,
+    destLng: -75.5,
+    destAddress: 'Taller El Bosque',
+    description: 'No enciende',
+    photoUrl: 'https://x/carro.png',
+  };
+  const wiped = {
+    originLat: 0,
+    originLng: 0,
+    originAddress: null,
+    destLat: null,
+    destLng: null,
+    destAddress: null,
+    description: null,
+    photoUrl: null,
+  };
+
+  it('quita ubicaciones, descripción y foto de los servicios del cliente', async () => {
+    const { user, service, payment } =
+      await seedClientWithPaidService('COMPLETED');
+    await prisma.service.update({ where: { id: service.id }, data: details });
+    const pending = await prisma.service.create({
+      data: {
+        ...details,
+        clientProfileId: service.clientProfileId,
+        type: 'TRANSFER',
+        status: 'PENDING',
+        expiresAt: new Date(Date.now() + 3600000),
+      },
+    });
+
+    await deleteAccount(user.id);
+
+    const rows = await prisma.service.findMany();
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    expect(byId.get(service.id)).toMatchObject({
+      ...wiped,
+      status: 'COMPLETED',
+    });
+    expect(byId.get(pending.id)).toMatchObject({
+      ...wiped,
+      status: 'CANCELLED',
+    });
+    expect(
+      await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } }),
+    ).toMatchObject({ amount: 100000, status: 'CONFIRMED' });
+  });
+
+  it('no toca el servicio de otro cliente que la persona atendió', async () => {
+    const { service } = await seedClientWithPaidService('COMPLETED');
+    const user = await prisma.user.create({
+      data: { phoneNumber: '+573009990000', role: 'OPERATOR' },
+    });
+    const operator = await prisma.operatorProfile.create({
+      data: {
+        userId: user.id,
+        truckType: 'plataforma',
+        licensePlate: 'ABC123',
+      },
+    });
+    await prisma.service.update({
+      where: { id: service.id },
+      data: { ...details, assignedOperatorProfileId: operator.id },
+    });
+
+    await deleteAccount(user.id);
+
+    expect(
+      await prisma.service.findUniqueOrThrow({ where: { id: service.id } }),
+    ).toMatchObject(details);
+  });
+
+  it('no toca los servicios de una cuenta ya eliminada', async () => {
+    const { user, service } = await seedClientWithPaidService('COMPLETED');
+    await prisma.service.update({ where: { id: service.id }, data: details });
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { deletedAt: new Date() },
+    });
+
+    await deleteAccount(user.id);
+
+    expect(
+      await prisma.service.findUniqueOrThrow({ where: { id: service.id } }),
+    ).toMatchObject(details);
+  });
 });

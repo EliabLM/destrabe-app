@@ -67,4 +67,10 @@ describe('textos legales (REQ-LEG-001, REQ-LEG-002)', () => {
       expect(text.toLowerCase()).toContain(word);
     }
   });
+
+  it('el aviso dice qué pierden las solicitudes al eliminar la cuenta', () => {
+    expect(doc('privacidad')).toContain(
+      'de sus solicitudes, las direcciones, la descripción y la foto',
+    );
+  });
 });
