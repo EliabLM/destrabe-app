@@ -1,6 +1,6 @@
 # ADR-034: el estado del pago sale del backend, no del navegador
 
-**Fecha:** 7 de julio de 2026 (cambio-008; #135 la amplía el 7 de diciembre)
+**Fecha:** 7 de julio de 2026 (cambio-008; #135 la amplía el 7 de diciembre y #172 después)
 **Estado:** Aceptado
 **Aplica a:** `app/src/screens/client/PaymentScreen.tsx` y el paso a Pago en `app/src/screens/client/ServiceDetailScreen.tsx`
 
@@ -20,4 +20,4 @@ El cliente paga en la página de MercadoPago, en el navegador. La preferencia no
 
 - La pantalla de espera no ofrece pagar, pero la persona puede volver al servicio, abrir Pago e iniciar otro cobro mientras el primero siga pendiente.
 - Al aceptar, Pago reemplaza al detalle en la navegación. Para volver se usa `popTo`, que abre el detalle aunque ya no esté. Con `goBack` llegaría a Mis servicios.
-- Si la lectura después de aceptar falla, el cliente no recibe ningún aviso (#172).
+- Si la lectura después de aceptar falla, el detalle recuerda la cotización aceptada: avisa que falta el pago y quita Aceptar y Cancelar mientras el servidor no muestre el nuevo estado. Ese recuerdo vive solo en la pantalla: se pierde al desmontarla (#172).

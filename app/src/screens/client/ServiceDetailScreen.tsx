@@ -56,6 +56,7 @@ export default function ServiceDetailScreen() {
   const [quotes, setQuotes] = useState<QuoteItem[]>([]);
   const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const [unseenAcceptedId, setUnseenAcceptedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
   const [toast, setToast] = useState<string | null>(null);
@@ -150,7 +151,7 @@ export default function ServiceDetailScreen() {
         return;
       }
     } catch {
-      // La aceptación ya quedó: el detalle se actualiza abajo.
+      setUnseenAcceptedId(quoteId);
     }
     await fetchServiceAndQuotes();
     setAcceptingId(null);
@@ -210,7 +211,11 @@ export default function ServiceDetailScreen() {
 
   const { status, payment } = service;
   const open = status === 'PENDING' || status === 'QUOTED';
-  const accepted = quotes.find((q) => q.id === service.acceptedQuoteId);
+  const awaitingPayment = open && unseenAcceptedId !== null;
+  const acceptedId = awaitingPayment
+    ? unseenAcceptedId
+    : service.acceptedQuoteId;
+  const accepted = quotes.find((q) => q.id === acceptedId);
   const listed = accepted ? [accepted] : quotes;
   const unpaid = status === 'ACTIVE' && payment?.status === 'PENDING';
   const rejected = status === 'ACTIVE' && payment?.status === 'FAILED';
@@ -251,7 +256,7 @@ export default function ServiceDetailScreen() {
                 accepting={acceptingId === quote.id}
                 disabled={acceptingId !== null}
                 onAccept={
-                  status === 'QUOTED'
+                  status === 'QUOTED' && !awaitingPayment
                     ? () => handleAccept(quote.id, quote.amount)
                     : undefined
                 }
@@ -287,6 +292,11 @@ export default function ServiceDetailScreen() {
           </>
         ) : null}
 
+        {awaitingPayment && (
+          <Alert variant="warning" title="Aceptó la cotización.">
+            Falta el pago: podrá pagar en cuanto se actualice esta pantalla.
+          </Alert>
+        )}
         {unpaid && (
           <Alert variant="warning" title="Falta el pago.">
             El operador completa el servicio cuando el pago esté confirmado.
@@ -316,7 +326,7 @@ export default function ServiceDetailScreen() {
           </Button>
         </Footer>
       )}
-      {open && (
+      {open && !awaitingPayment && (
         <Footer>
           <Button
             variant="destructive-outline"
@@ -328,7 +338,7 @@ export default function ServiceDetailScreen() {
         </Footer>
       )}
       <AlertDialog
-        visible={open && cancel !== 'idle'}
+        visible={open && !awaitingPayment && cancel !== 'idle'}
         title="¿Cancelar la solicitud?"
         description="Los operadores dejarán de verla y no podrá recuperarla."
         confirmLabel="Sí, cancelar la solicitud"
