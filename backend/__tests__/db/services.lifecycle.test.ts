@@ -299,6 +299,31 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('INVALID_TRANSITION');
   });
+
+  it('dueño no activa por PATCH su servicio QUOTED → 409 y nada cambia', async () => {
+    const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
+    const postRes = await client.post('/services').send({
+      type: ServiceType.BREAKDOWN,
+      originLat: QUERY.lat,
+      originLng: QUERY.lng,
+    });
+    const id = postRes.body.id;
+    await prisma.service.update({
+      where: { id },
+      data: { status: ServiceStatus.QUOTED },
+    });
+
+    const res = await client
+      .patch(`/services/${id}/status`)
+      .send({ status: ServiceStatus.ACTIVE });
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+    const service = await prisma.service.findUniqueOrThrow({ where: { id } });
+    expect(service.status).toBe(ServiceStatus.QUOTED);
+    expect(service.assignedOperatorProfileId).toBeNull();
+    expect(await prisma.payment.count({ where: { serviceId: id } })).toBe(0);
+  });
 });
 
 // ─── GET /services/nearby (REQ-003/010) — PostGIS ────────────────────────────

@@ -379,6 +379,9 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe(ServiceStatus.ACTIVE);
     expect(res.body.acceptedQuoteId).toBe(quoteRes.body.id);
+    expect(res.body.assignedOperatorProfileId).toBe(
+      quoteRes.body.operatorProfileId,
+    );
 
     // Payment stub created
     const payment = await prisma.payment.findUnique({
