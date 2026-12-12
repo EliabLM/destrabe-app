@@ -20,6 +20,7 @@ import { assertTransition, ConflictError } from '../services/serviceMachine';
 import { notifyClient } from '../lib/notifications';
 import { env } from '../lib/env';
 import { calculateCommission } from '../services/commission';
+import { lockQuoteAccounts } from '../services/accountDeletion';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
@@ -272,6 +273,7 @@ quotesAcceptRouter.post(
 
       try {
         const updated = await prisma.$transaction(async (tx) => {
+          await lockQuoteAccounts(tx, user.id, quote.operatorProfileId);
           const { count } = await tx.service.updateMany({
             where: {
               id: service.id,
