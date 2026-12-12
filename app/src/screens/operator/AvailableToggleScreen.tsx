@@ -56,10 +56,6 @@ export default function AvailableToggleScreen() {
       return;
     }
     setFailure(null);
-    if (req.kind === 'local-only') {
-      setAvailable(value);
-      return;
-    }
     setSaving(true);
     try {
       await updateLocation(req.payload);

@@ -8,6 +8,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `app`                           | [ADR-001](../architecture/spec-tecnica-destrabe-app.md) | React Native con Expo                                              |
 | `app`: mapas                    | [ADR-005](../architecture/spec-tecnica-destrabe-app.md) | Mapbox como proveedor de mapas                                     |
 | `app`: mapas                    | [ADR-037](./ADR-037-ubicacion-gps-o-pin.md)             | El GPS propone el punto y la persona lo corrige                    |
+| `backend`: ubicación            | [ADR-037](./ADR-037-ubicacion-gps-o-pin.md)             | Solo apagar la disponibilidad se acepta sin coordenadas            |
 | `app`: actualización            | [ADR-032](./ADR-032-consultas-periodicas.md)            | Consultas periódicas en vez de tiempo real                         |
 | `app`: formularios              | [ADR-033](./ADR-033-un-solo-envio-por-toque.md)         | Una referencia corta el segundo toque                              |
 | `app`: estilos                  | [ADR-035](./ADR-035-estilos-con-nativewind.md)          | NativeWind ajustado al Design                                      |

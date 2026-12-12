@@ -40,7 +40,7 @@ Escenario: sin auth → 401; rol CLIENT → 403
 
 ### REQ-OP-002: `PATCH /api/operator/location`
 
-`requireAuth` + `requireRole(OPERATOR)`. Solo actualiza el perfil propio (`OperatorProfile.userId === req.user.id`); si no existe perfil → 404. Body: `lastLatitude` number requerido, `lastLongitude` number requerido, `available` boolean opcional. Actualiza `lastSeenAt = new Date()`. Responde 200 con `{ lastLatitude, lastLongitude, lastSeenAt, available }`.
+`requireAuth` + `requireRole(OPERATOR)`. Solo actualiza el perfil propio (`OperatorProfile.userId === req.user.id`); si no existe perfil → 404. Body: `lastLatitude` y `lastLongitude` number, `available` boolean opcional. Las dos coordenadas son obligatorias, salvo en el cuerpo `{ available: false }`, que apaga la disponibilidad y conserva el punto guardado (#178). Actualiza `lastSeenAt = new Date()`. Responde 200 con `{ lastLatitude, lastLongitude, lastSeenAt, available }`.
 
 **Trazabilidad REST:** `PATCH /api/operator/location` → `operator.routes.ts` → `operatorController.updateLocation`.
 
@@ -60,8 +60,13 @@ Escenario: sin perfil propio → 404
   Cuando PATCH /api/operator/location
   Entonces responde 404
 
+Escenario: apagar sin coordenadas
+  Dado un OPERATOR con available=true y sin punto guardado
+  Cuando PATCH /api/operator/location con { available: false }
+  Entonces responde 200 con available=false
+
 Escenario: body sin coordenadas → 400
-  Cuando PATCH /api/operator/location con {}
+  Cuando PATCH /api/operator/location con {} o { available: true }
   Entonces responde 400 { code: 'VALIDATION_ERROR' }
 ```
 
@@ -74,7 +79,7 @@ Escenario: createOperatorProfileSchema rechaza truckType vacío
   Cuando se valida { truckType: "", licensePlate: "ABC123" }
   Entonces falla con issue de string min
 
-Escenario: updateOperatorLocationSchema requiere ambos coords
+Escenario: updateOperatorLocationSchema no acepta una sola coordenada
   Cuando se valida { lastLatitude: 4.6 }
   Entonces falla con issue de required en lastLongitude
 ```

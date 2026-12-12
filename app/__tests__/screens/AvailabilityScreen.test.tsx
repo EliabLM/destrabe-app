@@ -160,6 +160,39 @@ describe('Disponibilidad', () => {
     });
   });
 
+  it('sin GPS ni punto guardado, apagar llega al servidor', async () => {
+    gps(false);
+    const { bodies } = fakeApi({
+      'GET /api/me': me(true),
+      'PATCH /api/operator/location': [200, {}],
+    });
+    await open();
+    await screen.findByText(NO_GPS);
+
+    await userEvent.press(toggle());
+
+    expect(await screen.findByText(OFF_HELP)).toBeVisible();
+    expect(bodies.at(-1)).toEqual({ available: false });
+  });
+
+  it('si no se pudo apagar sin punto, avisa y sigue disponible', async () => {
+    gps(false);
+    fakeApi({
+      'GET /api/me': me(true),
+      'PATCH /api/operator/location': 'offline',
+    });
+    await open();
+    await screen.findByText(NO_GPS);
+
+    await userEvent.press(toggle());
+
+    expect(
+      await screen.findByText(/No se cambió su disponibilidad\./),
+    ).toBeVisible();
+    expect(toggle()).toBeChecked();
+    expect(screen.queryByText(OFF_HELP)).not.toBeOnTheScreen();
+  });
+
   it('si no se pudo consultar el estado, permite reintentar', async () => {
     fakeApi({ 'GET /api/me': 'offline' });
     await open();

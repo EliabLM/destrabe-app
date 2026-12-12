@@ -207,19 +207,19 @@ gruas-app/
 
 ### Backend — módulos principales
 
-| Módulo       | Ruta                            | Responsabilidad                                                   |
-| ------------ | ------------------------------- | ----------------------------------------------------------------- |
-| Auth         | `POST /auth/*`                  | Better Auth handlers: registro, login OTP, refresh token, logout. |
-| Servicios    | `POST /services`                | Crear solicitud de grúa (cliente).                                |
-|              | `GET /services/nearby`          | Listar solicitudes cercanas al operador (PostGIS).                |
-|              | `PATCH /services/:id/status`    | Cambiar estado: `pending → active → completed → cancelled`.       |
-| Cotizaciones | `POST /services/:id/quotes`     | Operador envía cotización.                                        |
-|              | `POST /quotes/:id/accept`       | Cliente acepta cotización → dispara pago.                         |
-| Pagos        | `POST /payments/intent`         | Crear intención de pago en Mercado Pago.                          |
-|              | `POST /payments/webhook`        | Webhook de confirmación MP → activa servicio.                     |
-| Operadores   | `GET /operators/profile`        | Perfil, historial, rating.                                        |
-|              | `PATCH /operators/availability` | Toggle disponible/no disponible.                                  |
-| Admin        | `GET /admin/*`                  | Panel de administración (MVP).                                    |
+| Módulo       | Ruta                         | Responsabilidad                                                   |
+| ------------ | ---------------------------- | ----------------------------------------------------------------- |
+| Auth         | `POST /auth/*`               | Better Auth handlers: registro, login OTP, refresh token, logout. |
+| Servicios    | `POST /services`             | Crear solicitud de grúa (cliente).                                |
+|              | `GET /services/nearby`       | Listar solicitudes cercanas al operador (PostGIS).                |
+|              | `PATCH /services/:id/status` | Cambiar estado: `pending → active → completed → cancelled`.       |
+| Cotizaciones | `POST /services/:id/quotes`  | Operador envía cotización.                                        |
+|              | `POST /quotes/:id/accept`    | Cliente acepta cotización → dispara pago.                         |
+| Pagos        | `POST /payments/intent`      | Crear intención de pago en Mercado Pago.                          |
+|              | `POST /payments/webhook`     | Webhook de confirmación MP → activa servicio.                     |
+| Operadores   | `GET /operators/profile`     | Perfil, historial, rating.                                        |
+|              | `PATCH /operator/location`   | Ubicación y disponibilidad; apagarla no exige coordenadas.        |
+| Admin        | `GET /admin/*`               | Panel de administración (MVP).                                    |
 
 ### App móvil — pantallas principales
 

@@ -87,7 +87,10 @@ describe('availabilityRequest', () => {
     });
   });
 
-  it('apagar sin ubicación no la exige ni envía nada', () => {
-    expect(availabilityRequest(null, false)).toEqual({ kind: 'local-only' });
+  it('apagar sin ubicación envía solo disponible false', () => {
+    expect(availabilityRequest(null, false)).toEqual({
+      kind: 'send',
+      payload: { available: false },
+    });
   });
 });

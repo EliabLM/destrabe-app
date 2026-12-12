@@ -16,11 +16,11 @@ export async function createOperatorProfile(
   return res.data;
 }
 
-export async function updateLocation(data: {
-  lastLatitude: number;
-  lastLongitude: number;
-  available?: boolean;
-}): Promise<unknown> {
+export async function updateLocation(
+  data:
+    | { available: false }
+    | { lastLatitude: number; lastLongitude: number; available?: boolean },
+): Promise<unknown> {
   const res = await api.patch('/api/operator/location', data);
   return res.data;
 }
