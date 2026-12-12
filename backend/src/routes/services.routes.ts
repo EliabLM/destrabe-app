@@ -22,6 +22,7 @@ import { env } from '../lib/env';
 import { assertTransition, ConflictError } from '../services/serviceMachine';
 import { isFeatureEnabled } from '../lib/featureFlags';
 import { PaymentPendingError } from '../services/paymentGateway';
+import { lockActiveAccount } from '../services/accountDeletion';
 import { isOpenForQuotes, toOperatorPreview } from '../services/serviceAccess';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
@@ -56,29 +57,32 @@ servicesRouter.post(
         photoUrl?: string;
       };
 
-      const clientProfile = await prisma.clientProfile.upsert({
-        where: { userId: user.id },
-        update: {},
-        create: { userId: user.id },
-      });
+      const service = await prisma.$transaction(async (tx) => {
+        await lockActiveAccount(tx, user.id);
+        const clientProfile = await tx.clientProfile.upsert({
+          where: { userId: user.id },
+          update: {},
+          create: { userId: user.id },
+        });
 
-      const expiresAt = new Date(
-        Date.now() + env.SERVICE_TIMEOUT_MINUTES * 60 * 1000,
-      );
+        const expiresAt = new Date(
+          Date.now() + env.SERVICE_TIMEOUT_MINUTES * 60 * 1000,
+        );
 
-      const service = await prisma.service.create({
-        data: {
-          clientProfileId: clientProfile.id,
-          type: data.type,
-          originLat: data.originLat,
-          originLng: data.originLng,
-          destLat: data.destLat ?? null,
-          destLng: data.destLng ?? null,
-          description: data.description ?? null,
-          photoUrl: data.photoUrl ?? null,
-          status: ServiceStatus.PENDING,
-          expiresAt,
-        },
+        return tx.service.create({
+          data: {
+            clientProfileId: clientProfile.id,
+            type: data.type,
+            originLat: data.originLat,
+            originLng: data.originLng,
+            destLat: data.destLat ?? null,
+            destLng: data.destLng ?? null,
+            description: data.description ?? null,
+            photoUrl: data.photoUrl ?? null,
+            status: ServiceStatus.PENDING,
+            expiresAt,
+          },
+        });
       });
 
       res.status(201).json({
