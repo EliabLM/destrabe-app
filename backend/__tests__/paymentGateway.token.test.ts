@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StubPaymentGateway } from '../src/services/paymentGateway';
 
-/**
- * #16 (DES-A08) — el stub compara X-Webhook-Token en tiempo constante.
- * Token válido en tests: `TEST_DEFAULTS.PAYMENT_WEBHOOK_TOKEN` de env.ts.
- */
-
 const timingSafeEqual = vi.hoisted(() => vi.fn());
 vi.mock('node:crypto', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:crypto')>();

@@ -2,14 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { UserRole } from '@destrabe/shared';
 import { APIError } from 'better-auth/api';
 
-/**
- * T7 — Middleware requireAuth + requireRole (REQ-008, REQ-009)
- * Unit, no Docker: se mockea `auth.api.getSession` para controlar la sesión
- * sin tocar una DB/cookie real. Express-style (req, res, next) con mocks.
- *
- * better-auth expone `auth.api.getSession({ headers })` que devuelve la
- * sesión (con `session.user`) o `null` cuando no hay cookie válida.
- */
 const getSessionMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../src/lib/auth', () => ({
@@ -19,10 +11,6 @@ vi.mock('../src/lib/auth', () => ({
 import { requireAuth, requireRole } from '../src/middleware/auth';
 import type { AuthedRequest } from '../src/middleware/auth';
 
-/**
- * Factorías de mocks Express-style. `res` encadena `status().json()` como
- * hace el middleware real (req/res/next no necesitan un servidor).
- */
 function makeReq(headers: Record<string, string> = {}): AuthedRequest {
   return { headers } as unknown as AuthedRequest;
 }
@@ -93,8 +81,6 @@ describe('requireAuth middleware (REQ-008)', () => {
   });
 
   it('sets req.user and calls next() when a valid session exists', async () => {
-    // better-auth phoneNumber plugin expone el teléfono como `phoneNumber`
-    // (la spec/§6 usa `phone` como columna Prisma; discrepancia documentada).
     const session = {
       user: {
         id: 'user-1',

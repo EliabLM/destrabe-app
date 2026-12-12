@@ -3,8 +3,6 @@ import request from 'supertest';
 import { Prisma } from '@prisma/client';
 import { createApp } from '../src/app';
 
-/** Rutas de cotizaciones con Prisma simulado (cobertura HTTP). */
-
 const m = vi.hoisted(() => ({
   session: vi.fn(),
   serviceFindUnique: vi.fn(),

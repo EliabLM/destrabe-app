@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { TERMS_VERSION } from '@destrabe/shared';
 
-// Better Auth corre de verdad sobre un adaptador en memoria; solo se
-// reemplazan Postgres y el SMS (igual que auth.mobile.contract.test.ts).
 const state = vi.hoisted(() => ({ code: '' }));
 const authDb = vi.hoisted(() => ({
   user: [] as Record<string, unknown>[],
@@ -56,7 +54,6 @@ describe('aceptación de términos al registrarse (REQ-LEG-005)', () => {
     expect(res.body.code).toBe('TERMS_NOT_ACCEPTED');
     expect(authDb.user).toHaveLength(0);
 
-    // El mismo código sigue valiendo si ahora acepta.
     const ok = await verify({ acceptedTermsVersion: TERMS_VERSION });
     expect(ok.status).toBe(200);
   });

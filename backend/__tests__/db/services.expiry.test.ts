@@ -12,18 +12,6 @@ import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
-/**
- * DCC-07 / DCC-19 — ciclo de vida del servicio con BD real (sin Redis).
- *
- *   - `expireOverdueServices()` cancela PENDING y QUOTED vencidos, no toca los
- *     vigentes ni los ACTIVE, y no duplica notificaciones al repetirse ni con
- *     dos barridos simultáneos.
- *   - `/services/nearby` muestra a otros operadores los servicios ya
- *     cotizados, con `quoteCount`, y no repite los que el operador cotizó.
- *   - La consulta de `/nearby` puede usar el índice parcial
- *     "Service_open_origin_geog_idx".
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
@@ -81,8 +69,6 @@ afterAll(async () => {
 
 import { createApp } from '../../src/app';
 import { expireOverdueServices } from '../../src/jobs/serviceExpiry.job';
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 type Agent = ReturnType<typeof request.agent>;
 
@@ -148,8 +134,6 @@ async function statusOf(id: string) {
   return s.status;
 }
 
-// ─── Expiración ──────────────────────────────────────────────────────────────
-
 describe('DCC-07 — expireOverdueServices', () => {
   it('cancela PENDING y QUOTED vencidos; repetir no duplica notificaciones', async () => {
     const pending = await seedService(ServiceStatus.PENDING, -60_000);
@@ -173,7 +157,6 @@ describe('DCC-07 — expireOverdueServices', () => {
       'expired',
     );
 
-    // Segunda ejecución: nada que cancelar, ninguna notificación nueva.
     expect(await expireOverdueServices()).toBe(0);
     expect(notifyClientMock).toHaveBeenCalledTimes(2);
   });
@@ -195,8 +178,6 @@ describe('DCC-07 — expireOverdueServices', () => {
     expect(notified).toEqual([...ids].sort());
   });
 });
-
-// ─── /nearby con varias ofertas ──────────────────────────────────────────────
 
 describe('DCC-07 — /services/nearby con varias ofertas', () => {
   const near = { lat: ORIGIN.lat, lng: ORIGIN.lng, radiusKm: 5 };
@@ -248,8 +229,6 @@ describe('DCC-07 — /services/nearby con varias ofertas', () => {
   it('la consulta puede usar el índice parcial de servicios abiertos', async () => {
     await seedService(ServiceStatus.PENDING, 15 * 60_000);
     const plan = await prisma.$transaction(async (tx) => {
-      // Sin datos el planificador prefiere el seq scan; se desactiva solo
-      // para comprobar que el índice es aplicable a la consulta.
       await tx.$executeRawUnsafe('SET LOCAL enable_seqscan = off');
       return tx.$queryRaw<Array<{ 'QUERY PLAN': string }>>`
         EXPLAIN

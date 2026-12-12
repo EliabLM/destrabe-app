@@ -18,7 +18,6 @@ describe('log redaction (DCC-17)', () => {
     app.use(createRequestLogger(logs.logger));
     app.use(express.json());
     app.post('/api/auth/phone-number/verify', (req, res) => {
-      // Un log descuidado con datos sensibles en campos conocidos.
       req.log.info(
         {
           phoneNumber: req.body.phoneNumber,
@@ -31,7 +30,6 @@ describe('log redaction (DCC-17)', () => {
       res.json({ ok: true });
     });
     app.get('/fail', () => {
-      // Prisma repite los argumentos en sus errores de validación.
       throw new Error(`Argument phoneNumber: got "${PHONE}"`);
     });
     app.use(errorHandler);

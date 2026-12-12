@@ -1,15 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { captured } from './helpers/mockLogger';
 
-/**
- * Cliente SMS de Plivo (REQ-005 / DCC-04).
- *
- * - Modo dev (sin PLIVO_AUTH_ID): `sendOtp` registra el OTP y no llama a Plivo.
- * - Demo (DCC-22): los números de `OTP_LOG_NUMBERS` van al log, nunca a Plivo.
- * - Con credenciales: `POST /v1/Account/{auth_id}/Message/` con `fetch`,
- *   Basic auth y *timeout*. `fetch` está simulado: nunca se envían SMS reales.
- */
-
 const { envMock } = vi.hoisted(() => ({
   envMock: {
     PLIVO_AUTH_ID: undefined as string | undefined,
@@ -86,15 +77,12 @@ describe('plivo client — sendOtp (REQ-005)', () => {
     async (nodeEnv) => {
       envMock.NODE_ENV = nodeEnv;
       envMock.OTP_LOG_NUMBERS = ['+573001234567'];
-      // Aunque haya credenciales, el número de la demo no recibe SMS.
       setCredentials();
       const { sendOtp } = await import('../src/lib/plivo');
 
       await sendOtp('+573001234567', '654321');
 
       expect(fetchMock).not.toHaveBeenCalled();
-      // El logger redacta `otp` y `phone`: el código va en `demoCode` y el
-      // teléfono, enmascarado.
       expect(captured.entries()).toEqual([
         expect.objectContaining({
           level: 30,
@@ -149,7 +137,6 @@ describe('plivo client — sendOtp (REQ-005)', () => {
       dst: '+573001234567',
       text: expect.stringContaining('123456'),
     });
-    // No registra el contenido del mensaje.
     expect(captured.entries()).toEqual([]);
   });
 

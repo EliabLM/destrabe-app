@@ -5,11 +5,6 @@ import { env } from '../src/lib/env';
 import { configFlagStore, setFeatureFlagStore } from '../src/lib/featureFlags';
 import { parseFeatureFlagsConfig } from '../src/lib/featureFlagsConfig';
 
-/**
- * #16 — POST /payments/:id/simulate con Prisma simulado (REQ-PS-002).
- * El flujo completo contra Postgres está en db/payments.lifecycle.test.ts.
- */
-
 const m = vi.hoisted(() => ({
   session: vi.fn(),
   paymentFindUnique: vi.fn(),

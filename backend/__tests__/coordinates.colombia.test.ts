@@ -3,11 +3,6 @@ import type { NextFunction, Request, Response } from 'express';
 import { createServiceSchema } from '@destrabe/shared';
 import { validate } from '../src/middleware/validate';
 
-/**
- * DCC-21 — `POST /services` solo acepta coordenadas dentro de Colombia.
- * Mismo middleware `validate` de la ruta, sin servidor.
- */
-
 function run(body: unknown) {
   const res = { status: vi.fn(), json: vi.fn() };
   res.status.mockReturnValue(res);

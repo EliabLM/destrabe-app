@@ -12,29 +12,10 @@ import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
-/**
- * T9 — Services lifecycle db smoke (REQ-002/003/004/005/010).
- *
- * Requiere Postgres+PostGIS up (`npm run db:up`). Ejercicio end-to-end
- * de los 4 endpoints de `/services` contra la DB real de dev, autenticando
- * vía el flujo OTP de Better Auth (mock de Plivo captura el código).
- *
- * Cobertura:
- *   POST   /services        (CLIENT): PENDING + ClientProfile lazy (REQ-002)
- *   GET    /services/:id    dueño completo / operador público / ajeno 404 (REQ-004)
- *   PATCH  /services/:id/status  PENDING→CANCELLED dueño; 409 ilegal (REQ-005)
- *   GET    /services/nearby PostGIS: PENDING 1km dentro, 10km fora, COMPLETED fora (REQ-003/010)
- *   init_postgis idempotente (pg_extension) (REQ-010)
- */
-
-// Prisma lee env("DATABASE_URL") de process.env en tiempo de conexión (lazy).
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
 
-// ─── Hoisted mocks ───────────────────────────────────────────────────────────
-
-// Mock de Plivo: captura el OTP generado por el plugin phoneNumber.
 const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
   capturedSendOtps: [] as { phoneNumber: string; code: string }[],
   sendOtpMock: vi.fn(async (phoneNumber: string, code: string) => {
@@ -42,8 +23,6 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
   }),
 }));
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
-
-// ─── Prisma dedicado para limpieza/siembra (no se mockea: db smoke) ──────────
 
 const prisma = createPrismaClient();
 
@@ -59,7 +38,7 @@ const TABLES = [
   'Account',
   'Session',
   'User',
-  'SmsSendLog', // DCC-05: límites de OTP por SMS
+  'SmsSendLog',
 ] as const;
 
 async function truncateAll() {
@@ -83,17 +62,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// `createApp` se importa DESPUÉS de setear DATABASE_URL y los mocks (vitest
-// hoist-ea los vi.mock sobre los imports).
 import { createApp } from '../../src/app';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-/**
- * Autentica un usuario vía OTP y devuelve un supertest agent con la cookie de
- * sesión seteada. Si `role !== CLIENT`, actualiza el rol en DB después del
- * verify (getSession relee el rol de la fila User en cada request).
- */
 async function authenticateAs(
   phoneNumber: string,
   role: UserRole = UserRole.CLIENT,
@@ -115,7 +85,6 @@ async function authenticateAs(
   return agent;
 }
 
-/** Siembra un Service directamente en DB (User + ClientProfile + Service). */
 async function seedService(opts: {
   status: ServiceStatus;
   lat: number;
@@ -145,12 +114,8 @@ const CLIENT_PHONE = '+573001234600';
 const OPERATOR_PHONE = '+573001234601';
 const CLIENT2_PHONE = '+573001234602';
 
-// Punto de referencia (Bogotá): ~4.65, -74.10. 1 deg lat ≈ 111km.
 const QUERY = { lat: 4.65, lng: -74.1 };
-// ~10km al norte: 10/111 ≈ 0.09 deg.
 const FAR_LAT = 4.65 + 0.09;
-
-// ─── POST /services (REQ-002) ────────────────────────────────────────────────
 
 describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
   it('201 con status PENDING + ClientProfile lazy upsert', async () => {
@@ -167,16 +132,13 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
     expect(res.body.id).toEqual(expect.any(String));
     expect(res.body.status).toBe(ServiceStatus.PENDING);
     expect(res.body.expiresAt).toBeDefined();
-    // expiresAt ≈ now + 15min (SERVICE_TIMEOUT_MINUTES)
     const ttl = new Date(res.body.expiresAt).getTime() - Date.now();
     expect(ttl).toBeGreaterThan(10 * 60 * 1000);
     expect(ttl).toBeLessThan(20 * 60 * 1000);
 
-    // REQ-002: ClientProfile se creó (lazy upsert) para el user.
     const cp = await prisma.clientProfile.findFirst();
     expect(cp).not.toBeNull();
 
-    // El Service existe en DB con status PENDING.
     const svc = await prisma.service.findFirst();
     expect(svc).not.toBeNull();
     expect(svc!.status).toBe(ServiceStatus.PENDING);
@@ -201,8 +163,6 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
     expect(res.status).toBe(403);
   });
 });
-
-// ─── GET /services/:id (REQ-004) ─────────────────────────────────────────────
 
 describe('GET /services/:id (REQ-004) — visibilidad por rol', () => {
   it('dueño (CLIENT) ve datos completos incluido client', async () => {
@@ -259,8 +219,6 @@ describe('GET /services/:id (REQ-004) — visibilidad por rol', () => {
   });
 });
 
-// ─── PATCH /services/:id/status (REQ-005) ────────────────────────────────────
-
 describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
   it('dueño (CLIENT) PENDING → CANCELLED → 200', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
@@ -278,7 +236,6 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe(ServiceStatus.CANCELLED);
 
-    // Persistido en DB.
     const svc = await prisma.service.findUnique({ where: { id } });
     expect(svc!.status).toBe(ServiceStatus.CANCELLED);
   });
@@ -326,25 +283,20 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
   });
 });
 
-// ─── GET /services/nearby (REQ-003/010) — PostGIS ────────────────────────────
-
 describe('GET /services/nearby (REQ-003/010) — PostGIS ST_DWithin', () => {
   it('devuelve solo PENDING dentro del radio', async () => {
-    // A: PENDING en el punto de consulta (0km) → dentro.
     await seedService({
       status: ServiceStatus.PENDING,
       lat: QUERY.lat,
       lng: QUERY.lng,
       phoneNumber: '+573002000001',
     });
-    // B: PENDING ~10km lejos → fuera del radio de 1km (y de 5km).
     await seedService({
       status: ServiceStatus.PENDING,
       lat: FAR_LAT,
       lng: QUERY.lng,
       phoneNumber: '+573002000002',
     });
-    // C: COMPLETED en el punto (0km) → fuera por status.
     await seedService({
       status: ServiceStatus.COMPLETED,
       lat: QUERY.lat,
@@ -361,7 +313,6 @@ describe('GET /services/nearby (REQ-003/010) — PostGIS ST_DWithin', () => {
     expect(Array.isArray(res.body)).toBe(true);
     expect(res.body).toHaveLength(1);
     expect(res.body[0].status).toBe(ServiceStatus.PENDING);
-    // Datos públicos: sin client/clientProfileId.
     expect(res.body[0].client).toBeUndefined();
     expect(res.body[0].clientProfileId).toBeUndefined();
   });
@@ -390,8 +341,6 @@ describe('GET /services/nearby (REQ-003/010) — PostGIS ST_DWithin', () => {
     expect(res.status).toBe(403);
   });
 });
-
-// ─── init_postgis idempotencia (REQ-010) ─────────────────────────────────────
 
 describe('init_postgis migration (REQ-010) — idempotente', () => {
   it('la extensión postgis está instalada en pg_extension', async () => {

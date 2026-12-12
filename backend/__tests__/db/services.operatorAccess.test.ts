@@ -14,17 +14,6 @@ import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
-/**
- * DCC-02 — Acceso del rol OPERATOR a servicios (BD real, dos operadores).
- *
- *   - Solo el operador asignado lee el detalle y cambia el estado; para el
- *     resto, 404.
- *   - Un operador no asignado ve una vista previa (coordenadas redondeadas,
- *     sin foto ni datos del cliente) solo en PENDING/QUOTED sin expirar.
- *   - Aceptar una cotización fija `assignedOperatorProfileId`.
- *   - El backfill de la migración rellena los servicios existentes.
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
@@ -77,8 +66,6 @@ afterAll(async () => {
 
 import { createApp } from '../../src/app';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 type Agent = ReturnType<typeof request.agent>;
 
 async function authenticateAs(
@@ -112,7 +99,6 @@ async function operatorWithProfile(phoneNumber: string) {
   return { agent, profileId: profile.id };
 }
 
-// Coordenadas con más de 3 decimales (Cartagena) para comprobar el redondeo.
 const ORIGIN = { lat: 10.391049, lng: -75.479426 };
 const DEST = { lat: 10.423456, lng: -75.548765 };
 const PHOTO = 'https://example.com/foto.jpg';
@@ -154,8 +140,6 @@ const OPERATOR_A_PHONE = '+573006000002';
 const OPERATOR_B_PHONE = '+573006000003';
 const OPERATOR_NO_PROFILE_PHONE = '+573006000004';
 
-// ─── Servicio ACTIVE asignado a A ────────────────────────────────────────────
-
 describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
   it('aceptar fija el operador asignado; B recibe 404 al leer y completar; A sí puede', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
@@ -192,7 +176,6 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
       data: { status: 'CONFIRMED' },
     });
 
-    // B (cotizó pero no fue elegido) no ve ni actúa sobre el servicio.
     expect((await b.agent.get(`/services/${serviceId}`)).status).toBe(404);
     const bPatch = await b.agent
       .patch(`/services/${serviceId}/status`)
@@ -200,7 +183,6 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
     expect(bPatch.status).toBe(404);
     expect(bPatch.body.code).toBe('NOT_FOUND');
 
-    // Un operador sin perfil tampoco.
     expect((await noProfile.get(`/services/${serviceId}`)).status).toBe(404);
     expect(
       (
@@ -215,7 +197,6 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
     });
     expect(stillActive.status).toBe(ServiceStatus.ACTIVE);
 
-    // A ve el detalle completo (coordenadas exactas y foto), sin datos del cliente.
     const aGet = await a.agent.get(`/services/${serviceId}`);
     expect(aGet.status).toBe(200);
     expect(aGet.body.originLat).toBe(ORIGIN.lat);
@@ -224,7 +205,6 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
     expect(aGet.body).not.toHaveProperty('client');
     expect(aGet.body).not.toHaveProperty('clientProfileId');
 
-    // A no puede hacer otras transiciones, pero sí completar.
     const aCancel = await a.agent
       .patch(`/services/${serviceId}/status`)
       .send({ status: ServiceStatus.CANCELLED });
@@ -237,8 +217,6 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
   });
 });
 
-// ─── Vista previa para operadores no asignados ───────────────────────────────
-
 describe('DCC-02 — operador no asignado en PENDING/QUOTED', () => {
   it('ve coordenadas redondeadas y sin foto ni datos del cliente', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
@@ -246,21 +224,18 @@ describe('DCC-02 — operador no asignado en PENDING/QUOTED', () => {
     const b = await operatorWithProfile(OPERATOR_B_PHONE);
     const serviceId = await createService(client);
 
-    // PENDING
     const pending = await b.agent.get(`/services/${serviceId}`);
     expect(pending.status).toBe(200);
     expect(pending.body.status).toBe(ServiceStatus.PENDING);
     expect(pending.body.description).toBe('Llanta pinchada');
     expectPreview(pending.body);
 
-    // QUOTED (A cotiza; B sigue sin estar asignado)
     await a.agent.post(`/services/${serviceId}/quotes`).send({ amount: 50000 });
     const quoted = await b.agent.get(`/services/${serviceId}`);
     expect(quoted.status).toBe(200);
     expect(quoted.body.status).toBe(ServiceStatus.QUOTED);
     expectPreview(quoted.body);
 
-    // /nearby usa la misma vista previa (QUOTED incluido, DCC-07).
     const nearby = await b.agent
       .get('/services/nearby')
       .query({ lat: ORIGIN.lat, lng: ORIGIN.lng, radiusKm: 5 });
@@ -268,7 +243,6 @@ describe('DCC-02 — operador no asignado en PENDING/QUOTED', () => {
     expect(nearby.body).toHaveLength(1);
     expectPreview(nearby.body[0]);
 
-    // El dueño sigue viendo todo exacto.
     const owner = await client.get(`/services/${serviceId}`);
     expect(owner.body.originLat).toBe(ORIGIN.lat);
     expect(owner.body.photoUrl).toBe(PHOTO);
@@ -292,8 +266,6 @@ describe('DCC-02 — operador no asignado en PENDING/QUOTED', () => {
     expect((await b.agent.get(`/services/${cancelledId}`)).status).toBe(404);
   });
 });
-
-// ─── Backfill de la migración ────────────────────────────────────────────────
 
 describe('DCC-02 — backfill de assignedOperatorProfileId', () => {
   const migrationSql = readFileSync(
@@ -325,7 +297,6 @@ describe('DCC-02 — backfill de assignedOperatorProfileId', () => {
       originLng: ORIGIN.lng,
       expiresAt: new Date(Date.now() + 60_000),
     };
-    // Datos "anteriores a la migración": aceptado pero sin operador asignado.
     const legacy = await prisma.service.create({
       data: { ...base, status: ServiceStatus.ACTIVE },
     });
@@ -342,7 +313,6 @@ describe('DCC-02 — backfill de assignedOperatorProfileId', () => {
 
     expect(backfill).toMatch(/^UPDATE "Service"/);
     await prisma.$executeRawUnsafe(backfill);
-    // Idempotente: una segunda ejecución no cambia nada.
     await prisma.$executeRawUnsafe(backfill);
 
     const after = await prisma.service.findMany({

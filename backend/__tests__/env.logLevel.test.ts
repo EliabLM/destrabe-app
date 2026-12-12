@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { parseEnv } from '../src/lib/env';
 import { resolveLogLevel } from '../src/lib/logLevel';
 
-/** #66 — LOG_LEVEL configurable sin publicar una imagen nueva. */
 describe('LOG_LEVEL', () => {
   it('acepta debug', () => {
     expect(parseEnv({ NODE_ENV: 'test', LOG_LEVEL: 'debug' }).LOG_LEVEL).toBe(

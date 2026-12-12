@@ -20,7 +20,6 @@ const phone = '+573012345678';
 beforeAll(async () => {
   await prisma.$connect();
 });
-// Reloj fijo (#30): solo Date, para no tocar los timers que usan pg y Prisma.
 const NOW = new Date('2026-12-01T12:00:00.000Z');
 beforeEach(async () => {
   vi.useRealTimers();

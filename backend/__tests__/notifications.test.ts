@@ -7,13 +7,6 @@ vi.mock('../src/lib/logger', async (orig) =>
 
 import { notifyClient } from '../src/lib/notifications';
 
-/**
- * T5 — notifications stub (REQ-007), #66
- *
- * `notifyClient(service, event)` escribe un evento JSON con el logger del
- * proceso. Prueba unitaria: sin FCM ni IO.
- */
-
 describe('notifyClient (REQ-007)', () => {
   beforeEach(() => {
     captured.clear();

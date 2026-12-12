@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { AxiosError, type AxiosAdapter } from 'axios';
 
-// Sólo se reemplazan los bordes de persistencia y SMS: Better Auth, el router,
-// requireAuth y los interceptores Axios de la app se ejecutan de verdad.
 const state = vi.hoisted(() => ({ token: null as string | null, code: '' }));
 const authDb = vi.hoisted(() => ({
   user: [] as Record<string, unknown>[],
@@ -27,7 +25,6 @@ vi.mock('../src/lib/prisma', () => ({
     service: { findUnique: vi.fn(async () => null) },
   },
 }));
-// Los límites de SMS (Postgres) tienen sus propias pruebas con BD (DCC-05).
 vi.mock('../src/lib/smsGuard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/lib/smsGuard')>()),
   checkSmsAllowed: vi.fn(async () => {}),
@@ -53,7 +50,6 @@ import { getMe } from '../../app/src/lib/apiMe';
 const logs = captureLogs();
 const app = createApp({ logger: logs.logger });
 const phoneNumber = '+573001112233';
-// Transporte HTTP sin cookie jar: equivalente al Axios móvil con Bearer explícito.
 api.defaults.adapter = (async (config) => {
   const path = new URL(config.url!, config.baseURL).pathname;
   const call = (
@@ -101,7 +97,6 @@ describe('contrato OTP y sesión del cliente móvil (sin DB ni SMS)', () => {
       operatorProfile: null,
     });
     expect((await getMe()).user.id).toBe(verified.user.id);
-    // No existe el servicio: 404 después de atravesar requireAuth (no 401).
     await expect(api.get('/services/test-service')).rejects.toMatchObject({
       response: { status: 404 },
     });
@@ -130,7 +125,6 @@ describe('contrato OTP y sesión del cliente móvil (sin DB ni SMS)', () => {
     const session = authDb.session.at(-1)!;
     session.expiresAt = new Date(0);
     await expect(getMe()).rejects.toMatchObject({ response: { status: 401 } });
-    // El interceptor limpia el token; se restituye para comprobar que el servidor lo rechaza.
     state.token = expiredToken;
     await expect(api.get('/services/test-service')).rejects.toMatchObject({
       response: { status: 401 },
@@ -142,8 +136,6 @@ describe('contrato OTP y sesión del cliente móvil (sin DB ni SMS)', () => {
     const verified = await otpVerify(phoneNumber, state.code);
     state.token = verified.token;
     await otpSignOut();
-    // Reutilizar explícitamente el token firmado previo: no confiar en que el
-    // cliente haya borrado su estado para afirmar revocación del lado servidor.
     state.token = verified.token;
     await expect(getMe()).rejects.toMatchObject({ response: { status: 401 } });
     state.token = verified.token;

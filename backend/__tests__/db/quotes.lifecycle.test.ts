@@ -12,23 +12,9 @@ import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
-/**
- * T7 — Quotes lifecycle db smoke (REQ-001..007).
- *
- * Requiere Postgres+PostGIS up (`npm run db:up`). Ejercicio end-to-end
- * de los 3 endpoints de quotes contra la DB real, autenticando CLIENT y
- * OPERATOR vía OTP (mock Plivo) y reutilizando el patrón de
- * `services.lifecycle.test.ts` (cambio-004).
- *
- * Flujo core: client crea service PENDING → operator cotiza → service QUOTED
- * → client acepta → service ACTIVE + Payment stub.
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
-
-// ─── Hoisted mocks (mismo patrón que services.lifecycle.test.ts) ─────────────
 
 const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
   capturedSendOtps: [] as { phoneNumber: string; code: string }[],
@@ -37,8 +23,6 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
   }),
 }));
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
-
-// ─── Prisma dedicado para limpieza/siembra ───────────────────────────────────
 
 const prisma = createPrismaClient();
 
@@ -54,7 +38,7 @@ const TABLES = [
   'Account',
   'Session',
   'User',
-  'SmsSendLog', // DCC-05: límites de OTP por SMS
+  'SmsSendLog',
 ] as const;
 
 async function truncateAll() {
@@ -80,8 +64,6 @@ afterAll(async () => {
 
 import { createApp } from '../../src/app';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 async function authenticateAs(
   phoneNumber: string,
   role: UserRole = UserRole.CLIENT,
@@ -103,7 +85,6 @@ async function authenticateAs(
   return agent;
 }
 
-/** Autentica OPERATOR + crea OperatorProfile (requerido para cotizar). */
 async function authenticateOperatorWithProfile(phone: string) {
   const agent = await authenticateAs(phone, UserRole.OPERATOR);
   const user = await prisma.user.findUnique({ where: { phoneNumber: phone } });
@@ -118,7 +99,6 @@ async function authenticateOperatorWithProfile(phone: string) {
   return agent;
 }
 
-/** Crea un service PENDING vía API como CLIENT y devuelve { agent, serviceId }. */
 async function createPendingService(phone: string) {
   const client = await authenticateAs(phone, UserRole.CLIENT);
   const res = await client.post('/services').send({
@@ -135,8 +115,6 @@ const OPERATOR_PHONE = '+573005000002';
 const OPERATOR2_PHONE = '+573005000003';
 const CLIENT2_PHONE = '+573005000004';
 
-// ─── POST /services/:id/quotes (REQ-001/007) ─────────────────────────────────
-
 describe('POST /services/:id/quotes (REQ-001/007)', () => {
   it('operador con perfil cotiza sobre PENDING → 201 + service QUOTED', async () => {
     const { serviceId } = await createPendingService(CLIENT_PHONE);
@@ -150,7 +128,6 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     expect(res.body.id).toEqual(expect.any(String));
     expect(res.body.amount).toBe(50000);
 
-    // Service transitioned to QUOTED
     const svc = await prisma.service.findUnique({ where: { id: serviceId } });
     expect(svc!.status).toBe(ServiceStatus.QUOTED);
   });
@@ -194,7 +171,6 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     expect(quotes).toHaveLength(1);
     expect(quotes[0]!.amount).toBe(45000);
 
-    // Al aceptar se cobra el importe vigente.
     const accept = await client
       .post(`/quotes/${first.body.id}/accept`)
       .send({ expectedAmount: 45000 });
@@ -278,7 +254,6 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     const { client, serviceId } = await createPendingService(CLIENT_PHONE);
     const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
 
-    // Create quote + accept it → ACTIVE
     const quoteRes = await operator
       .post(`/services/${serviceId}/quotes`)
       .send({ amount: 50000 });
@@ -286,7 +261,6 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
       .post(`/quotes/${quoteRes.body.id}/accept`)
       .send({ expectedAmount: 50000 });
 
-    // Second operator tries to quote on ACTIVE
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
     const res = await op2
       .post(`/services/${serviceId}/quotes`)
@@ -316,8 +290,6 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
   });
 });
 
-// ─── GET /services/:id/quotes (REQ-002) ──────────────────────────────────────
-
 describe('GET /services/:id/quotes (REQ-002)', () => {
   it('dueño ve todas las quotes con datos del operador', async () => {
     const { client, serviceId } = await createPendingService(CLIENT_PHONE);
@@ -331,7 +303,6 @@ describe('GET /services/:id/quotes (REQ-002)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(2);
-    // Cada quote incluye datos públicos del operador
     expect(res.body[0].operator).toBeDefined();
     expect(res.body[0].operator.truckType).toBeDefined();
     expect(res.body[0].operator.licensePlate).toBeDefined();
@@ -362,8 +333,6 @@ describe('GET /services/:id/quotes (REQ-002)', () => {
   });
 });
 
-// ─── POST /quotes/:id/accept (REQ-003/006) ───────────────────────────────────
-
 describe('POST /quotes/:id/accept (REQ-003/006)', () => {
   it('dueño acepta quote → ACTIVE + acceptedQuoteId + Payment stub', async () => {
     const { client, serviceId } = await createPendingService(CLIENT_PHONE);
@@ -384,12 +353,10 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     });
     expect(res.body.assignedOperatorProfileId).toBe(quote.operatorProfileId);
 
-    // Payment stub created
     const payment = await prisma.payment.findUnique({
       where: { serviceId },
     });
     expect(payment).not.toBeNull();
-    // DCC-08: comisión del 10 % (tasa por defecto) fijada al aceptar.
     expect(payment!.amount).toBe(50000);
     expect(payment!.commission).toBe(5000);
     expect(payment!.operatorAmount).toBe(45000);
@@ -420,7 +387,6 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     expect(service.status).toBe(ServiceStatus.QUOTED);
     expect(service.acceptedQuoteId).toBeNull();
 
-    // Con el importe nuevo sí se acepta.
     const retry = await client
       .post(`/quotes/${quoteRes.body.id}/accept`)
       .send({ expectedAmount: 80000 });
@@ -456,7 +422,6 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
       .post(`/services/${serviceId}/quotes`)
       .send({ amount: 50000 });
 
-    // Client2 (not the owner) tries to accept
     const client2 = await authenticateAs(CLIENT2_PHONE, UserRole.CLIENT);
     const res = await client2
       .post(`/quotes/${quoteRes.body.id}/accept`)
@@ -465,8 +430,6 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     expect(res.status).toBe(403);
   });
 });
-
-// ─── #137: neto estimado = operatorAmount del Payment ───────────────────────
 
 describe('GET /quotes/estimate (#137)', () => {
   it('coincide con el operatorAmount del Payment al aceptar', async () => {

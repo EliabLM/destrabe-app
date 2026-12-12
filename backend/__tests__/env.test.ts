@@ -23,20 +23,6 @@ describe('parseEnv', () => {
   });
 });
 
-/**
- * T10 — Ampliación tests de env (REQ-004)
- *
- * Valida las vars de auth introducidas en T1:
- *  - envs auth válidos → `env.BETTER_AUTH_SECRET` / `BETTER_AUTH_URL` seteados,
- *    y `PLIVO_*` quedan como `string | undefined` (opcionales en modo dev).
- *  - `BETTER_AUTH_SECRET` ausente → lanza error que menciona `BETTER_AUTH_SECRET`.
- *  - `BETTER_AUTH_SECRET` presente pero < 32 chars → error que lo menciona.
- *  - `BETTER_AUTH_URL` ausente o inválida → error que menciona `BETTER_AUTH_URL`.
- *
- * Nota: para forzar la rama *requerido* (no test-defaults) usamos
- * `NODE_ENV: 'development'` en el input; con `NODE_ENV: 'test'` los defaults
- * del fixture se aplicarían y no validaríamos el caso de ausencia real.
- */
 describe('parseEnv — auth vars (REQ-004)', () => {
   const VALID_SECRET = 'a'.repeat(32);
   const VALID_URL = 'http://localhost:3000';
@@ -118,16 +104,6 @@ describe('parseEnv — auth vars (REQ-004)', () => {
   });
 });
 
-/**
- * T10 — Ampliación tests env vars de servicio (REQ-008)
- *
- * Valida:
- *  - REDIS_URL ya no existe (DCC-19); SERVICE_EXPIRY_SWEEP_SECONDS default 60
- *  - SERVICE_TIMEOUT_MINUTES default 15
- *  - NEARBY_RADIUS_KM default 5
- *
- * Ver spec: docs/specs/cambio-004-servicios/spec.md (REQ-008)
- */
 describe('parseEnv — service env vars T10 (REQ-008)', () => {
   const VALID_SECRET = 'a'.repeat(32);
   const VALID_URL = 'http://localhost:3000';
@@ -199,14 +175,6 @@ describe('parseEnv — service env vars T10 (REQ-008)', () => {
   });
 });
 
-/**
- * T2 — Ampliación tests env vars de pago (cambio-006 / REQ-001/002/003/005)
- *
- * Valida:
- *  - PAYMENT_GATEWAY default 'stub', override 'mercadopago' válido
- *  - PAYMENT_COMMISSION_RATE default 10 (DCC-08), override válido, inválido rechazado
- *  - PAYMENT_WEBHOOK_TOKEN default en test, requerido en dev/prod
- */
 describe('parseEnv — payment env vars T2 (cambio-006)', () => {
   const VALID_SECRET = 'a'.repeat(32);
   const VALID_URL = 'http://localhost:3000';
@@ -324,14 +292,6 @@ describe('parseEnv — payment env vars T2 (cambio-006)', () => {
   });
 });
 
-/**
- * T2 — Variables de entorno MP (cambio-007 / REQ-MP-ENV)
- *
- * Valida:
- *  - MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET, MP_WEBHOOK_URL requeridos en prod+mercadopago
- *  - MP_SANDBOX default true en desarrollo
- *  - MP vars opcionales con stub
- */
 describe('parseEnv — MP env vars T2 (REQ-MP-ENV)', () => {
   const VALID_SECRET = 'a'.repeat(32);
   const VALID_URL = 'http://localhost:3000';
@@ -392,7 +352,6 @@ describe('parseEnv — MP env vars T2 (REQ-MP-ENV)', () => {
     expect(env.MP_ACCESS_TOKEN).toBeUndefined();
     expect(env.MP_WEBHOOK_SECRET).toBeUndefined();
     expect(env.MP_WEBHOOK_URL).toBeUndefined();
-    // MP_SANDBOX defaults to true in test (non-production)
     expect(env.MP_SANDBOX).toBe(true);
   });
 
@@ -426,14 +385,6 @@ describe('parseEnv — MP env vars T2 (REQ-MP-ENV)', () => {
   });
 });
 
-/**
- * T1 — CORS_ORIGIN env var (cambio-008 / D4)
- *
- * Valida:
- *  - CORS_ORIGIN default '*' cuando no se provee
- *  - CORS_ORIGIN acepta valor custom
- *  - CORS_ORIGIN acepta '*' explícito
- */
 describe('parseEnv — CORS_ORIGIN (cambio-008 T1)', () => {
   const VALID_SECRET = 'a'.repeat(32);
   const VALID_URL = 'http://localhost:3000';

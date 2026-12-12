@@ -34,7 +34,6 @@ vi.mock('../../app/src/navigation/OperatorTabs', () => ({
   OperatorTabs: () => null,
 }));
 
-// Los navegadores JSX pertenecen a app; Vitest los transforma, mientras backend/tsconfig no habilita JSX.
 // @ts-expect-error TS6142: import de módulo JSX desde el runner de pruebas backend.
 import { RootNavigator } from '../../app/src/navigation/RootStack';
 // @ts-expect-error TS6142: import de módulo JSX desde el runner de pruebas backend.

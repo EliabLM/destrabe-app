@@ -17,15 +17,6 @@ vi.mock('../../src/lib/logger', async (orig) =>
   (await import('../helpers/mockLogger')).withCapturedLogger(await orig()),
 );
 
-/**
- * DCC-22 — OTP de la demo en el log para los números de `OTP_LOG_NUMBERS`.
- *
- * Requiere Postgres (`npm run db:up` o el job "Contratos DB" de CI). A
- * diferencia del resto de pruebas de auth, `plivo.ts` NO se simula: el código
- * se lee del log real. `fetch` está simulado para detectar cualquier llamada a
- * Plivo; nunca se envían SMS.
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
@@ -46,7 +37,6 @@ const db = createPrismaClient();
 const loadedPrismas: { $disconnect: () => Promise<void> }[] = [];
 const fetchMock = vi.fn();
 
-/** Carga una app nueva con `OTP_LOG_NUMBERS` y sin credenciales de Plivo. */
 async function loadApp() {
   for (const key of ENV_KEYS) delete process.env[key];
   process.env.OTP_LOG_NUMBERS = DEMO_PHONE;
@@ -81,7 +71,6 @@ function verify(
     .send({ acceptedTermsVersion: TERMS_VERSION, phoneNumber, code });
 }
 
-/** Código que quedó en la línea `[otp-demo]` del log JSON. */
 function codeFromLog(): string {
   const entry = captured
     .entries()
@@ -157,8 +146,6 @@ describe('OTP de la demo en el log (DCC-22)', () => {
 
   it('producción sin Plivo: otro número recibe el rechazo y su código no se genera ni se registra', async () => {
     const { app, env } = await loadApp();
-    // Se cambia solo la variable que lee la regla; arrancar el proceso en modo
-    // producción exigiría el resto de configuración de producción.
     env.NODE_ENV = 'production';
 
     const res = await sendOtp(app, OTHER_PHONE);
@@ -174,7 +161,6 @@ describe('OTP de la demo en el log (DCC-22)', () => {
     expect(await db.verification.count()).toBe(0);
     expect(await db.smsSendLog.count()).toBe(0);
 
-    // El número autorizado sigue entrando.
     expect((await sendOtp(app, DEMO_PHONE)).status).toBe(200);
     expect((await verify(app, DEMO_PHONE, codeFromLog())).status).toBe(200);
   });

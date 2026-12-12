@@ -4,11 +4,6 @@ import { createApp } from '../src/app';
 import { configFlagStore, setFeatureFlagStore } from '../src/lib/featureFlags';
 import { parseFeatureFlagsConfig } from '../src/lib/featureFlagsConfig';
 
-/**
- * #81 — POST /payments/:id/retry con Prisma simulado (REQ-RP-001).
- * El flujo completo contra Postgres está en db/payments.retry.test.ts.
- */
-
 const m = vi.hoisted(() => ({
   session: vi.fn(),
   paymentFindUnique: vi.fn(),

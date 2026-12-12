@@ -7,14 +7,6 @@ import {
 } from '../src/services/serviceMachine';
 import type { Actor } from '../src/services/serviceMachine';
 
-/**
- * T3 — serviceMachine FSM pura (REQ-001)
- *
- * Table-driven tests covering ALL legal transitions (true),
- * illegal transitions (ConflictError status=409 code='INVALID_TRANSITION'),
- * and unauthorized actor (false / ConflictError).
- */
-
 type TransitionCase = {
   from: ServiceStatus;
   to: ServiceStatus;
@@ -25,17 +17,13 @@ type TransitionCase = {
 const ALL_STATUSES = Object.values(ServiceStatus);
 const ALL_ACTORS: Actor[] = ['CLIENT', 'OPERATOR', 'ADMIN', 'system'];
 
-// ─── Legal transitions (from REQ-001) ────────────────────────────────────────
-
 const LEGAL: TransitionCase[] = [
-  // PENDING → QUOTED: system
   {
     from: ServiceStatus.PENDING,
     to: ServiceStatus.QUOTED,
     actor: 'system',
     expected: true,
   },
-  // PENDING → CANCELLED: CLIENT, system
   {
     from: ServiceStatus.PENDING,
     to: ServiceStatus.CANCELLED,
@@ -48,14 +36,12 @@ const LEGAL: TransitionCase[] = [
     actor: 'system',
     expected: true,
   },
-  // QUOTED → ACTIVE: system (al aceptar una cotización, #169)
   {
     from: ServiceStatus.QUOTED,
     to: ServiceStatus.ACTIVE,
     actor: 'system',
     expected: true,
   },
-  // QUOTED → CANCELLED: CLIENT, system (expiración, DCC-07)
   {
     from: ServiceStatus.QUOTED,
     to: ServiceStatus.CANCELLED,
@@ -68,14 +54,12 @@ const LEGAL: TransitionCase[] = [
     actor: 'system',
     expected: true,
   },
-  // ACTIVE → COMPLETED: OPERATOR
   {
     from: ServiceStatus.ACTIVE,
     to: ServiceStatus.COMPLETED,
     actor: 'OPERATOR',
     expected: true,
   },
-  // ACTIVE → CANCELLED: CLIENT, OPERATOR (#81)
   {
     from: ServiceStatus.ACTIVE,
     to: ServiceStatus.CANCELLED,
@@ -90,8 +74,6 @@ const LEGAL: TransitionCase[] = [
   },
 ];
 
-// ─── AssertTransition should throw for any case where canTransition is false ──
-
 describe('canTransition (REQ-001)', () => {
   describe('legal transitions return true', () => {
     it.each<TransitionCase>(LEGAL)(
@@ -103,7 +85,6 @@ describe('canTransition (REQ-001)', () => {
   });
 
   describe('illegal transitions return false', () => {
-    // Every (from, to) pair NOT in LEGAL should be false for every actor
     const legalSet = new Set(LEGAL.map((c) => `${c.from}→${c.to}→${c.actor}`));
 
     it.each<{ from: ServiceStatus; to: ServiceStatus; actor: Actor }>(
@@ -131,13 +112,11 @@ describe('assertTransition (REQ-001)', () => {
   });
 
   describe('illegal transitions throw ConflictError', () => {
-    // Terminal states: no outgoing transitions at all
     const TERMINAL: ServiceStatus[] = [
       ServiceStatus.COMPLETED,
       ServiceStatus.CANCELLED,
     ];
 
-    // ACTIVE → CANCELLED solo CLIENT y OPERATOR (#81, REQ-RP-002)
     const EXPLICITLY_ILLEGAL: {
       from: ServiceStatus;
       to: ServiceStatus;
@@ -156,13 +135,11 @@ describe('assertTransition (REQ-001)', () => {
     ];
 
     it.each([
-      // Terminal → any
       ...TERMINAL.flatMap((from) =>
         ALL_STATUSES.filter((to) => to !== from).flatMap((to) =>
           ALL_ACTORS.map((actor) => ({ from, to, actor })),
         ),
       ),
-      // ACTIVE → CANCELLED por ADMIN o system
       ...EXPLICITLY_ILLEGAL,
     ])('$from → $to by $actor throws ConflictError', ({ from, to, actor }) => {
       expect(() => assertTransition(from, to, actor)).toThrow(ConflictError);
@@ -177,7 +154,6 @@ describe('assertTransition (REQ-001)', () => {
   });
 
   describe('unauthorized actor returns false / throws', () => {
-    // PENDING → QUOTED is legal only by system
     it('PENDING → QUOTED by CLIENT throws ConflictError', () => {
       expect(() =>
         assertTransition(ServiceStatus.PENDING, ServiceStatus.QUOTED, 'CLIENT'),
@@ -194,7 +170,6 @@ describe('assertTransition (REQ-001)', () => {
       ).toThrow(ConflictError);
     });
 
-    // ACTIVE → COMPLETED is legal only by OPERATOR
     it('ACTIVE → COMPLETED by CLIENT throws ConflictError', () => {
       expect(() =>
         assertTransition(

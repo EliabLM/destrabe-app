@@ -12,16 +12,9 @@ import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
-/**
- * #81 — reintentar el pago o cancelar tras un rechazo (REQ-RP-001, REQ-RP-002),
- * contra Postgres: aprobar tras el reintento, cancelar y conflictos.
- */
-
 process.env.DATABASE_URL =
   process.env.DATABASE_URL ||
   'postgresql://destrabe:destrabe@localhost:5432/destrabe_db';
-
-// ─── Hoisted mocks ───────────────────────────────────────────────────────────
 
 const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
   capturedSendOtps: [] as { phoneNumber: string; code: string }[],
@@ -30,8 +23,6 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => ({
   }),
 }));
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
-
-// ─── Prisma dedicado para limpieza/siembra ───────────────────────────────────
 
 const prisma = createPrismaClient();
 
@@ -47,7 +38,7 @@ const TABLES = [
   'Account',
   'Session',
   'User',
-  'SmsSendLog', // DCC-05: límites de OTP por SMS
+  'SmsSendLog',
 ] as const;
 
 async function truncateAll() {
@@ -77,8 +68,6 @@ import {
   configFlagStore,
   setFeatureFlagStore,
 } from '../../src/lib/featureFlags';
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 async function authenticateAs(
   phoneNumber: string,
@@ -115,7 +104,6 @@ async function authenticateOperatorWithProfile(phone: string) {
   return agent;
 }
 
-/** Crea un service y lo acepta, devolviendo el Payment id. */
 async function createAcceptedService(
   clientPhone: string,
   operatorPhone: string,
@@ -141,7 +129,6 @@ async function createAcceptedService(
     .send({ expectedAmount: 50000 });
   expect(acceptRes.status).toBe(200);
 
-  // Get payment id
   const payment = await prisma.payment.findUnique({
     where: { serviceId },
   });

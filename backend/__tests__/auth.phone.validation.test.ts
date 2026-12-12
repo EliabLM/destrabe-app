@@ -1,15 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 
-/**
- * DCC-05: solo móviles colombianos. Un número no +57 o un fijo colombiano se
- * rechaza con 400 antes de generar el código y sin llamar al proveedor.
- */
-
 const { sendOtpMock } = vi.hoisted(() => ({ sendOtpMock: vi.fn() }));
 vi.mock('../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
-// Sin BD: si el código intentara contar envíos o crear la verificación,
-// fallaría con 500 en vez de 400.
 vi.mock('../src/lib/prisma', () => ({ prisma: {} }));
 
 import { createApp } from '../src/app';
