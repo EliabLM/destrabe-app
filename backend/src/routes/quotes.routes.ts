@@ -282,7 +282,7 @@ quotesAcceptRouter.post(
       assertTransition(
         service.status as ServiceStatus,
         ServiceStatus.ACTIVE,
-        'CLIENT',
+        'system',
       );
 
       try {

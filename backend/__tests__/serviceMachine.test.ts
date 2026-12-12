@@ -48,11 +48,11 @@ const LEGAL: TransitionCase[] = [
     actor: 'system',
     expected: true,
   },
-  // QUOTED → ACTIVE: CLIENT
+  // QUOTED → ACTIVE: system (al aceptar una cotización, #169)
   {
     from: ServiceStatus.QUOTED,
     to: ServiceStatus.ACTIVE,
-    actor: 'CLIENT',
+    actor: 'system',
     expected: true,
   },
   // QUOTED → CANCELLED: CLIENT, system (expiración, DCC-07)

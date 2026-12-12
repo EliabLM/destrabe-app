@@ -21,7 +21,7 @@ const TRANSITIONS: Record<
     [ServiceStatus.CANCELLED]: ['CLIENT', 'system'],
   },
   [ServiceStatus.QUOTED]: {
-    [ServiceStatus.ACTIVE]: ['CLIENT'],
+    [ServiceStatus.ACTIVE]: ['system'],
     [ServiceStatus.CANCELLED]: ['CLIENT', 'system'],
   },
   [ServiceStatus.ACTIVE]: {
