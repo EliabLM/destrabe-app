@@ -5,8 +5,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { isAxiosError } from 'axios';
-import { CircleAlert, Truck } from 'lucide-react-native';
+import { CircleAlert } from 'lucide-react-native';
 import { isColombianMobile } from '@destrabe/shared';
+import { BrandMark } from '../../components/BrandMark';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Checkbox } from '../../components/ui/checkbox';
@@ -103,11 +104,7 @@ export default function PhoneScreen() {
             <View className="gap-3 px-5 pb-6 pt-10">
               <View className="flex-row items-center gap-3">
                 <View className="size-10 items-center justify-center rounded-md bg-primary">
-                  <Icon
-                    as={Truck}
-                    size={24}
-                    className="text-primary-foreground"
-                  />
+                  <BrandMark size={24} />
                 </View>
                 <Text className="font-heading text-h1 text-card">Destrabe</Text>
               </View>
