@@ -2,7 +2,7 @@
 
 **Fecha:** 7 de diciembre de 2026 (#130)
 **Estado:** Aceptado
-**Aplica a:** `app/global.css`, `app/tailwind.config.js`, `app/metro.config.js`, `app/src/lib/typography.json`, `app/src/lib/fonts.ts`, `app/src/lib/utils.ts` y `backend/src/lib/legal.ts`
+**Aplica a:** `app/global.css`, `app/tailwind.config.js`, `app/metro.config.js`, `app/src/lib/typography.json`, `app/src/lib/fonts.ts`, `app/src/lib/utils.ts`, `app/app.json` y `backend/src/lib/legal.ts`
 
 ## Contexto
 
@@ -25,3 +25,4 @@ Cada peso de Archivo e Inter se importa por su propia ruta. Importar el paquete 
 - `metro.config.js` no lleva `watchFolders` ni `nodeModulesPaths`. Desde el SDK 52, Expo detecta solo el monorepo y los configura. El diseño de cambio-008 todavía los pide, pero ya no hacen falta.
 - `RolePickerScreen` todavía usa estilos sueltos.
 - Las páginas legales del backend no usan NativeWind: `legal.ts` repite a mano los colores de `global.css`. Al cambiar un color, hay que cambiarlo en los dos. La prueba de `legal.routes.test.ts` solo mira cuatro de ellos en el HTML.
+- `app.json` tampoco lee `global.css`: repite a mano el amarillo (icono adaptable) y el asfalto (arranque). `brand.test.ts` compara esos dos con los tokens. Los PNG de `app/assets/` llevan los colores dibujados y vienen del Design: al cambiar un color o la marca, se piden de nuevo, y la marca se cambia además en `BrandMark.tsx`.
