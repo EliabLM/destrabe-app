@@ -6,11 +6,11 @@
 
 ## Contexto
 
-El webhook de pagos es público y se protege con un token. Comparar con `===` termina antes cuanto antes difieren los textos, y ese tiempo ayuda a adivinar el token.
+El webhook de pagos es público. Con la pasarela stub se protege con un token; con MercadoPago, con una firma HMAC que valida su SDK. Comparar con `===` termina antes cuanto antes difieren los textos, y ese tiempo ayuda a adivinar el token.
 
 ## Decisión
 
-Se calcula el SHA-256 de los dos valores y se comparan con `timingSafeEqual`.
+Para el token del stub, se calcula el SHA-256 de los dos valores y se comparan con `timingSafeEqual`. Otro secreto que se compare en el backend sigue la misma regla.
 
 ## Consecuencias
 

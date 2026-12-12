@@ -19,7 +19,8 @@ Cada envío se registra en la tabla `SmsSendLog`. Antes de enviar se cuentan los
 
 ## Consecuencias
 
-- No se puede configurar `advanced.backgroundTasks` en Better Auth: dejaría de esperar a `sendOTP`, y los 429 y 503 no llegarían al cliente aunque el código sí se generara.
+- No se puede configurar `advanced.backgroundTasks` en Better Auth: dejaría de esperar a `sendOTP`, y los 429 y 503 de `reserveSmsSend` no llegarían al cliente aunque el código sí se generara. Los de `checkSmsAllowed` sí llegan, porque corta antes.
+- `RETENTION_MS` debe ser mayor que la ventana más larga de los límites, que es de 24 horas. Hoy son 2 días. Si baja de ahí, se borran envíos que todavía cuentan y los topes dejan de cumplirse.
 - Cambiar `BETTER_AUTH_SECRET` cambia los HMAC y reinicia los contadores por número y por IP. El tope diario se mantiene.
 - Cuando no se conoce la IP, todos esos envíos comparten el contador `unknown`.
 - La clave del cerrojo es propia de los envíos. Otro cerrojo debe usar otra (ver [ADR-024](./ADR-024-expiracion-por-barrido.md)).

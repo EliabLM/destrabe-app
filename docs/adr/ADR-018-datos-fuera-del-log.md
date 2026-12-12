@@ -19,5 +19,6 @@ Los logs quedan guardados en Coolify. Una credencial, un código o un teléfono 
 ## Consecuencias
 
 - `code` no se oculta, porque también nombra códigos de error como `P2002`. Por eso un código OTP nunca se registra en ese campo.
+- Los nombres con guion, `set-cookie` y `x-webhook-token`, se ocultan dentro de un objeto, pero no si van en el primer nivel del evento. Hasta que se corrija en #170, no los registre ahí.
 - Un dato sensible a más de dos niveles no se oculta solo: quien lo registre debe quitarlo.
 - La única excepción es el código de la demo y el de desarrollo ([ADR-017](./ADR-017-codigos-de-demo-y-pruebas.md)).
