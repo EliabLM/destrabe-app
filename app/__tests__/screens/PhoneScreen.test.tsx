@@ -45,6 +45,7 @@ describe('Ingreso · celular', () => {
   it('empieza con el +57 puesto, la casilla sin marcar y sin poder enviar', async () => {
     await open();
 
+    expect(screen.getByTestId('marca-destrabe')).toBeOnTheScreen();
     expect(screen.getByText('Destrabe')).toBeOnTheScreen();
     expect(
       screen.getByText(
