@@ -1,12 +1,2 @@
 {
-  "app/src/stores/authStore.ts": {
-    "destrabe/sin-comentarios": {
-      "count": 1
-    }
-  },
-  "app/src/stores/featuresStore.ts": {
-    "destrabe/sin-comentarios": {
-      "count": 1
-    }
-  }
 }

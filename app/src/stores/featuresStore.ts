@@ -27,6 +27,8 @@ async function readCache(userId: string): Promise<FeatureFlag[]> {
   }
 }
 
+const keepLastKnownFeatures = () => undefined;
+
 export const featuresStore = create<FeaturesState>((set, get) => ({
   userId: null,
   features: [],
@@ -36,15 +38,14 @@ export const featuresStore = create<FeaturesState>((set, get) => ({
     const cached = await readCache(userId);
     if (get().userId !== userId) return;
     set({ features: cached });
-    try {
+    const refresh = async () => {
       const features = await getMyFeatures();
       if (get().userId !== userId) return;
       set({ features });
       const cache: CachedFeatures = { userId, features };
       await secureStorage.setFeatures(JSON.stringify(cache));
-    } catch {
-      // Error al pedirlos: se quedan los últimos valores conocidos.
-    }
+    };
+    await refresh().catch(keepLastKnownFeatures);
   },
 
   reset: () => set({ userId: null, features: [] }),
