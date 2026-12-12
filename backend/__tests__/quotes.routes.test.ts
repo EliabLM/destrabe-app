@@ -52,6 +52,7 @@ const service = (status = 'PENDING') => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
+  m.queryRaw.mockResolvedValue([]);
   m.transaction.mockImplementation(async (fn) =>
     fn({
       $queryRaw: m.queryRaw,
@@ -302,6 +303,20 @@ describe('POST /quotes/:id/accept', () => {
     const res = await accept();
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(m.paymentCreate).not.toHaveBeenCalled();
+  });
+
+  it('#190: 409 sin tocar el servicio si una cuenta ya se eliminó', async () => {
+    as('client-user', 'CLIENT');
+    m.quoteFindUnique.mockResolvedValue(quote());
+    m.queryRaw.mockResolvedValue([
+      { deletedAt: null },
+      { deletedAt: new Date() },
+    ]);
+    const res = await accept();
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(m.txServiceUpdateMany).not.toHaveBeenCalled();
     expect(m.paymentCreate).not.toHaveBeenCalled();
   });
 

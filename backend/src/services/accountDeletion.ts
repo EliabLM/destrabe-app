@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { ConflictError } from '../lib/errors';
 import { prisma } from '../lib/prisma';
 
@@ -10,8 +11,24 @@ export class ActiveServiceError extends ConflictError {
   }
 }
 
+export async function lockQuoteAccounts(
+  tx: Prisma.TransactionClient,
+  clientUserId: string,
+  operatorProfileId: string,
+): Promise<void> {
+  const accounts = await tx.$queryRaw<{ deletedAt: Date | null }[]>`
+    SELECT "deletedAt" FROM "User"
+    WHERE id = ${clientUserId}
+      OR id = (SELECT "userId" FROM "OperatorProfile" WHERE id = ${operatorProfileId})
+    ORDER BY id FOR SHARE`;
+  if (accounts.some((account) => account.deletedAt)) {
+    throw new ConflictError('La cuenta ya se eliminó');
+  }
+}
+
 export async function deleteAccount(userId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
     const user = await tx.user.findUnique({ where: { id: userId } });
     if (!user || user.deletedAt) return;
 

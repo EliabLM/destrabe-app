@@ -46,6 +46,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Servicios, cotizaciones y pagos | [ADR-023](./ADR-023-cambios-de-estado-condicionados.md) | Cada cambio de estado exige el estado de origen                    |
 | Cotizaciones y cercanos         | [ADR-025](./ADR-025-una-cotizacion-por-operador.md)     | Varias ofertas por servicio, una por operador                      |
 | Cotizaciones                    | [ADR-011](./ADR-011-aceptar-con-importe-visto.md)       | Se acepta con el importe que el cliente vio                        |
+| Cotizaciones                    | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Aceptar y eliminar la cuenta no corren a la vez                    |
 | Cotizaciones y pagos            | [ADR-012](./ADR-012-comision-solo-en-backend.md)        | La comisión se calcula solo en el backend y se fija al aceptar     |
 | Pagos                           | [ADR-006](../architecture/spec-tecnica-destrabe-app.md) | Mercado Pago como pasarela; el reparto automático está pendiente   |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado del pago sale del backend, no del navegador              |

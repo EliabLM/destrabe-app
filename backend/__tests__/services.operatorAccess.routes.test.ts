@@ -476,6 +476,7 @@ describe('POST /quotes/:id/accept — fija el operador asignado', () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     m.transaction.mockImplementation(async (fn) =>
       fn({
+        $queryRaw: vi.fn().mockResolvedValue([]),
         service: {
           updateMany,
           findUniqueOrThrow: vi.fn().mockResolvedValue(
