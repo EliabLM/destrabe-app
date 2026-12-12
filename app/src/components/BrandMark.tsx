@@ -9,7 +9,7 @@ cssInterop(Svg, {
 export function BrandMark({ size }: { size: number }) {
   return (
     <Svg
-      testID="marca-destrabe"
+      testID="logo-destrabe"
       width={size}
       height={size}
       viewBox="18.5 16.5 67 67"
