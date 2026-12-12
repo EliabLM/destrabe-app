@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { env } from '../lib/env';
+import { ConflictError } from '../lib/errors';
 
 export type WebhookHeaders = Record<string, string | string[] | undefined>;
 
@@ -70,22 +71,16 @@ function sameSecret(received: string, expected: string): boolean {
   return timingSafeEqual(digest(received), digest(expected));
 }
 
-export class AlreadyProcessedError extends Error {
-  status = 409;
-  code = 'ALREADY_PROCESSED' as const;
-
+export class AlreadyProcessedError extends ConflictError {
   constructor(message = 'Payment already processed') {
-    super(message);
+    super(message, 'ALREADY_PROCESSED');
     this.name = 'AlreadyProcessedError';
   }
 }
 
-export class PaymentPendingError extends Error {
-  status = 409;
-  code = 'PAYMENT_PENDING' as const;
-
+export class PaymentPendingError extends ConflictError {
   constructor(message = 'Payment is required before completing service') {
-    super(message);
+    super(message, 'PAYMENT_PENDING');
     this.name = 'PaymentPendingError';
   }
 }

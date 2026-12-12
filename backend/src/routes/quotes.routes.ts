@@ -23,32 +23,23 @@ import { calculateCommission } from '../services/commission';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
-export class AlreadyAcceptedError extends Error {
-  status = 409;
-  code = 'ALREADY_ACCEPTED' as const;
-
+export class AlreadyAcceptedError extends ConflictError {
   constructor(message = 'Service already accepted a quote') {
-    super(message);
+    super(message, 'ALREADY_ACCEPTED');
     this.name = 'AlreadyAcceptedError';
   }
 }
 
-export class ServiceExpiredError extends Error {
-  status = 409;
-  code = 'SERVICE_EXPIRED' as const;
-
+export class ServiceExpiredError extends ConflictError {
   constructor(message = 'Service expired') {
-    super(message);
+    super(message, 'SERVICE_EXPIRED');
     this.name = 'ServiceExpiredError';
   }
 }
 
-export class QuoteChangedError extends Error {
-  status = 409;
-  code = 'QUOTE_CHANGED' as const;
-
-  constructor(public amount: number) {
-    super('Quote amount changed');
+export class QuoteChangedError extends ConflictError {
+  constructor(amount: number) {
+    super('Quote amount changed', 'QUOTE_CHANGED', { amount });
     this.name = 'QuoteChangedError';
   }
 }
@@ -80,10 +71,7 @@ serviceQuotesRouter.post(
         service.status !== ServiceStatus.PENDING &&
         service.status !== ServiceStatus.QUOTED
       ) {
-        return res.status(409).json({
-          error: 'Service not accepting quotes',
-          code: 'INVALID_TRANSITION',
-        });
+        throw new ConflictError('Service not accepting quotes');
       }
 
       const operatorProfile = await prisma.operatorProfile.findUnique({
@@ -97,10 +85,10 @@ serviceQuotesRouter.post(
       }
 
       if (!operatorProfile.available) {
-        return res.status(409).json({
-          error: 'Operator must be available to quote',
-          code: 'OPERATOR_NOT_AVAILABLE',
-        });
+        throw new ConflictError(
+          'Operator must be available to quote',
+          'OPERATOR_NOT_AVAILABLE',
+        );
       }
 
       const result = await prisma.$transaction(async (tx) => {
@@ -161,10 +149,7 @@ serviceQuotesRouter.post(
       });
 
       if (!result) {
-        return res.status(409).json({
-          error: 'Service not accepting quotes',
-          code: 'INVALID_TRANSITION',
-        });
+        throw new ConflictError('Service not accepting quotes');
       }
       const { quote, replaced } = result;
 
@@ -339,13 +324,6 @@ quotesAcceptRouter.post(
         });
         res.json(updated);
       } catch (err) {
-        if (err instanceof QuoteChangedError) {
-          return res.status(409).json({
-            error: err.message,
-            code: err.code,
-            amount: err.amount,
-          });
-        }
         if (
           err instanceof Prisma.PrismaClientKnownRequestError &&
           err.code === 'P2002'

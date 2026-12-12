@@ -1,16 +1,9 @@
 import { ServiceStatus } from '@destrabe/shared';
+import { ConflictError } from '../lib/errors';
 
 export type Actor = 'CLIENT' | 'OPERATOR' | 'ADMIN' | 'system';
 
-export class ConflictError extends Error {
-  status = 409;
-  code = 'INVALID_TRANSITION' as const;
-
-  constructor(message: string) {
-    super(message);
-    this.name = 'ConflictError';
-  }
-}
+export { ConflictError };
 
 const TRANSITIONS: Record<
   ServiceStatus,

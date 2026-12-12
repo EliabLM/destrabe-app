@@ -17,7 +17,6 @@ Un error que llega a `errorHandler` y termina en 5xx responde un mensaje genéri
 Estas respuestas no pasan por `errorHandler`:
 
 - **Invitaciones:** las dos rutas de `invitations.routes.ts` responden 500 sin `requestId` y descartan el error, que no queda en el log. Se arregla en #170.
-- **Webhook de pagos:** un `MercadoPagoError` responde 502 con su propio mensaje, sin `requestId`, y el error no queda en el log. Ese mensaje no debe llevar datos internos.
 - **Ingreso:** Better Auth responde los errores de `/api/auth`. Los 503 de los límites de SMS llevan un mensaje escrito para el usuario.
 - **Salud:** `/health` y `/health/ready` responden 503 con `{ status: 'unavailable' }`.
 

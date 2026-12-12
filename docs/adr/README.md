@@ -21,6 +21,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `backend`: tiempo real          | [ADR-004](../architecture/spec-tecnica-destrabe-app.md) | Socket.io en el mismo proceso, aún sin construir (ADR-032)         |
 | `backend`: logs                 | [ADR-018](./ADR-018-datos-fuera-del-log.md)             | Los datos sensibles no salen al log                                |
 | `backend`: errores              | [ADR-019](./ADR-019-errores-internos-genericos.md)      | Un 5xx responde un mensaje genérico con el `requestId`             |
+| `backend`: errores              | [ADR-042](./ADR-042-conflictos-con-una-sola-base.md)    | Los conflictos nacen de `ConflictError`                            |
 | `backend`: secretos             | [ADR-020](./ADR-020-secretos-en-tiempo-constante.md)    | Los secretos se comparan en tiempo constante                       |
 | `backend`: permisos             | [ADR-022](./ADR-022-lo-ajeno-responde-404.md)           | Lo ajeno responde 404, igual que lo que no existe                  |
 | `backend`: avisos               | [ADR-029](./ADR-029-avisos-solo-en-el-log.md)           | `notifyClient` solo escribe en el log durante la demo              |

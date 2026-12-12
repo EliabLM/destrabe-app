@@ -14,6 +14,7 @@ import {
   listOperatorServicesQuerySchema,
   updateLocationSchema,
 } from '@destrabe/shared';
+import { ConflictError } from '../lib/errors';
 import { prisma } from '../lib/prisma';
 import {
   afterCursor,
@@ -41,10 +42,10 @@ operatorRouter.post(
         where: { userId: user.id },
       });
       if (existing) {
-        return res.status(409).json({
-          error: 'Profile already exists',
-          code: 'PROFILE_ALREADY_EXISTS',
-        });
+        throw new ConflictError(
+          'Profile already exists',
+          'PROFILE_ALREADY_EXISTS',
+        );
       }
 
       const profile = await prisma.operatorProfile.create({
