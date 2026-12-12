@@ -1,8 +1,10 @@
 import { AxiosError, type AxiosResponse } from 'axios';
 import { api } from '../../src/lib/api';
 
+type Answer = [number, unknown?, Record<string, string>?];
+
 export type Reply =
-  [number, unknown?, Record<string, string>?] | 'offline' | 'pending';
+  Answer | Promise<Answer> | 'offline' | 'pending' | 'timeout';
 
 let unexpected: string[] = [];
 
@@ -27,7 +29,11 @@ export function fakeApi(routes: Record<string, Reply>) {
       throw new AxiosError('Network Error', 'ERR_NETWORK', config);
     }
     if (reply === 'pending') return new Promise<AxiosResponse>(() => {});
-    const [status, data, headers = {}] = reply;
+    if (reply === 'timeout') {
+      await new Promise((resolve) => setTimeout(resolve, config.timeout));
+      throw new AxiosError('timeout', 'ECONNABORTED', config);
+    }
+    const [status, data, headers = {}] = await reply;
     const response: AxiosResponse = {
       data,
       status,
