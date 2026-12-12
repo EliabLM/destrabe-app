@@ -49,6 +49,24 @@ const OFFLINE = 'Sin conexión. Revise su internet e inténtelo de nuevo.';
 const RANGE = 'El importe debe estar entre $10.000 y $2.000.000.';
 const POST = 'POST /services/s1/quotes';
 
+const NEARBY = 'GET /services/nearby';
+const LOAD_FAILED = 'No pudimos cargar los servicios';
+
+function held() {
+  let answer!: (list: unknown[]) => void;
+  const reply = new Promise<[number, unknown]>((resolve) => {
+    answer = (list) => resolve([200, list]);
+  });
+  return { reply, answer };
+}
+
+const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+const tapMap = (lng: number, lat: number) =>
+  fireEvent(screen.getByTestId('mapbox-map'), 'press', {
+    geometry: { type: 'Point', coordinates: [lng, lat] },
+  });
+const asked = (calls: string[]) => calls.filter((c) => c === NEARBY).length;
+
 const api = (routes: Record<string, Reply> = {}) =>
   fakeApi({
     'GET /api/me': [200, { operatorProfile: { available: false } }],
@@ -149,6 +167,96 @@ describe('Servicios cercanos', () => {
     expect(screen.getByText(/Revise su internet/)).toBeVisible();
     expect(screen.getByText('Servicio s1')).toBeVisible();
     jest.useRealTimers();
+  });
+});
+
+describe('Servicios cercanos con la red lenta', () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_MAPBOX_TOKEN = 'pk.prueba';
+    gps(true);
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('si las consultas vencen, avisa y ofrece reintentar', async () => {
+    api({ [NEARBY]: 'timeout' });
+    await open();
+
+    await wait(16_000);
+
+    expect(screen.getByText(LOAD_FAILED)).toBeVisible();
+    expect(button('Reintentar')).toBeVisible();
+
+    await wait(30_000);
+
+    expect(screen.getByText(LOAD_FAILED)).toBeVisible();
+  });
+
+  it('si las actualizaciones vencen, conserva la lista y avisa', async () => {
+    api();
+    await open();
+    await screen.findByText('Servicio s1');
+
+    api({ [NEARBY]: 'timeout' });
+    await wait(26_000);
+
+    expect(screen.getByText('No se actualizó la lista.')).toBeVisible();
+    expect(screen.getByText('Servicio s1')).toBeVisible();
+  });
+
+  it('no repite una consulta del mismo punto sin responder', async () => {
+    const { calls } = api({ [NEARBY]: 'pending' });
+    await open();
+    await wait(0);
+
+    await wait(10_000);
+    await tapMap(-75.51, 10.4);
+    await wait(0);
+
+    expect(asked(calls)).toBe(1);
+  });
+
+  it('la respuesta del punto anterior no pisa la nueva', async () => {
+    const first = held();
+    api({ [NEARBY]: first.reply });
+    await open();
+    await wait(0);
+
+    api({ [NEARBY]: [200, [service('s9', 'BREAKDOWN', 0)]] });
+    await tapMap(-75.6, 10.5);
+    await wait(0);
+    await act(async () => first.answer(LIST));
+    await wait(0);
+
+    expect(screen.getByText('Servicio s9')).toBeVisible();
+    expect(screen.queryByText('Servicio s1')).not.toBeOnTheScreen();
+  });
+
+  it('al cotizar con una consulta en curso, pide la lista al terminar', async () => {
+    api({ [POST]: [201, {}] });
+    await open();
+    await screen.findByText('Servicio s1');
+
+    const slow = held();
+    const { calls } = api({ [NEARBY]: slow.reply, [POST]: [201, {}] });
+    await wait(10_000);
+    await fireEvent.press(
+      screen.getAllByRole('button', { name: 'Cotizar' })[0]!,
+    );
+    await typeAmount('95000');
+    await wait(0);
+    await fireEvent.press(send());
+    await wait(0);
+
+    expect(screen.getByText('Cotización enviada.')).toBeVisible();
+    expect(asked(calls)).toBe(1);
+
+    await act(async () => slow.answer(LIST));
+    await wait(0);
+
+    expect(asked(calls)).toBe(2);
   });
 });
 
