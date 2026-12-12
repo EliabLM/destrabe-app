@@ -48,7 +48,7 @@ destrabe-app/
 ## Documentación
 
 - [Especificación técnica v1.0.0](./docs/architecture/spec-tecnica-destrabe-app.md) — contexto y arquitectura base
-- [ADRs](./docs/adr/) — decisiones arquitectónicas
+- [ADRs](./docs/adr/README.md) — decisiones, por zona del código
 - [Roadmap](./docs/roadmap/) — fases Demo → MVP
 - [Backlog](./docs/backlog/) — ítems de producto
 

@@ -5,7 +5,7 @@ How the engineering skills should consume this repo's domain documentation when 
 ## Before exploring, read these
 
 - **`GLOSSARY.md`** at the repo root.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in.
+- **`docs/adr/README.md`**: the index of ADRs by area. Read the ones that apply to the area you're about to work in; the code never mentions them.
 - **SDD docs for the area**: its proposals in `docs/proposals/`, its designs in `docs/designs/`, and the technical spec in `docs/architecture/` (`spec-tecnica-destrabe-app.md`).
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. `GLOSSARY.md` is created when it's needed, with the `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`), when terms or decisions actually get resolved.
@@ -19,6 +19,7 @@ This is a single-context repo:
 ├── GLOSSARY.md
 ├── docs/
 │   ├── adr/
+│   │   ├── README.md
 │   │   └── ADR-003-better-auth.md
 │   ├── architecture/
 │   ├── proposals/
@@ -28,7 +29,7 @@ This is a single-context repo:
 └── shared/
 ```
 
-ADRs follow the existing format: `docs/adr/ADR-NNN-tema.md` (for example, `docs/adr/ADR-003-better-auth.md`). New ADRs take the next number.
+ADRs follow the existing format: `docs/adr/ADR-NNN-tema.md` (for example, `docs/adr/ADR-003-better-auth.md`). New ADRs take the next number and a row in the index.
 
 ## Use the glossary's vocabulary
 
