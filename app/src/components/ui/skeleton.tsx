@@ -1,4 +1,3 @@
-// react-native-reusables: bloques que ocupan el lugar de lo que está cargando.
 import * as React from 'react';
 import { View } from 'react-native';
 import { cn } from '../../lib/utils';
@@ -10,7 +9,6 @@ export function Skeleton({ className }: { className?: string }) {
   );
 }
 
-/** La forma de una tarjeta de servicio mientras llega la lista. */
 export function SkeletonCard() {
   return (
     <View accessible role="progressbar" accessibilityLabel="Cargando">

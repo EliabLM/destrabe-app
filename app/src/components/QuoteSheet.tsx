@@ -1,4 +1,3 @@
-// Cotizar sin salir de la lista (#137): hoja inferior del Design.
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { QuoteEstimate } from '@destrabe/shared';
@@ -20,13 +19,8 @@ import { Input } from './ui/input';
 import { Sheet } from './ui/sheet';
 import { Text } from './ui/text';
 
-/** Espera tras la última tecla antes de pedir el estimado. */
 const ESTIMATE_DELAY_MS = 300;
 
-/**
- * Estimado del backend para `amount`: `undefined` mientras llega y `null` si no
- * se pudo calcular.
- */
 function useEstimate(amount: number | null) {
   const [result, setResult] = useState<{
     amount: number;
@@ -48,7 +42,6 @@ function useEstimate(amount: number | null) {
     };
   }, [amount]);
 
-  // Nunca se muestra el estimado de un importe que ya cambió.
   return result && result.amount === amount ? result.estimate : undefined;
 }
 
@@ -103,7 +96,6 @@ export function QuoteSheet({
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [notAvailable, setNotAvailable] = useState(false);
-  // Corta un segundo toque que llegue antes de redibujar el botón.
   const sending = useRef(false);
 
   const value = parseAmount(amount);

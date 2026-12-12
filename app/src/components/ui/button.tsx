@@ -1,4 +1,3 @@
-// react-native-reusables: botón del Design (siete variantes).
 import * as React from 'react';
 import { ActivityIndicator, Pressable } from 'react-native';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -48,7 +47,6 @@ const buttonTextVariants = cva('text-center font-semibold text-body', {
 type ButtonProps = Omit<React.ComponentProps<typeof Pressable>, 'children'> &
   VariantProps<typeof buttonVariants> & {
     children?: React.ReactNode;
-    /** Muestra el indicador y no responde. El texto («Enviando…») lo pone quien llama. */
     loading?: boolean;
   };
 

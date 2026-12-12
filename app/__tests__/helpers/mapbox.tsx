@@ -1,4 +1,3 @@
-// Doble de `@rnmapbox/maps`: vistas planas que conservan sus eventos.
 import React from 'react';
 import { View, type ViewProps } from 'react-native';
 

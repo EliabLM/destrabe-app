@@ -31,7 +31,6 @@ async function open(role: UserRole = UserRole.CLIENT) {
 const button = (name: string) => screen.getByRole('button', { name });
 const press = (name: string) => userEvent.press(button(name));
 
-/** El botón del diálogo se llama igual que el de la pantalla: es el último. */
 async function confirmDelete() {
   await press('Eliminar mi cuenta');
   await userEvent.press(
@@ -197,7 +196,6 @@ describe('Eliminar la cuenta', () => {
 
     const { calls } = fakeApi({ 'DELETE /api/me': [204] });
     await press('Reintentar');
-    // Es irreversible: se confirma otra vez.
     expect(screen.getByText('¿Eliminar su cuenta?')).toBeOnTheScreen();
     expect(calls).toEqual([]);
     await userEvent.press(

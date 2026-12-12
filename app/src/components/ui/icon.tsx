@@ -1,4 +1,3 @@
-// react-native-reusables: icono de lucide que acepta clases (`text-…`, `size-…`).
 import * as React from 'react';
 import type { LucideIcon, LucideProps } from 'lucide-react-native';
 import { cssInterop } from 'nativewind';
@@ -17,7 +16,6 @@ cssInterop(IconImpl, {
   },
 });
 
-/** Trazo de 2 px y tamaños 16, 20 (por defecto) o 24, como pide el Design. */
 export function Icon({ className, size = 20, ...props }: IconProps) {
   return (
     <IconImpl

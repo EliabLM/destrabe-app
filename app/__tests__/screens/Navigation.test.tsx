@@ -13,7 +13,6 @@ import { authStore } from '../../src/stores/authStore';
 import { featuresStore } from '../../src/stores/featuresStore';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
-// Sin permiso de ubicación: el operador elige el punto en el mapa.
 jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: async () => ({ granted: false }),
 }));
@@ -36,7 +35,6 @@ const app = () => (
 
 const tab = (name: string) => screen.getByRole('tab', { name });
 
-// Disponible consulta el estado del operador al abrir.
 const ME = {
   'GET /api/me': [200, { operatorProfile: { available: false } }],
 } satisfies Record<string, Reply>;
@@ -84,9 +82,7 @@ describe('Navegación del operador', () => {
 
     await user.press(tab('Cuenta'));
     expect(await screen.findByText('Eliminar mi cuenta')).toBeVisible();
-    // El operador no tiene la entrada para ser operador.
     expect(screen.queryByText('Ser operador')).not.toBeOnTheScreen();
-    // Solo el encabezado y la pestaña dicen "Cuenta": el cuerpo no lo repite.
     expect(screen.getAllByText('Cuenta')).toHaveLength(2);
 
     await user.press(tab('Disponible'));

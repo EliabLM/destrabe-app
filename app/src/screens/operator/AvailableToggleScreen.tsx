@@ -16,11 +16,9 @@ import { cn } from '../../lib/utils';
 
 type Point = { lat: number; lng: number } | null;
 
-/** Disponibilidad del operador con la ubicación elegida en el mapa (GPS o pin). */
 export default function AvailableToggleScreen() {
   const [available, setAvailable] = useState(false);
   const [position, setPosition] = useState<Point>(null);
-  // Último punto que tiene el servidor: sirve para apagar sin GPS.
   const [saved, setSaved] = useState<Point>(null);
   const [reading, setReading] = useState(true);
   const [readFailure, setReadFailure] = useState<string | null>(null);
@@ -66,11 +64,9 @@ export default function AvailableToggleScreen() {
     try {
       await updateLocation(req.payload);
       setAvailable(value);
-      // El servidor ya respondió el estado: sobra el aviso de la consulta.
       setReadFailure(null);
     } catch (err: unknown) {
       setFailure({
-        // Con el mismo valor solo se estaba enviando el punto nuevo.
         title:
           value === available
             ? 'No se actualizó su ubicación.'
@@ -82,7 +78,6 @@ export default function AvailableToggleScreen() {
     }
   };
 
-  // Si ya está disponible y mueve el pin, el servidor recibe el punto nuevo.
   const handlePick = (lat: number, lng: number) => {
     setPosition({ lat, lng });
     if (available) void apply({ lat, lng }, true);

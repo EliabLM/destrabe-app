@@ -26,7 +26,6 @@ function setup(props: Partial<React.ComponentProps<typeof AlertDialog>> = {}) {
   return { element, onConfirm, onCancel };
 }
 
-/** El botón atrás de Android. */
 const back = () =>
   fireEvent(screen.getByTestId('alert-dialog'), 'requestClose');
 

@@ -48,7 +48,6 @@ function redeemProblem(err: unknown): Problem {
 }
 
 function syncProblem(err: unknown): Problem {
-  // Sin ser un fallo de la petición: el servidor respondió que sigue de cliente.
   if (!(err as ApiError).isAxiosError) {
     return {
       title: 'Su cuenta sigue como cliente',
@@ -61,12 +60,10 @@ function syncProblem(err: unknown): Problem {
   };
 }
 
-/** El token solo vive en memoria del componente, se limpia al salir o tras cualquier intento. */
 export default function OperatorInvitationScreen() {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState<'redeem' | 'sync' | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
-  // Corta un segundo toque que llegue antes de redibujar los botones.
   const sending = useRef(false);
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const navigation = useNavigation();
@@ -83,7 +80,6 @@ export default function OperatorInvitationScreen() {
     token: value,
   }).success;
 
-  /** Si sale bien, RootNavigator cambia de pantalla; el rol no se toca aquí. */
   const run = async (
     action: 'redeem' | 'sync',
     request: () => Promise<void>,

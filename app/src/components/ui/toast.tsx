@@ -1,4 +1,3 @@
-// Aviso breve (no existe en react-native-reusables): confirma sin bloquear.
 import * as React from 'react';
 import { View } from 'react-native';
 import { CircleCheck } from 'lucide-react-native';
@@ -8,14 +7,11 @@ import { Text } from './text';
 const DURATION_MS = 4000;
 
 interface ToastProps {
-  /** `null` lo oculta. */
   message: string | null;
-  /** En negrita, antes del mensaje. */
   title?: string;
   onDismiss: () => void;
 }
 
-/** Va al final de la pantalla que lo usa: flota sobre ella. */
 export function Toast({ message, title, onDismiss }: ToastProps) {
   const dismiss = React.useRef(onDismiss);
   dismiss.current = onDismiss;

@@ -1,4 +1,3 @@
-// react-native-reusables: grupo de opciones con una sola elegida.
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';

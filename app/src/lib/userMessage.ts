@@ -1,4 +1,3 @@
-/** Mensajes en español por `code` del backend (`{ error, code }`). */
 const CODE_MESSAGES: Record<string, string> = {
   INVALID_PHONE_NUMBER:
     'Ingrese un número móvil colombiano (+57 3XX XXX XXXX).',
@@ -51,9 +50,6 @@ interface ErrorLike {
   response?: { status?: number; data?: { code?: unknown } };
 }
 
-/**
- * "Qué hacer" de un aviso cuyo título ya dice qué pasó (#139, tablero O13).
- */
 export function nextStep(err: unknown): string {
   const message = toUserMessage(err, 'Inténtelo de nuevo.');
   return message === OFFLINE_MESSAGE
@@ -61,10 +57,6 @@ export function nextStep(err: unknown): string {
     : message;
 }
 
-/**
- * Mensaje en español para mostrar al usuario a partir de un error de la API.
- * Nunca devuelve el `message` de Axios. Orden: red → `code` → estado → fallback.
- */
 export function toUserMessage(err: unknown, fallback?: string): string {
   const e = (err ?? {}) as ErrorLike;
   if (e.isAxiosError && !e.response) return OFFLINE_MESSAGE;

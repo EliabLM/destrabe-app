@@ -21,10 +21,6 @@ export interface CreateServiceResponse {
   originLng: number;
 }
 
-/**
- * List my services.
- * GET /services
- */
 export async function listMyServices(
   cursor?: string,
 ): Promise<ListServicesResponse> {
@@ -34,19 +30,11 @@ export async function listMyServices(
   return res.data;
 }
 
-/**
- * Get a single service by ID.
- * GET /services/:id
- */
 export async function getService(id: string): Promise<ServiceItem> {
   const res = await api.get<ServiceItem>(`/services/${id}`);
   return res.data;
 }
 
-/**
- * Create a new service.
- * POST /services
- */
 export async function createService(
   data: CreateServiceInput,
 ): Promise<CreateServiceResponse> {
@@ -54,10 +42,6 @@ export async function createService(
   return res.data;
 }
 
-/**
- * Update service status.
- * PATCH /services/:id/status
- */
 export async function updateServiceStatus(
   id: string,
   status: string,
@@ -66,10 +50,6 @@ export async function updateServiceStatus(
   return res.data;
 }
 
-/**
- * Get nearby PENDING services (operator).
- * GET /services/nearby?lat=...&lng=...&radiusKm=...
- */
 export async function getNearbyServices(
   lat: number,
   lng: number,

@@ -9,10 +9,6 @@ export interface CreateOperatorProfileInput {
   lastLongitude?: number;
 }
 
-/**
- * Create operator profile.
- * POST /api/operator/profile
- */
 export async function createOperatorProfile(
   data: CreateOperatorProfileInput,
 ): Promise<unknown> {
@@ -20,10 +16,6 @@ export async function createOperatorProfile(
   return res.data;
 }
 
-/**
- * Update operator location + availability.
- * PATCH /api/operator/location
- */
 export async function updateLocation(data: {
   lastLatitude: number;
   lastLongitude: number;

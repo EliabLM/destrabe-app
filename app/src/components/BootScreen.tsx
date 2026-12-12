@@ -1,4 +1,3 @@
-// Pantalla de arranque del Design, con el logo provisional.
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';

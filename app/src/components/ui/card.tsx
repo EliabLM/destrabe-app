@@ -1,4 +1,3 @@
-// react-native-reusables: tarjeta; con `onPress` es un botón.
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { cn } from '../../lib/utils';
@@ -6,7 +5,6 @@ import { cn } from '../../lib/utils';
 interface CardProps {
   children: React.ReactNode;
   onPress?: () => void;
-  /** Borde grueso: la opción elegida. */
   selected?: boolean;
   className?: string;
 }

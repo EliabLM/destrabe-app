@@ -20,7 +20,6 @@ describe('Toast', () => {
     expect(screen.getByText(/Cotización enviada\./)).toBeOnTheScreen();
 
     await wait(3999);
-    // Un nuevo render de la pantalla no reinicia la cuenta.
     await view.rerender(
       <Toast
         title="Cotización enviada."

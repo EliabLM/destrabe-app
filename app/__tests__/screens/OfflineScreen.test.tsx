@@ -100,10 +100,8 @@ describe('Sin conexión', () => {
 
       await wait(30_000);
 
-      // Un intento a la vez, y sin pasar por la pantalla de carga.
       expect(calls).toEqual(['GET /api/me']);
       expect(authStore.getState().sessionError).toBe('unreachable');
-      // El botón no parpadea con los intentos automáticos.
       const retry = screen.getByRole('button', { name: 'Reintentar' });
       expect(retry).toBeEnabled();
       await fireEvent.press(retry);

@@ -42,7 +42,6 @@ const api = (post?: Reply) =>
 const posts = (calls: string[]) =>
   calls.filter((call) => call === 'POST /services').length;
 
-/** Llega a Nuevo servicio como una persona: desde la lista vacía. */
 async function open() {
   await render(
     <NavigationContainer>

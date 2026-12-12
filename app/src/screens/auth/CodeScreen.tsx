@@ -27,13 +27,10 @@ import type { AuthStackParamList } from '../../navigation/AuthStack';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Code'>;
 
-/** Fallos que se arreglan con otro código: van bajo el campo y lo borran. */
 const CODE_ERRORS = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 
-/** `/api/me` falló tras verificar el código. */
 class SessionCheckError extends Error {}
 
-/** Segundos como `m:ss`. */
 const minutesSeconds = (total: number) =>
   `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 
@@ -44,7 +41,6 @@ export default function CodeScreen({ route, navigation }: Props) {
   const [failure, setFailure] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
-  // El código se envió desde PhoneScreen justo antes de llegar aquí.
   const [sentAt, setSentAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const secondsLeft = resendSecondsLeft(sentAt, now);
@@ -83,13 +79,10 @@ export default function CodeScreen({ route, navigation }: Props) {
     try {
       const res = await otpVerify(phoneNumber, code);
 
-      // Validar el token antes de guardarlo: si entra antes al estado,
-      // RootStack desmonta esta pantalla y el aviso se pierde.
       const me = await getMe(res.token).catch(() => {
         throw new SessionCheckError();
       });
       const role = me.user.role as UserRole;
-      // Primera vez: cliente sin perfil (sin servicios) que no la ha visto.
       const welcome =
         role === UserRole.CLIENT &&
         !me.clientProfile &&

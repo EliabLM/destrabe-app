@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 
-/** Variables `--nombre: H S% L%;` de `global.css`, como RGB de 0 a 1. */
 function themeColors(): Record<string, number[]> {
   const css = readFileSync(new URL('../global.css', import.meta.url), 'utf8');
   const colors: Record<string, number[]> = {};

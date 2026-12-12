@@ -1,4 +1,3 @@
-// Selector de ubicación del Design (GPS o pin).
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { ImageOff, LocateFixed } from 'lucide-react-native';
@@ -13,14 +12,10 @@ import { Text } from './ui/text';
 
 const MapView = cssInterop(MapboxGL.MapView, { className: 'style' });
 
-/** El pin se ancla por la punta, abajo y al centro. */
 const PIN_TIP = { x: 0.5, y: 1 };
 
-// Pin del Design armado con vistas y no con el icono: `PointAnnotation` lo
-// dibuja como imagen y en Android un SVG puede salir en blanco.
 function Pin() {
   return (
-    // Mide la diagonal del cuadrado girado: la punta queda en el borde de abajo.
     <View
       collapsable={false}
       className="size-[38px] items-center justify-center"
@@ -38,9 +33,7 @@ interface MapPickerProps {
   onPick: (lat: number, lng: number) => void;
   label?: string;
   hint?: string;
-  /** `false` no propone el GPS ni muestra su botón (p. ej. el destino). */
   useGps?: boolean;
-  /** Dónde abre el mapa si aún no hay punto (por defecto, Cartagena). */
   fallbackCenter?: { latitude: number; longitude: number };
 }
 
@@ -54,7 +47,6 @@ export function MapPicker({
   fallbackCenter,
 }: MapPickerProps) {
   const { location, loading, refresh } = useDeviceLocation(useGps);
-  // La persona pidió volver al GPS: la respuesta reemplaza el punto elegido.
   const [asked, setAsked] = React.useState(false);
   const point =
     latitude != null && longitude != null ? { latitude, longitude } : null;
@@ -64,7 +56,6 @@ export function MapPicker({
       setAsked(false);
       onPick(location.latitude, location.longitude);
     }
-    // Solo reacciona a una lectura nueva del GPS.
   }, [location]);
 
   const pick = (feature: GeoJSON.Feature) => {

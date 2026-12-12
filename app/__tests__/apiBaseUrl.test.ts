@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// #25 — sin EXPO_PUBLIC_API_URL la app apunta al puerto del backend (3000).
-
 vi.mock('../src/stores/authStore', () => ({
   authStore: { getState: () => ({ token: null }) },
 }));

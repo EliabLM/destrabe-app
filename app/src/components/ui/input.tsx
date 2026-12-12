@@ -1,4 +1,3 @@
-// react-native-reusables: Input, Textarea y Label del Design en un campo.
 import * as React from 'react';
 import { TextInput, View } from 'react-native';
 import { CircleAlert } from 'lucide-react-native';
@@ -7,14 +6,10 @@ import { Icon } from './icon';
 import { Text } from './text';
 
 type InputProps = React.ComponentProps<typeof TextInput> & {
-  /** Siempre visible, arriba del campo. */
   label: string;
   help?: string;
-  /** Reemplaza a la ayuda. */
   error?: string | null;
-  /** Texto fijo antes de lo escrito: `+57`, `$`. */
   prefix?: string;
-  /** Muestra `escritos/counter`. No corta el texto: el error lo decide quien llama. */
   counter?: number;
   disabled?: boolean;
   inputClassName?: string;

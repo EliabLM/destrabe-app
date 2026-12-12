@@ -8,10 +8,6 @@ import {
 } from './location';
 import type { DeviceLocation, PermissionStatus } from './location';
 
-/**
- * Pide el permiso "mientras se usa la app" y lee la posición una vez.
- * Sin permiso o sin señal devuelve el centro por defecto (`source: 'default'`).
- */
 export function useDeviceLocation(enabled = true): {
   location: DeviceLocation | null;
   loading: boolean;

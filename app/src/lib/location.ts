@@ -5,12 +5,10 @@ export type PermissionStatus = 'granted' | 'denied' | 'undetermined';
 
 export type DeviceLocation = LatLng & { source: 'gps' | 'default' };
 
-/** Centro por defecto de la app: `EXPO_PUBLIC_DEFAULT_CENTER` o Cartagena. */
 export function defaultCenter(): LatLng {
   return parseDefaultCenter(process.env.EXPO_PUBLIC_DEFAULT_CENTER);
 }
 
-/** Dónde abre el selector: el GPS si existe, si no el centro por defecto. */
 export function initialPickerCenter(
   gps: LatLng | null,
   fallback: LatLng = DEFAULT_CENTER,
@@ -18,7 +16,6 @@ export function initialPickerCenter(
   return gps ?? fallback;
 }
 
-/** GPS solo con permiso y posición; si no, el centro por defecto. */
 export function locationFromPermission(
   status: PermissionStatus,
   position: LatLng | null,
@@ -34,10 +31,8 @@ export function locationFromPermission(
   return { source: 'default', ...fallback };
 }
 
-/** Tiempo máximo para leer el GPS antes de caer en el centro por defecto. */
 export const GPS_TIMEOUT_MS = 8000;
 
-/** Espera `promise` hasta `ms`; si vence o falla, devuelve null. */
 export function withTimeout<T>(
   promise: Promise<T>,
   ms: number,
@@ -69,10 +64,6 @@ export type AvailabilityRequest =
       };
     };
 
-/**
- * Qué hacer al cambiar la disponibilidad. Activar exige ubicación; apagar no:
- * sin ubicación el operador nunca llegó a estar disponible en el servidor.
- */
 export function availabilityRequest(
   position: { lat: number; lng: number } | null,
   available: boolean,
@@ -90,7 +81,6 @@ export function availabilityRequest(
   };
 }
 
-/** Distancia en línea recta entre dos puntos, en km (haversine). */
 export function distanceKm(a: LatLng, b: LatLng): number {
   const rad = (degrees: number) => (degrees * Math.PI) / 180;
   const h =

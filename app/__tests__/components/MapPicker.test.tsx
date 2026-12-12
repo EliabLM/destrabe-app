@@ -94,7 +94,6 @@ describe('MapPicker', () => {
     await screen.findByText('10.4236, -75.5478');
 
     const pin = screen.getByTestId('mapbox-pin');
-    // La punta está abajo y al centro: ahí se ancla.
     expect(pin).toHaveProp('anchor', { x: 0.5, y: 1 });
     expect(pin).toHaveProp('coordinate', [-75.5478, 10.4236]);
   });

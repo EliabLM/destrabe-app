@@ -42,10 +42,8 @@ import type { ClientStackParamList } from '../../navigation/ClientStack';
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'Payment'>;
 type Route = RouteProp<ClientStackParamList, 'Payment'>;
 
-/** En qué va la acción en curso; el resultado sale de `payment.status`. */
 type Step = 'idle' | 'processing' | 'opening' | 'verifying' | 'unconfirmed';
 
-/** Aviso de una acción que no salió. */
 interface Problem {
   title?: string;
   text: string;
@@ -80,13 +78,11 @@ export default function PaymentScreen() {
     };
   }, []);
 
-  /** Importes y estado salen del backend; la app no los recalcula. */
   const load = useCallback(async () => {
     try {
       const fresh = await getService(serviceId);
       setService(fresh);
       setLoadError(null);
-      // El vehículo solo completa el resumen: si falla, queda el tipo.
       const quotes = await listQuotes(serviceId).catch(() => []);
       const accepted = quotes.find((q) => q.id === fresh.acceptedQuoteId);
       setTruckType(accepted?.operator?.truckType ?? null);
@@ -99,7 +95,6 @@ export default function PaymentScreen() {
     void load();
   }, [load]);
 
-  // Verifica al volver de MercadoPago; al salir del paso se detiene.
   useEffect(() => {
     if (step !== 'verifying') return;
     let active = true;
@@ -111,14 +106,13 @@ export default function PaymentScreen() {
         setStep('idle');
         return true;
       } catch {
-        return false; // Se vuelve a intentar en la siguiente consulta.
+        return false;
       }
     };
     void check();
     const poll = setInterval(check, POLL_MS);
     const giveUp = setTimeout(async () => {
       clearInterval(poll);
-      // Los relojes se pausan con la app en segundo plano: se mira otra vez.
       if (!(await check()) && active) setStep('unconfirmed');
     }, GIVE_UP_MS);
     return () => {
@@ -142,7 +136,6 @@ export default function PaymentScreen() {
         setStep('idle');
         return;
       }
-      // En Android resuelve al abrir; el cliente vuelve a la app a mano.
       await WebBrowser.openBrowserAsync(redirectUrl);
       setStep('verifying');
     } catch (err: unknown) {
@@ -155,7 +148,6 @@ export default function PaymentScreen() {
     }
   };
 
-  /** El estado que responde el backend a una acción sobre el pago. */
   const setPaymentStatus = (status: string) =>
     setService((current) =>
       current?.payment
@@ -176,7 +168,6 @@ export default function PaymentScreen() {
     setStep('idle');
   };
 
-  /** Solo consulta: con el pago pendiente no se inicia otro cobro. */
   const checkAgain = async () => {
     setChecking(true);
     setProblem(null);
@@ -209,7 +200,6 @@ export default function PaymentScreen() {
     setRetrying(false);
   };
 
-  // Tras aceptar, Pago reemplaza al detalle: `popTo` lo abre aunque no esté.
   const backToService = () => nav.popTo('ServiceDetail', { serviceId });
 
   const handleCancel = async () => {
@@ -315,7 +305,6 @@ export default function PaymentScreen() {
   }
 
   const cancelled = service.status === 'CANCELLED';
-  // Solo un servicio Activo puede reabrir su pago o cancelarse (#81).
   const rejected = service.status === 'ACTIVE' && payment.status === 'FAILED';
   if (payment.status !== 'PENDING' || cancelled) {
     return (

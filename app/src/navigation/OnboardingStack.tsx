@@ -14,7 +14,6 @@ export type OnboardingStackParamList = {
 const Stack = createNativeStackNavigator<OnboardingStackParamList>();
 
 export function OnboardingStack() {
-  // El cliente solo llega aquí para ver la bienvenida.
   const isClient = authStore((s) => s.user?.role === 'CLIENT');
   return (
     <Stack.Navigator

@@ -8,7 +8,6 @@ import { Icon } from '../components/ui/icon';
 import { Text } from '../components/ui/text';
 import { authStore } from '../stores/authStore';
 
-/** El rol ADMIN no usa la app móvil. */
 export default function AdminScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">

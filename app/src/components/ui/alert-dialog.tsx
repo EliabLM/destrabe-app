@@ -1,4 +1,3 @@
-// react-native-reusables: diálogo de confirmación, en lugar de `Alert.alert`.
 import * as React from 'react';
 import { Modal, View } from 'react-native';
 import { Button } from './button';
@@ -10,12 +9,9 @@ interface AlertDialogProps {
   description?: React.ReactNode;
   confirmLabel: string;
   onConfirm: () => void;
-  /** `destructive` solo para eliminar; `default` para llevar a otra pantalla. */
   confirmVariant?: React.ComponentProps<typeof Button>['variant'];
-  /** Sin él es un aviso de un solo botón. */
   onCancel?: () => void;
   cancelLabel?: string;
-  /** Confirmando: no se puede repetir ni cancelar. */
   loading?: boolean;
 }
 

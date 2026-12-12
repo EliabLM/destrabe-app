@@ -22,7 +22,6 @@ const service = (extra: object = {}) => ({
   ...extra,
 });
 
-/** Lo que responde la API al abrir el detalle. */
 const detail = (
   svc: Reply = [200, service()],
   quotes: Reply = [200, []],
@@ -42,7 +41,6 @@ const quote = (id: string, amount: number, extra: object = {}) => ({
   ...extra,
 });
 
-/** Un servicio Cotizado con sus cotizaciones. */
 const quoted = (extra: Record<string, Reply> = {}) =>
   detail(
     [200, service({ status: 'QUOTED' })],
@@ -290,7 +288,6 @@ describe('Detalle · aceptar', () => {
     ).toBeOnTheScreen();
     await userEvent.press(button('Entendido'));
     expect(screen.queryByText('Ya no disponible')).not.toBeOnTheScreen();
-    // Se vuelve a leer el servicio para mostrar cómo quedó.
     expect(calls.slice(calls.indexOf(ACCEPT))).toContain(SERVICE);
   });
 
@@ -350,7 +347,6 @@ describe('Detalle · después de aceptar', () => {
     expect(
       screen.queryByRole('button', { name: 'Aceptar' }),
     ).not.toBeOnTheScreen();
-    // El cliente solo ve el total: ni la comisión ni lo que recibe el operador.
     expect(
       screen.queryByText(/comisión|9\.500|85\.500/i),
     ).not.toBeOnTheScreen();

@@ -45,7 +45,6 @@ const QUOTE_LIST: Reply = [
   ],
 ];
 
-/** Lo que responde la API al abrir Pago. */
 const api = (svc: Reply = service(), extra: Record<string, Reply> = {}) =>
   fakeApi({ [SERVICE]: svc, [QUOTES]: QUOTE_LIST, ...extra });
 
@@ -64,7 +63,6 @@ const open = () =>
 
 const button = (name: string) => screen.getByRole('button', { name });
 
-/** El cliente solo ve el total: ni la comisión ni lo que recibe el operador. */
 const expectNoCommission = () =>
   expect(
     screen.queryByText(/comisión|para el operador|9\.500|85\.500/i),

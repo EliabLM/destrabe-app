@@ -30,14 +30,12 @@ type Nav = BottomTabNavigationProp<OperatorTabParamList, 'Cercanos'>;
 export default function NearbyServicesScreen() {
   const nav = useNavigation<Nav>();
   const [origin, setOrigin] = useState<Point>(null);
-  // `null`: todavía no ha llegado la primera respuesta para este punto.
   const [services, setServices] = useState<ServiceItem[] | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [selected, setSelected] = useState<ServiceItem | null>(null);
   const [sent, setSent] = useState<{ title: string; text: string } | null>(
     null,
   );
-  // Una respuesta de una consulta anterior no pisa la más nueva.
   const latest = useRef(0);
 
   const fetchNearby = useCallback(async () => {
@@ -54,7 +52,6 @@ export default function NearbyServicesScreen() {
     }
   }, [origin]);
 
-  // Consulta al abrir y cada 10 s, solo mientras la pestaña está a la vista.
   useFocusEffect(
     useCallback(() => {
       void fetchNearby();
@@ -63,7 +60,6 @@ export default function NearbyServicesScreen() {
     }, [fetchNearby]),
   );
 
-  // Reintento pedido por la persona: el aviso se quita ya, no al responder.
   const retry = () => {
     setFailure(null);
     void fetchNearby();

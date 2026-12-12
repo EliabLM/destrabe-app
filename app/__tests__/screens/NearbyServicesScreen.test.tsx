@@ -71,7 +71,6 @@ const send = () => button('Enviar cotización');
 const typeAmount = (text: string) =>
   fireEvent.changeText(screen.getByLabelText('Importe *'), text);
 
-/** Abre la hoja del primer servicio de la lista. */
 async function openSheet() {
   await open();
   await screen.findByText('Servicio s1');

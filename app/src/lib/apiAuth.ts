@@ -10,20 +10,10 @@ export interface VerifyOtpResponse {
   };
 }
 
-/**
- * Send OTP to phone number.
- * POST /api/auth/phone-number/send-otp
- */
 export async function otpSend(phoneNumber: string): Promise<void> {
   await api.post('/api/auth/phone-number/send-otp', { phoneNumber });
 }
 
-/**
- * Verify OTP code.
- * POST /api/auth/phone-number/verify
- * Envía la versión de términos aceptada: un teléfono nuevo la exige (DCC-14).
- * Better Auth devuelve el token de sesión firmado en set-auth-token (bearer plugin).
- */
 export async function otpVerify(
   phoneNumber: string,
   code: string,
@@ -33,7 +23,6 @@ export async function otpVerify(
     {
       phoneNumber,
       code,
-      // La app solo llega aquí con la casilla de aceptación marcada.
       acceptedTermsVersion: TERMS_VERSION,
     },
   );
@@ -44,7 +33,6 @@ export async function otpVerify(
   return { ...res.data, token };
 }
 
-/** Revoca la sesión persistida en el servidor usando el Bearer actual. */
 export async function otpSignOut(): Promise<void> {
   await api.post('/api/auth/sign-out');
 }

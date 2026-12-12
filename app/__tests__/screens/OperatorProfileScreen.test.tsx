@@ -19,7 +19,6 @@ const api = (post?: Reply) =>
     ...(post && { 'POST /api/operator/profile': post }),
   });
 
-/** Llega al perfil como una persona: desde "Tu rol". */
 async function open() {
   await render(
     <NavigationContainer>
@@ -52,7 +51,6 @@ describe('Perfil de operador', () => {
     api();
     await open();
 
-    // El encabezado es nativo y Jest no lo dibuja: el cuerpo no lo repite.
     expect(screen.queryByText(/perfil de operador/i)).not.toBeOnTheScreen();
     expect(screen.getByText('Formato AAA123 o AAA12B.')).toBeVisible();
     expect(submit()).toBeDisabled();

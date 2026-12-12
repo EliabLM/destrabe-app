@@ -14,7 +14,6 @@ import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { nextStep } from '../../lib/userMessage';
 import { authStore } from '../../stores/authStore';
 
-/** Texto junto a cada campo que no pasa la validación del backend. */
 const FIELD_ERRORS: Record<string, string> = {
   truckType: 'El tipo de vehículo admite máximo 60 caracteres.',
   licensePlate: 'Revise la placa: formato AAA123 o AAA12B, sin guiones.',
@@ -30,14 +29,12 @@ export default function OperatorProfileScreen() {
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // Corta un segundo toque que llegue antes de redibujar el botón.
   const sending = useRef(false);
 
   const canSubmit =
     truckType.trim().length > 0 && licensePlate.trim().length > 0;
   const fieldError = (field: string) =>
     invalid.includes(field) ? FIELD_ERRORS[field] : null;
-  /** Al corregir un campo se quita su aviso. */
   const edit =
     (field: string, set: (text: string) => void) => (text: string) => {
       set(text);
@@ -64,7 +61,6 @@ export default function OperatorProfileScreen() {
     setSubmitting(true);
     try {
       await createOperatorProfile(input);
-      // Perfil creado → RootStack pasa a las pestañas del operador.
       authStore.setState({ profileReady: true });
     } catch (err: unknown) {
       setFailure(nextStep(err));
