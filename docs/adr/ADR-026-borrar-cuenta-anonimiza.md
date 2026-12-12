@@ -1,8 +1,8 @@
 # ADR-026: borrar la cuenta la anonimiza
 
-**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204)
+**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/accountDeletion.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /api/operator/profile` y `PATCH /api/operator/location`
+**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /api/operator/profile` y `PATCH /api/operator/location`
 
 ## Contexto
 
@@ -26,7 +26,6 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 - Las cotizaciones, con su nota, y los pagos no cambian.
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
 - Otra vía que cree un servicio, lo ponga en `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir.
-- El bloqueo no cubre las escrituras de Better Auth (`backend/src/lib/auth.ts`). A la vez que el borrado, `/update-user` puede dejar nombre e imagen, `/phone-number/verify` con `updatePhoneNumber` el teléfono, y un ingreso una sesión con IP y agente. Queda pendiente en #206.
 - Los datos que hayan quedado en cuentas eliminadas antes de #204 se conservan: no hubo migración.
 - Las solicitudes que hayan quedado con datos antes de #202 los conservan: no hubo migración.
 
