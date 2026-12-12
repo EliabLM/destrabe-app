@@ -15,6 +15,7 @@ import {
   updateLocationSchema,
 } from '@destrabe/shared';
 import { ConflictError } from '../lib/errors';
+import { lockActiveAccount } from '../services/accountDeletion';
 import { prisma } from '../lib/prisma';
 import {
   afterCursor,
@@ -38,26 +39,29 @@ operatorRouter.post(
       const user = r.user!;
       const data = r.validated!['body'] as CreateOperatorProfileInput;
 
-      const existing = await prisma.operatorProfile.findUnique({
-        where: { userId: user.id },
-      });
-      if (existing) {
-        throw new ConflictError(
-          'Profile already exists',
-          'PROFILE_ALREADY_EXISTS',
-        );
-      }
+      const profile = await prisma.$transaction(async (tx) => {
+        await lockActiveAccount(tx, user.id);
+        const existing = await tx.operatorProfile.findUnique({
+          where: { userId: user.id },
+        });
+        if (existing) {
+          throw new ConflictError(
+            'Profile already exists',
+            'PROFILE_ALREADY_EXISTS',
+          );
+        }
 
-      const profile = await prisma.operatorProfile.create({
-        data: {
-          userId: user.id,
-          truckType: data.truckType,
-          licensePlate: data.licensePlate,
-          photoUrl: data.photoUrl ?? null,
-          available: data.available ?? false,
-          lastLatitude: data.lastLatitude ?? null,
-          lastLongitude: data.lastLongitude ?? null,
-        },
+        return tx.operatorProfile.create({
+          data: {
+            userId: user.id,
+            truckType: data.truckType,
+            licensePlate: data.licensePlate,
+            photoUrl: data.photoUrl ?? null,
+            available: data.available ?? false,
+            lastLatitude: data.lastLatitude ?? null,
+            lastLongitude: data.lastLongitude ?? null,
+          },
+        });
       });
 
       res.status(201).json(profile);
@@ -77,25 +81,30 @@ operatorRouter.patch(
       const user = r.user!;
       const data = r.validated!['body'] as UpdateLocationInput;
 
-      const existing = await prisma.operatorProfile.findUnique({
-        where: { userId: user.id },
+      const updated = await prisma.$transaction(async (tx) => {
+        await lockActiveAccount(tx, user.id);
+        const existing = await tx.operatorProfile.findUnique({
+          where: { userId: user.id },
+        });
+        if (!existing) return null;
+
+        return tx.operatorProfile.update({
+          where: { userId: user.id },
+          data: {
+            lastLatitude: data.lastLatitude,
+            lastLongitude: data.lastLongitude,
+            available: data.available ?? existing.available,
+            lastSeenAt: new Date(),
+          },
+        });
       });
-      if (!existing) {
+
+      if (!updated) {
         return res.status(404).json({
           error: 'Operator profile not found',
           code: 'NOT_FOUND',
         });
       }
-
-      const updated = await prisma.operatorProfile.update({
-        where: { userId: user.id },
-        data: {
-          lastLatitude: data.lastLatitude,
-          lastLongitude: data.lastLongitude,
-          available: data.available ?? existing.available,
-          lastSeenAt: new Date(),
-        },
-      });
 
       res.status(200).json(updated);
     } catch (err) {

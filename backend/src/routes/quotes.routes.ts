@@ -20,7 +20,10 @@ import { assertTransition, ConflictError } from '../services/serviceMachine';
 import { notifyClient } from '../lib/notifications';
 import { env } from '../lib/env';
 import { calculateCommission } from '../services/commission';
-import { lockQuoteAccounts } from '../services/accountDeletion';
+import {
+  lockActiveAccount,
+  lockQuoteAccounts,
+} from '../services/accountDeletion';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
@@ -93,6 +96,7 @@ serviceQuotesRouter.post(
       }
 
       const result = await prisma.$transaction(async (tx) => {
+        await lockActiveAccount(tx, user.id);
         const [locked] = await tx.$queryRaw<
           { status: ServiceStatus; expired: boolean }[]
         >`
