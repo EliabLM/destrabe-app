@@ -11,7 +11,7 @@ import { Switch } from '../../components/ui/switch';
 import { Text } from '../../components/ui/text';
 import { createOperatorProfile } from '../../lib/apiOnboarding';
 import { keyboardAvoidingBehavior } from '../../lib/keyboard';
-import { nextStep } from '../../lib/userMessage';
+import { errorCode, nextStep } from '../../lib/userMessage';
 import { authStore } from '../../stores/authStore';
 
 const FIELD_ERRORS: Record<string, string> = {
@@ -63,6 +63,10 @@ export default function OperatorProfileScreen() {
       await createOperatorProfile(input);
       authStore.setState({ profileReady: true });
     } catch (err: unknown) {
+      if (errorCode(err) === 'PROFILE_ALREADY_EXISTS') {
+        authStore.setState({ profileReady: true });
+        return;
+      }
       setFailure(nextStep(err));
       sending.current = false;
       setSubmitting(false);

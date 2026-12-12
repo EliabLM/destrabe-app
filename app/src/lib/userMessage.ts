@@ -50,6 +50,11 @@ interface ErrorLike {
   response?: { status?: number; data?: { code?: unknown } };
 }
 
+export function errorCode(err: unknown): string | undefined {
+  const code = ((err ?? {}) as ErrorLike).response?.data?.code;
+  return typeof code === 'string' ? code : undefined;
+}
+
 export function nextStep(err: unknown): string {
   const message = toUserMessage(err, 'Inténtelo de nuevo.');
   return message === OFFLINE_MESSAGE
@@ -60,8 +65,8 @@ export function nextStep(err: unknown): string {
 export function toUserMessage(err: unknown, fallback?: string): string {
   const e = (err ?? {}) as ErrorLike;
   if (e.isAxiosError && !e.response) return OFFLINE_MESSAGE;
-  const code = e.response?.data?.code;
-  if (typeof code === 'string' && CODE_MESSAGES[code]) {
+  const code = errorCode(err);
+  if (code && CODE_MESSAGES[code]) {
     return CODE_MESSAGES[code];
   }
   const status = e.response?.status;
