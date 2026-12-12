@@ -248,6 +248,52 @@ describe('Detalle · aceptar', () => {
     expect(await screen.findByText('Pagar $95.000')).toBeOnTheScreen();
   });
 
+  it('si no puede leer el pago, confirma la aceptación y deja pagar al volver la red', async () => {
+    jest.useFakeTimers();
+    quoted();
+    await open();
+    await screen.findByText('$95.000');
+    const { calls } = detail('offline', 'offline', { [ACCEPT]: [200, {}] });
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    await user.press(screen.getAllByRole('button', { name: 'Aceptar' })[0]!);
+
+    expect(
+      await screen.findByText(
+        'Falta el pago: podrá pagar en cuanto se actualice esta pantalla.',
+        { exact: false },
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Cotización aceptada')).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Aceptar' }),
+    ).not.toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Cancelar solicitud' }),
+    ).not.toBeOnTheScreen();
+    expect(calls.filter((c) => c === ACCEPT)).toHaveLength(1);
+
+    detail(
+      [
+        200,
+        service({
+          status: 'ACTIVE',
+          acceptedQuoteId: 'q1',
+          payment: { id: 'p1', status: 'PENDING', amount: 95000 },
+        }),
+      ],
+      [200, [quote('q1', 95000)]],
+    );
+    await wait();
+
+    expect(
+      screen.queryByText('podrá pagar en cuanto', { exact: false }),
+    ).not.toBeOnTheScreen();
+    await user.press(button('Ir a pagar $95.000'));
+
+    expect(await screen.findByText('Pagar $95.000')).toBeOnTheScreen();
+  });
+
   it('si el precio cambió, muestra el nuevo antes de decidir', async () => {
     quoted({ [ACCEPT]: [409, { code: 'QUOTE_CHANGED', amount: 105000 }] });
     await open();
