@@ -36,6 +36,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Sesión e ingreso: SMS           | [ADR-017](./ADR-017-codigos-de-demo-y-pruebas.md)       | Cómo se entra a la demo y a las pruebas sin SMS                    |
 | Sesión e ingreso: IP            | [ADR-015](./ADR-015-ip-del-cliente.md)                  | La IP sale solo de proxies de confianza                            |
 | Sesión e ingreso: términos      | [ADR-027](./ADR-027-terminos-antes-del-registro.md)     | Sin aceptar los términos no se crea la cuenta                      |
+| Sesión e ingreso: borrado       | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Sin cambio de nombre ni teléfono; sin sesiones tras borrar         |
 | Cuenta                          | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Borrar la cuenta la anonimiza                                      |
 | Solicitudes                     | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Crear una solicitud y eliminar la cuenta no corren a la vez        |
 | Perfil de operador y ubicación  | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Escribir el perfil y eliminar la cuenta no corren a la vez         |

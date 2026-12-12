@@ -1,8 +1,8 @@
 # ADR-026: borrar la cuenta la anonimiza
 
-**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204)
+**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/accountDeletion.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /api/operator/profile` y `PATCH /api/operator/location`
+**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /api/operator/profile` y `PATCH /api/operator/location`
 
 ## Contexto
 
@@ -26,7 +26,6 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 - Las cotizaciones, con su nota, y los pagos no cambian.
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
 - Otra vía que cree un servicio, lo ponga en `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir.
-- El bloqueo no cubre las escrituras de Better Auth (`backend/src/lib/auth.ts`). A la vez que el borrado, `/update-user` puede dejar nombre e imagen, `/phone-number/verify` con `updatePhoneNumber` el teléfono, y un ingreso una sesión con IP y agente. Queda pendiente en #206.
 - Los datos que hayan quedado en cuentas eliminadas antes de #204 se conservan: no hubo migración.
 - Las solicitudes que hayan quedado con datos antes de #202 los conservan: no hubo migración.
 
@@ -34,3 +33,12 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 
 - `deleteUser` de Better Auth: borra la fila y falla si hay servicios o pagos.
 - Volver nulas `originLat` y `originLng`: exige una migración y cambiar los tipos que consumen la app y el backend.
+
+## Escrituras de Better Auth (#206)
+
+Se ampliaron el 12 de diciembre de 2026. Aplica a `backend/src/lib/auth.ts`. Cubren lo que #204 dejó para #206. No toman el bloqueo de la fila de `User`, porque la librería no escribe dentro de una transacción nuestra:
+
+- La app no cambia el nombre ni el teléfono por esa vía: `/update-user` está desactivado y `/phone-number/verify` rechaza `updatePhoneNumber`.
+- Después de crear una sesión, se borra si la cuenta está eliminada. La inserción espera al borrado por la llave foránea a `User`, así que o el borrado la ve y la elimina, o la comprobación posterior ve la cuenta eliminada.
+
+Activar en Better Auth otra ruta que escriba en `User` exige cubrirla aquí. Un ingreso que se cruce con el borrado puede dejar `phoneNumberVerified` en `true` en la cuenta eliminada, ya sin teléfono.
