@@ -13,6 +13,8 @@ npm run db:up && npm run db:migrate # Postgres + PostGIS local
 npm test                            # unitarias (sin DB)
 npm run test:db                     # contratos con DB
 npm run lint && npm run format:check
+npm run lint:comentarios            # control de la base de comentarios (compara con origin/main)
+npm run lint:bajar-base             # bajar la base después de borrar comentarios
 npm run build
 ```
 
@@ -24,6 +26,8 @@ npm run build
 - Commits y títulos de PR en Conventional Commits (skill `commits`).
 - Sin feature flags en las features nuevas (el mecanismo existente se documenta en `docs/runbooks/feature-flags.md`).
 - Sin secretos en el repo: los `.env.example` llevan solo marcadores. Variables validadas en `backend/src/lib/env.ts`.
+- El código TypeScript y JavaScript va **sin comentarios** (regla `destrabe/sin-comentarios`). Una decisión que no es obvia va en un ADR (`docs/adr/`); algo a medias, en un issue; lo demás sobra. Solo pasan las directivas de herramientas (`eslint-disable` con el nombre de la regla, `@ts-expect-error`, `/// <reference>`, `@type` en JavaScript, `#__PURE__`, `#!`).
+- Los comentarios viejos están en `eslint-suppressions.json` y solo pueden bajar. Si borra alguno o borra el archivo, ejecute `npm run lint:bajar-base` desde la raíz y suba el cambio. Si mueve un archivo, cambie su ruta en la base. No la amplíe ni desactive la regla: el CI falla.
 - Logs del backend con `logger` (`backend/src/lib/logger.ts`), nunca `console`. Un proceso de fondo nuevo se registra en `steps` de `backend/src/server.ts` para detenerse antes de cerrar Prisma.
 
 ## Migraciones y rollback
