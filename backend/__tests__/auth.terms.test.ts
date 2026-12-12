@@ -18,7 +18,9 @@ vi.mock('../src/lib/plivo', () => ({
     state.code = code;
   }),
 }));
-vi.mock('../src/lib/prisma', () => ({ prisma: {} }));
+vi.mock('../src/lib/prisma', () => ({
+  prisma: { session: { deleteMany: vi.fn(async () => ({ count: 0 })) } },
+}));
 vi.mock('../src/lib/smsGuard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/lib/smsGuard')>()),
   checkSmsAllowed: vi.fn(async () => {}),
