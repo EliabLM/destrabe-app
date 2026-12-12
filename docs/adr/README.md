@@ -2,21 +2,37 @@
 
 Antes de cambiar código, busque su zona y lea los ADR que le aplican. El código no los menciona.
 
-| Zona                    | ADR                                                     | Qué decide                                                         |
-| ----------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
-| Todo el repo            | [ADR-007](../architecture/spec-tecnica-destrabe-app.md) | Monorepo con npm workspaces                                        |
-| `app`                   | [ADR-001](../architecture/spec-tecnica-destrabe-app.md) | React Native con Expo                                              |
-| `app`: mapas            | [ADR-005](../architecture/spec-tecnica-destrabe-app.md) | Mapbox como proveedor de mapas                                     |
-| `backend`               | [ADR-002](../architecture/spec-tecnica-destrabe-app.md) | Express y TypeScript en lugar de NestJS                            |
-| `backend`: tiempo real  | [ADR-004](../architecture/spec-tecnica-destrabe-app.md) | Socket.io en el mismo proceso                                      |
-| Sesión e ingreso        | [ADR-003](./ADR-003-better-auth.md)                     | Better Auth con Postgres propio; `phoneNumber` se lee como `phone` |
-| Sesión e ingreso: SMS   | [ADR-008](../architecture/spec-tecnica-destrabe-app.md) | Plivo como proveedor del OTP                                       |
-| Sesión e ingreso: SMS   | [ADR-009](./ADR-009-otp-moviles-colombianos.md)         | OTP solo a móviles colombianos                                     |
-| Listas de datos propios | [ADR-013](./ADR-013-identidad-desde-la-sesion.md)       | La identidad sale de la sesión, nunca de la consulta               |
-| Coordenadas y mapas     | [ADR-010](./ADR-010-coordenadas-en-colombia.md)         | Solo se aceptan puntos dentro de Colombia                          |
-| Cotizaciones            | [ADR-011](./ADR-011-aceptar-con-importe-visto.md)       | Se acepta con el importe que el cliente vio                        |
-| Cotizaciones y pagos    | [ADR-012](./ADR-012-comision-solo-en-backend.md)        | La comisión se calcula solo en el backend                          |
-| Pagos                   | [ADR-006](../architecture/spec-tecnica-destrabe-app.md) | Mercado Pago como pasarela                                         |
+| Zona                            | ADR                                                     | Qué decide                                                         |
+| ------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
+| Todo el repo                    | [ADR-007](../architecture/spec-tecnica-destrabe-app.md) | Monorepo con npm workspaces                                        |
+| `app`                           | [ADR-001](../architecture/spec-tecnica-destrabe-app.md) | React Native con Expo                                              |
+| `app`: mapas                    | [ADR-005](../architecture/spec-tecnica-destrabe-app.md) | Mapbox como proveedor de mapas                                     |
+| `backend`                       | [ADR-002](../architecture/spec-tecnica-destrabe-app.md) | Express y TypeScript en lugar de NestJS                            |
+| `backend`: tiempo real          | [ADR-004](../architecture/spec-tecnica-destrabe-app.md) | Socket.io en el mismo proceso                                      |
+| `backend`: logs                 | [ADR-018](./ADR-018-datos-fuera-del-log.md)             | Los datos sensibles no salen al log                                |
+| `backend`: errores              | [ADR-019](./ADR-019-errores-internos-genericos.md)      | Un 5xx responde un mensaje genérico con el `requestId`             |
+| `backend`: secretos             | [ADR-020](./ADR-020-secretos-en-tiempo-constante.md)    | Los secretos se comparan en tiempo constante                       |
+| `backend`: permisos             | [ADR-022](./ADR-022-lo-ajeno-responde-404.md)           | Lo ajeno responde 404, igual que lo que no existe                  |
+| `backend`: avisos               | [ADR-029](./ADR-029-avisos-solo-en-el-log.md)           | `notifyClient` solo escribe en el log durante la demo              |
+| Sesión e ingreso                | [ADR-003](./ADR-003-better-auth.md)                     | Better Auth con Postgres propio; `phoneNumber` se lee como `phone` |
+| Sesión e ingreso: SMS           | [ADR-008](../architecture/spec-tecnica-destrabe-app.md) | Plivo como proveedor del OTP                                       |
+| Sesión e ingreso: SMS           | [ADR-030](./ADR-030-plivo-sin-sdk.md)                   | API REST de Plivo, sin su SDK                                      |
+| Sesión e ingreso: SMS           | [ADR-009](./ADR-009-otp-moviles-colombianos.md)         | OTP solo a móviles colombianos                                     |
+| Sesión e ingreso: SMS           | [ADR-014](./ADR-014-limites-de-sms.md)                  | Límites y tope diario de envíos en Postgres                        |
+| Sesión e ingreso: SMS           | [ADR-017](./ADR-017-codigos-de-demo-y-pruebas.md)       | Cómo se entra a la demo y a las pruebas sin SMS                    |
+| Sesión e ingreso: IP            | [ADR-015](./ADR-015-ip-del-cliente.md)                  | La IP sale solo de proxies de confianza                            |
+| Sesión e ingreso: términos      | [ADR-027](./ADR-027-terminos-antes-del-registro.md)     | Sin aceptar los términos no se crea la cuenta                      |
+| Cuenta                          | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Borrar la cuenta la anonimiza                                      |
+| Invitaciones de operador        | [ADR-028](./ADR-028-invitaciones-de-operador.md)        | Invitación de un solo uso para un teléfono exacto                  |
+| Listas de datos propios         | [ADR-013](./ADR-013-identidad-desde-la-sesion.md)       | La identidad sale de la sesión, nunca de la consulta               |
+| Coordenadas y mapas             | [ADR-010](./ADR-010-coordenadas-en-colombia.md)         | Solo se aceptan puntos dentro de Colombia                          |
+| Servicios                       | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | Qué ve un operador antes y después de la asignación                |
+| Servicios: vencimiento          | [ADR-024](./ADR-024-expiracion-por-barrido.md)          | Los servicios vencen con un barrido en Postgres                    |
+| Servicios, cotizaciones y pagos | [ADR-023](./ADR-023-cambios-de-estado-condicionados.md) | Cada cambio de estado exige el estado de origen                    |
+| Cotizaciones y cercanos         | [ADR-025](./ADR-025-una-cotizacion-por-operador.md)     | Varias ofertas por servicio, una por operador                      |
+| Cotizaciones                    | [ADR-011](./ADR-011-aceptar-con-importe-visto.md)       | Se acepta con el importe que el cliente vio                        |
+| Cotizaciones y pagos            | [ADR-012](./ADR-012-comision-solo-en-backend.md)        | La comisión se calcula solo en el backend y se fija al aceptar     |
+| Pagos                           | [ADR-006](../architecture/spec-tecnica-destrabe-app.md) | Mercado Pago como pasarela                                         |
 
 ## Agregar uno
 

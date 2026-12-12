@@ -62,7 +62,13 @@ Express existente. Los detalles concretos surgidos en la fase de implementación
 - **Roles de usuario:** `additionalFields.role` (tipo `UserRole`, default `CLIENT`) sobre el
   modelo `User`; los roles se enforcean vía middleware `requireRole` (T7) y exponen tipado
   compartido en `shared` (T8).
-- **OTP SMS en prod:** `Plivo` (ADR-008) vía `client.messages.create`. En dev (`PLIVO_AUTH_ID`
+- **Campos que solo escribe el servidor:** `role`, `termsVersion`, `termsAcceptedAt` y
+  `deletedAt` llevan `input: false`. Sin eso, cualquiera podría darse un rol al registrarse o
+  en `update-user`. Un campo nuevo de este tipo debe llevarlo también.
+- **Correo temporal:** usa el dominio `.local` para no chocar con un registro por correo futuro.
+- **Filas caducadas:** Better Auth no borra las de `Session` y `Verification`. Lo hace cada hora
+  `backend/src/jobs/authCleanup.job.ts` (#25); sin él las tablas solo crecen.
+- **OTP SMS en prod:** `Plivo` (ADR-008) por su API REST (ADR-030). En dev (`PLIVO_AUTH_ID`
   ausente) `sendOtp` loggea el OTP a consola (sin llamada externa), capturable por tests.
 - **Sesión:** cookies firmadas por Better Auth (`session_token`). `GET /get-session` responde
   `200` con body `null` (no `401`) cuando no hay cookie activa. `POST /sign-out` setea
