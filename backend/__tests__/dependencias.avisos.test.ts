@@ -37,3 +37,15 @@ describe('effect sin el aviso GHSA-7589-6fvf-x4pw (#208)', () => {
     expect(versiones('effect').filter((v) => !v.startsWith('3.'))).toEqual([]);
   });
 });
+
+describe('semver sin el aviso GHSA-rfgr-cjwv-66j6 (#210)', () => {
+  it('la copia de la raíz es de la serie 7', () => {
+    expect(lock.packages['node_modules/semver']?.version).toMatch(/^7\./);
+  });
+
+  it('toda copia de la serie 7 es 7.8.6 o posterior', () => {
+    expect(
+      anteriores('semver', '7.8.6').filter((v) => v.startsWith('7.')),
+    ).toEqual([]);
+  });
+});
