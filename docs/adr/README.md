@@ -5,6 +5,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Zona                            | ADR                                                     | Qué decide                                                         |
 | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
 | Todo el repo                    | [ADR-007](../architecture/spec-tecnica-destrabe-app.md) | Monorepo con npm workspaces                                        |
+| Dependencias: Prisma            | [ADR-043](./ADR-043-effect-forzado-para-prisma.md)      | `effect` se fuerza por encima de la versión que pide Prisma        |
 | `app`                           | [ADR-001](../architecture/spec-tecnica-destrabe-app.md) | React Native con Expo                                              |
 | `app`: mapas                    | [ADR-005](../architecture/spec-tecnica-destrabe-app.md) | Mapbox como proveedor de mapas                                     |
 | `app`: mapas                    | [ADR-037](./ADR-037-ubicacion-gps-o-pin.md)             | El GPS propone el punto y la persona lo corrige                    |
