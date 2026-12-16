@@ -25,3 +25,15 @@ describe('versiones con avisos de seguridad corregidos (#188)', () => {
     expect(anteriores(nombre, minima)).toEqual([]);
   });
 });
+
+describe('effect sin el aviso GHSA-7589-6fvf-x4pw (#208)', () => {
+  it('toda copia es 3.22.1 o posterior', () => {
+    expect(versiones('effect')).not.toEqual([]);
+    expect(anteriores('effect', '3.22.1')).toEqual([]);
+  });
+
+  it('toda copia es de la serie 3', () => {
+    expect(versiones('effect')).not.toEqual([]);
+    expect(versiones('effect').filter((v) => !v.startsWith('3.'))).toEqual([]);
+  });
+});
