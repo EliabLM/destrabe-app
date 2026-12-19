@@ -18,6 +18,8 @@
     "db:up": "docker compose -f infra/docker-compose.dev.yml up -d postgres",
     "db:down": "docker compose -f infra/docker-compose.dev.yml down",
     "db:migrate": "prisma migrate dev --schema=backend/prisma/schema.prisma",
+    "verificar": "node scripts/verificar.mjs",
+    "verificar:apagar": "node scripts/verificar.mjs apagar",
     "lint": "eslint .",
     "lint:bajar-base": "eslint . --prune-suppressions",
     "lint:comentarios": "node scripts/base-comentarios.mjs",

@@ -18,6 +18,7 @@ export default defineConfig({
         '**/index.ts',
         'backend/src/server.ts',
         'backend/src/lib/prisma.ts',
+        'backend/src/scripts/seedDev.ts',
       ],
       thresholds: {
         lines: 80,

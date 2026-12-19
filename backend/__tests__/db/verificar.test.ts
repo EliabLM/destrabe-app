@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 // @ts-expect-error módulo .mjs sin tipos
 import * as verificar from '../../../scripts/verificar.mjs';
-import { prisma } from './helpers';
+import { prisma, resetDb } from './helpers';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -21,17 +21,25 @@ function puertoLibre(): Promise<number> {
 }
 
 function vivos(pgid: number): number[] {
-  const salida = execFileSync('ps', ['-eo', 'pid=,pgid='], {
+  const salida = execFileSync('ps', ['-eo', 'pid=,pgid=,stat='], {
     encoding: 'utf8',
   });
   return salida
     .split('\n')
-    .map((l) => l.trim().split(/\s+/).map(Number))
-    .filter(([, g]) => g === pgid)
-    .map(([p]) => p);
+    .map((l) => l.trim().split(/\s+/))
+    .filter(
+      ([, g, estado]) =>
+        Number(g) === pgid && estado && !estado.startsWith('Z'),
+    )
+    .map(([p]) => Number(p));
 }
 
 describe('verificar con base', () => {
+  afterAll(async () => {
+    await resetDb();
+    await prisma.$disconnect();
+  });
+
   afterEach(async () => {
     await verificar.apagar({ raiz }).catch(() => undefined);
   });
