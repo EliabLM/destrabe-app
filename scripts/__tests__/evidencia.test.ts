@@ -462,3 +462,168 @@ describe('capturar', () => {
     ).rejects.toThrow(/Playwright/);
   });
 });
+
+function pasosFalsos(opciones: { fallaEn?: string } = {}) {
+  const eventos: string[] = [];
+  const paso = (nombre: string) => async (a?: { raiz?: string }) => {
+    eventos.push(`${nombre} ${a?.raiz ?? ''}`.trim());
+    if (opciones.fallaEn === nombre) throw new Error(`falló ${nombre}`);
+  };
+  return {
+    eventos,
+    pasos: {
+      crearWorktree: async (ref: string) => {
+        eventos.push(`worktree ${ref}`);
+        return '/tmp/wt-base';
+      },
+      quitarWorktree: async (ruta: string) => {
+        eventos.push(`quitar ${ruta}`);
+      },
+      levantar: async (a: { raiz: string }) => {
+        eventos.push(`levantar ${a.raiz}`);
+        return { url: `url-de-${a.raiz}`, web: null };
+      },
+      apagar: paso('apagar'),
+      recorrer: async (a: { carpeta: string; url: string }) => {
+        eventos.push(`recorrer ${a.carpeta.split('/').pop()} ${a.url}`);
+        if (opciones.fallaEn === 'recorrer') throw new Error('falló recorrer');
+      },
+    },
+  };
+}
+
+describe('antesYDespues', () => {
+  it('levanta, recorre y apaga el commit base antes de tocar la rama, nunca dos a la vez', async () => {
+    const f = pasosFalsos();
+    await evidencia.antesYDespues({
+      raiz: '/repo',
+      ref: 'origin/main',
+      carpeta: '/ev',
+      ...f.pasos,
+    });
+    expect(f.eventos).toEqual([
+      'worktree origin/main',
+      'levantar /tmp/wt-base',
+      'recorrer antes url-de-/tmp/wt-base',
+      'apagar /tmp/wt-base',
+      'quitar /tmp/wt-base',
+      'levantar /repo',
+      'recorrer despues url-de-/repo',
+      'apagar /repo',
+    ]);
+  });
+
+  it('sin referencia base solo hace el después', async () => {
+    const f = pasosFalsos();
+    await evidencia.antesYDespues({
+      raiz: '/repo',
+      carpeta: '/ev',
+      ...f.pasos,
+    });
+    expect(f.eventos).toEqual([
+      'levantar /repo',
+      'recorrer evidencia url-de-/repo',
+      'apagar /repo',
+    ]);
+  });
+
+  it('si el recorrido del antes falla, apaga, quita el worktree y no levanta la rama', async () => {
+    const f = pasosFalsos({ fallaEn: 'recorrer' });
+    await expect(
+      evidencia.antesYDespues({
+        raiz: '/repo',
+        ref: 'origin/main',
+        carpeta: '/ev',
+        ...f.pasos,
+      }),
+    ).rejects.toThrow('falló recorrer');
+    expect(f.eventos).toEqual([
+      'worktree origin/main',
+      'levantar /tmp/wt-base',
+      'recorrer antes url-de-/tmp/wt-base',
+      'apagar /tmp/wt-base',
+      'quitar /tmp/wt-base',
+    ]);
+  });
+
+  it('si el recorrido del después falla, igual apaga', async () => {
+    const f = pasosFalsos({ fallaEn: 'recorrer' });
+    await expect(
+      evidencia.antesYDespues({ raiz: '/repo', carpeta: '/ev', ...f.pasos }),
+    ).rejects.toThrow('falló recorrer');
+    expect(f.eventos.at(-1)).toBe('apagar /repo');
+  });
+});
+
+describe('correrRecorrido', () => {
+  it('pasa al recorrido la API, las capturas y la consulta, y lo deja sin pasos si no exporta una función', async () => {
+    const api = await servidorFalso();
+    try {
+      const recorrido = join(carpeta, 'recorrido.mjs');
+      writeFileSync(
+        recorrido,
+        `export default async (ctx) => {
+          await ctx.llamar('GET', '/nada');
+          globalThis.__ctx = Object.keys(ctx).sort();
+        };`,
+      );
+      await evidencia.correrRecorrido({
+        recorrido,
+        url: api.url,
+        carpeta: join(carpeta, 'despues'),
+        raiz,
+      });
+      expect((globalThis as unknown as { __ctx: string[] }).__ctx).toEqual([
+        'api',
+        'capturar',
+        'carpeta',
+        'consultar',
+        'entrar',
+        'llamar',
+        'url',
+        'web',
+      ]);
+      expect(readdirSync(join(carpeta, 'despues'))).toEqual([
+        '01-GET-nada.txt',
+      ]);
+
+      const vacio = join(carpeta, 'vacio.mjs');
+      writeFileSync(vacio, 'export const x = 1;');
+      await expect(
+        evidencia.correrRecorrido({
+          recorrido: vacio,
+          url: api.url,
+          carpeta,
+          raiz,
+        }),
+      ).rejects.toThrow(/export default/);
+    } finally {
+      await api.cerrar();
+    }
+  });
+});
+
+describe('leerArgumentos', () => {
+  it('lee el recorrido, la base y la carpeta', () => {
+    expect(
+      evidencia.leerArgumentos(['r.mjs', '--base', 'origin/main', '--web']),
+    ).toEqual({
+      orden: 'recorrer',
+      recorrido: 'r.mjs',
+      ref: 'origin/main',
+      carpeta: undefined,
+      web: true,
+      sinBase: false,
+    });
+    expect(evidencia.leerArgumentos(['consulta', 'select 1', 'uno'])).toEqual({
+      orden: 'consulta',
+      sql: 'select 1',
+      nombre: 'uno',
+    });
+  });
+
+  it('exige el recorrido y el valor de --base', () => {
+    expect(() => evidencia.leerArgumentos([])).toThrow(/Uso/);
+    expect(() => evidencia.leerArgumentos(['r.mjs', '--base'])).toThrow(/Uso/);
+  });
+});
