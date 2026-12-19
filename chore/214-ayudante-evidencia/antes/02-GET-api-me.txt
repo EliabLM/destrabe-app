@@ -1,0 +1,7 @@
+GET /api/me
+Estado: 401
+Enviado: (sin cuerpo)
+Recibido: {
+  "error": "Unauthorized",
+  "code": "UNAUTHORIZED"
+}
