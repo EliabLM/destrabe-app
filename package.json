@@ -20,6 +20,7 @@
     "db:migrate": "prisma migrate dev --schema=backend/prisma/schema.prisma",
     "verificar": "node scripts/verificar.mjs",
     "verificar:apagar": "node scripts/verificar.mjs apagar",
+    "evidencia": "node scripts/evidencia.mjs",
     "lint": "eslint .",
     "lint:bajar-base": "eslint . --prune-suppressions",
     "lint:comentarios": "node scripts/base-comentarios.mjs",

@@ -104,6 +104,34 @@ npm run verificar:apagar          # apaga la API (y el frontend) por PID
 - `db:up` necesita Docker y el puerto 5432 libre. Con otra base local con PostGIS, exporte `VERIFICAR_DATABASE_URL` (solo `localhost` o `127.0.0.1`) y se omite `db:up`.
 - Las decisiones están en [ADR-044](./docs/adr/ADR-044-verificacion-local-aislada.md).
 
+## Dejar evidencia del cambio
+
+Con la API levantada (`npm run verificar`), el ayudante recorre el cambio y guarda la evidencia en `.verificar/evidencia/` (ignorada por git). El recorrido es un módulo `.mjs` que escribe el dev **fuera del repo**:
+
+```js
+export default async ({ entrar, llamar, capturar, consultar }) => {
+  await entrar('+573000000001');
+  await llamar('GET', '/api/me');
+  await capturar([
+    { nombre: 'Aviso de privacidad', ruta: '/legal/privacidad' },
+  ]);
+  await consultar('select "phoneNumber", role from "User" limit 5', 'usuarios');
+};
+```
+
+```bash
+npm run evidencia -- /ruta/recorrido.mjs # levanta la API, corre el recorrido y la apaga
+npm run evidencia -- /ruta/recorrido.mjs --base origin/main    # antes/ (commit base) y despues/ (esta rama), en secuencia
+npm run evidencia -- consulta 'select count(*) from "User"' usuarios   # una consulta suelta
+~/org/CLAUDE-VM/scripts/subir-evidencia.sh destrabe-app <rama> .verificar/evidencia
+```
+
+- `npm run evidencia -- <recorrido>` levanta la API, corre el recorrido y la apaga; acepta `--web` y `--sin-base` como `verificar`, y `--carpeta` para otro destino.
+- `llamar` guarda `NN-MÉTODO-ruta.txt` con estado, cuerpo enviado y recibido; los tokens, el código del OTP enviado y los campos de contraseña quedan tapados. `entrar` usa el OTP de prueba (`123456`).
+- `capturar` saca página completa en laptop (1366 px) y celular (390 px), con el nombre `pantalla-laptop-1366.png`. Playwright se busca según el [ADR-045](./docs/adr/ADR-045-ayudante-de-evidencia.md) (variable `PLAYWRIGHT_MODULOS`).
+- `consultar` y `consulta` corren solo `SELECT` contra la base local y guardan `consulta-<nombre>.txt`. Necesitan `psql`.
+- Con `--base`, el commit base se abre en un worktree temporal que se borra al terminar; nunca hay dos servidores a la vez.
+
 Health check: `GET http://localhost:3000/health` → `{ "status": "ok" }`.
 
 ## Autenticación (OTP teléfono)
