@@ -1,0 +1,26 @@
+$ npm run verificar -- --sin-base
+API lista en http://localhost:3301
+PID: 1496887
+Para apagar: npm run verificar:apagar
+
+$ curl -s -o /dev/null -w "%{http_code}" localhost:3301/health/live
+200
+
+$ npm run verificar -- --sin-base   (segunda vez)
+Este worktree ya tiene la API levantada (PID 1496887). Apágala con npm run verificar:apagar.
+
+$ npm run verificar:apagar
+API apagada: no queda ningún proceso de este worktree.
+
+$ ss -ltn | grep -c :3301
+0
+
+$ npm run verificar:apagar  (sin nada levantado)
+No hay nada levantado en este worktree.
+
+$ npm run verificar -- --web --sin-base
+No hay frontend web: el workspace frontend no tiene package.json.
+
+$ npm run verificar   (en el VPS, sin acceso a Docker)
+npm run db:up falló:
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
