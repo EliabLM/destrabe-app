@@ -1,0 +1,6 @@
+GET /health/live
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "status": "ok"
+}
