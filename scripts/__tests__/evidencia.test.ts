@@ -298,6 +298,21 @@ describe('consultar', () => {
     expect(texto).not.toContain('localhost');
   });
 
+  it('quita el parámetro schema de Prisma, que psql no entiende', async () => {
+    const recibidos: string[][] = [];
+    await evidencia.consultar({
+      sql: 'select 1',
+      nombre: 's',
+      carpeta,
+      databaseUrl: `${url}?schema=public&sslmode=disable`,
+      ejecutar: (args: string[]) => {
+        recibidos.push(args);
+        return '1';
+      },
+    });
+    expect(recibidos[0]?.[0]).toBe(`${url}?sslmode=disable`);
+  });
+
   it('tapa los tokens que aparezcan en el resultado', async () => {
     const ruta = await evidencia.consultar({
       sql: 'select 1',
