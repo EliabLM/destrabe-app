@@ -120,7 +120,7 @@ export default async ({ entrar, llamar, capturar, consultar }) => {
 ```
 
 ```bash
-npm run evidencia -- /ruta/recorrido.mjs                       # evidencia del cambio, ya levantada o no, en la carpeta de evidencia
+npm run evidencia -- /ruta/recorrido.mjs # levanta la API, corre el recorrido y la apaga
 npm run evidencia -- /ruta/recorrido.mjs --base origin/main    # antes/ (commit base) y despues/ (esta rama), en secuencia
 npm run evidencia -- consulta 'select count(*) from "User"' usuarios   # una consulta suelta
 ~/org/CLAUDE-VM/scripts/subir-evidencia.sh destrabe-app <rama> .verificar/evidencia
