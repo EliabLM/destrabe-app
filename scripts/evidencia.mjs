@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { DATABASE_URL_LOCAL, hostEsLocal } from './verificar.mjs';
 
@@ -202,4 +204,58 @@ export async function consultar({
     `${consulta};\n\n${tapar(String(resultado)).trimEnd()}\n`,
   );
   return ruta;
+}
+
+export async function cargarPlaywright({
+  carpetas = [
+    process.env.PLAYWRIGHT_MODULOS,
+    join(homedir(), '.local/share/qa-playwright/node_modules'),
+    join(process.cwd(), 'node_modules'),
+  ].filter(Boolean),
+} = {}) {
+  for (const carpeta of carpetas) {
+    try {
+      const requerir = createRequire(join(carpeta, 'x.js'));
+      return requerir(join(carpeta, 'playwright'));
+    } catch {
+      continue;
+    }
+  }
+  throw new ErrorEvidencia(
+    `No se encontró Playwright. Busqué en: ${carpetas.join(', ')}. Indique la carpeta con PLAYWRIGHT_MODULOS.`,
+  );
+}
+
+export async function capturar({ pantallas, url, carpeta, playwright }) {
+  const { chromium } = playwright ?? (await cargarPlaywright());
+  mkdirSync(carpeta, { recursive: true });
+  const rutas = [];
+  const navegador = await chromium.launch();
+  try {
+    for (const pantalla of pantallas) {
+      for (const tamano of TAMANOS) {
+        const contexto = await navegador.newContext({
+          viewport: { width: tamano.ancho, height: tamano.alto },
+        });
+        try {
+          const pagina = await contexto.newPage();
+          await pagina.goto(`${url}${pantalla.ruta}`, {
+            waitUntil: 'networkidle',
+          });
+          if (pantalla.preparar) await pantalla.preparar(pagina);
+          const ruta = join(
+            carpeta,
+            nombreCaptura(pantalla.nombre, tamano.nombre),
+          );
+          await pagina.screenshot({ path: ruta, fullPage: true });
+          rutas.push(ruta);
+        } finally {
+          await contexto.close();
+        }
+      }
+    }
+  } finally {
+    await navegador.close();
+  }
+  return rutas;
 }
