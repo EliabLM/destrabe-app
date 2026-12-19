@@ -1,9 +1,28 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
-import { DATABASE_URL_LOCAL, hostEsLocal } from './verificar.mjs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import {
+  CODIGO_PRUEBA,
+  DATABASE_URL_LOCAL,
+  ErrorVerificar,
+  PUERTO_API,
+  apagar,
+  hostEsLocal,
+  levantar,
+  raizDelWorktree,
+} from './verificar.mjs';
 
 export class ErrorEvidencia extends Error {}
 
@@ -258,4 +277,180 @@ export async function capturar({ pantallas, url, carpeta, playwright }) {
     await navegador.close();
   }
   return rutas;
+}
+
+const MODULOS_COMPARTIDOS = ['', 'backend', 'shared', 'app'];
+
+async function crearWorktreeTemporal(ref, raiz) {
+  const ruta = mkdtempSync(join(tmpdir(), 'evidencia-base-'));
+  execFileSync('git', ['worktree', 'add', '--detach', ruta, ref], {
+    cwd: raiz,
+    stdio: 'pipe',
+  });
+  for (const sub of MODULOS_COMPARTIDOS) {
+    const origen = join(raiz, sub, 'node_modules');
+    if (existsSync(origen) && existsSync(join(ruta, sub))) {
+      symlinkSync(origen, join(ruta, sub, 'node_modules'));
+    }
+  }
+  return ruta;
+}
+
+async function quitarWorktreeTemporal(ruta, raiz) {
+  for (const sub of MODULOS_COMPARTIDOS) {
+    try {
+      unlinkSync(join(ruta, sub, 'node_modules'));
+    } catch {
+      continue;
+    }
+  }
+  execFileSync('git', ['worktree', 'remove', '--force', ruta], {
+    cwd: raiz,
+    stdio: 'pipe',
+  });
+}
+
+export async function antesYDespues({
+  raiz,
+  ref,
+  carpeta,
+  web = false,
+  sinBase = false,
+  crearWorktree = (r) => crearWorktreeTemporal(r, raiz),
+  quitarWorktree = (ruta) => quitarWorktreeTemporal(ruta, raiz),
+  levantar: subir = levantar,
+  apagar: bajar = apagar,
+  recorrer,
+}) {
+  async function fase(carpetaRaiz, destino) {
+    const servidor = await subir({ raiz: carpetaRaiz, web, sinBase });
+    try {
+      await recorrer({
+        raiz: carpetaRaiz,
+        url: servidor.url,
+        web: servidor.web,
+        carpeta: destino,
+      });
+    } finally {
+      await bajar({ raiz: carpetaRaiz });
+    }
+  }
+
+  if (ref === undefined) {
+    await fase(raiz, carpeta);
+    return;
+  }
+  const base = await crearWorktree(ref);
+  try {
+    await fase(base, join(carpeta, 'antes'));
+  } finally {
+    await quitarWorktree(base);
+  }
+  await fase(raiz, join(carpeta, 'despues'));
+}
+
+export async function correrRecorrido({
+  recorrido,
+  url,
+  web = null,
+  carpeta,
+  raiz,
+}) {
+  const modulo = await import(pathToFileURL(resolve(recorrido)).href);
+  if (typeof modulo.default !== 'function') {
+    throw new ErrorEvidencia(
+      `El recorrido ${recorrido} debe tener export default async (ctx) => { ... }.`,
+    );
+  }
+  const api = crearEvidencia({ url, carpeta, raiz, codigo: CODIGO_PRUEBA });
+  await modulo.default({
+    api,
+    entrar: api.entrar,
+    llamar: api.llamar,
+    capturar: (pantallas) => capturar({ pantallas, url: web ?? url, carpeta }),
+    consultar: (sql, nombre) => consultar({ sql, nombre, carpeta }),
+    url,
+    web,
+    carpeta,
+  });
+}
+
+const USO =
+  'Uso: npm run evidencia -- <recorrido.mjs> [--base <ref>] [--carpeta <dir>] [--web] [--sin-base]\n' +
+  '     npm run evidencia -- consulta "<select ...>" [nombre]';
+
+export function leerArgumentos(argv) {
+  const [primero, ...resto] = argv;
+  if (primero === 'consulta') {
+    const [sql, nombre = 'consulta'] = resto;
+    if (!sql) throw new ErrorEvidencia(USO);
+    return { orden: 'consulta', sql, nombre };
+  }
+  if (!primero || primero.startsWith('--')) throw new ErrorEvidencia(USO);
+  const valor = (bandera) => {
+    const i = resto.indexOf(bandera);
+    if (i === -1) return undefined;
+    const v = resto[i + 1];
+    if (!v || v.startsWith('--')) throw new ErrorEvidencia(USO);
+    return v;
+  };
+  return {
+    orden: 'recorrer',
+    recorrido: primero,
+    ref: valor('--base'),
+    carpeta: valor('--carpeta'),
+    web: resto.includes('--web'),
+    sinBase: resto.includes('--sin-base'),
+  };
+}
+
+function listar(carpeta) {
+  return readdirSync(carpeta, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => join(e.parentPath, e.name));
+}
+
+export async function main(argv, raiz = raizDelWorktree()) {
+  try {
+    const args = leerArgumentos(argv);
+    const carpeta = resolve(raiz, args.carpeta ?? CARPETA_EVIDENCIA);
+    if (args.orden === 'consulta') {
+      const ruta = await consultar({
+        sql: args.sql,
+        nombre: args.nombre,
+        carpeta,
+      });
+      console.log(readFileSync(ruta, 'utf8'));
+      console.log(`Guardada en ${ruta}`);
+      return 0;
+    }
+    await antesYDespues({
+      raiz,
+      ref: args.ref,
+      carpeta,
+      web: args.web,
+      sinBase: args.sinBase,
+      recorrer: ({ raiz: donde, url, web, carpeta: destino }) =>
+        correrRecorrido({
+          recorrido: args.recorrido,
+          url,
+          web,
+          carpeta: destino,
+          raiz: donde,
+        }),
+    });
+    console.log(`Evidencia en ${carpeta}:`);
+    for (const archivo of listar(carpeta)) console.log(`  ${archivo}`);
+    return 0;
+  } catch (error) {
+    if (error instanceof ErrorEvidencia || error instanceof ErrorVerificar) {
+      console.error(error.message);
+      return 1;
+    }
+    throw error;
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  process.exitCode = await main(process.argv.slice(2));
 }

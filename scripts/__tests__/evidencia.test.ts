@@ -522,7 +522,7 @@ describe('antesYDespues', () => {
     });
     expect(f.eventos).toEqual([
       'levantar /repo',
-      'recorrer evidencia url-de-/repo',
+      'recorrer ev url-de-/repo',
       'apagar /repo',
     ]);
   });
