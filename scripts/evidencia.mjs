@@ -5,8 +5,9 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
+  rmSync,
   symlinkSync,
-  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -279,30 +280,48 @@ export async function capturar({ pantallas, url, carpeta, playwright }) {
   return rutas;
 }
 
-const MODULOS_COMPARTIDOS = ['', 'backend', 'shared', 'app'];
+const CARPETAS_DE_PAQUETES = ['backend', 'shared', 'app'];
 
-async function crearWorktreeTemporal(ref, raiz) {
+function compartirDependencias(raiz, ruta) {
+  const origen = join(raiz, 'node_modules');
+  if (existsSync(origen)) {
+    const destino = join(ruta, 'node_modules');
+    mkdirSync(destino);
+    for (const entrada of readdirSync(origen)) {
+      if (entrada === '@destrabe') continue;
+      symlinkSync(join(origen, entrada), join(destino, entrada));
+    }
+    const propios = join(origen, '@destrabe');
+    if (existsSync(propios)) {
+      mkdirSync(join(destino, '@destrabe'));
+      for (const nombre of readdirSync(propios)) {
+        const carpeta = basename(realpathSync(join(propios, nombre)));
+        symlinkSync(join(ruta, carpeta), join(destino, '@destrabe', nombre));
+      }
+    }
+  }
+  for (const sub of CARPETAS_DE_PAQUETES) {
+    const modulos = join(raiz, sub, 'node_modules');
+    if (existsSync(modulos) && existsSync(join(ruta, sub))) {
+      symlinkSync(modulos, join(ruta, sub, 'node_modules'));
+    }
+  }
+}
+
+export async function crearWorktreeTemporal(ref, raiz) {
   const ruta = mkdtempSync(join(tmpdir(), 'evidencia-base-'));
   execFileSync('git', ['worktree', 'add', '--detach', ruta, ref], {
     cwd: raiz,
     stdio: 'pipe',
   });
-  for (const sub of MODULOS_COMPARTIDOS) {
-    const origen = join(raiz, sub, 'node_modules');
-    if (existsSync(origen) && existsSync(join(ruta, sub))) {
-      symlinkSync(origen, join(ruta, sub, 'node_modules'));
-    }
-  }
+  compartirDependencias(raiz, ruta);
   return ruta;
 }
 
-async function quitarWorktreeTemporal(ruta, raiz) {
-  for (const sub of MODULOS_COMPARTIDOS) {
-    try {
-      unlinkSync(join(ruta, sub, 'node_modules'));
-    } catch {
-      continue;
-    }
+export async function quitarWorktreeTemporal(ruta, raiz) {
+  rmSync(join(ruta, 'node_modules'), { recursive: true, force: true });
+  for (const sub of CARPETAS_DE_PAQUETES) {
+    rmSync(join(ruta, sub, 'node_modules'), { force: true });
   }
   execFileSync('git', ['worktree', 'remove', '--force', ruta], {
     cwd: raiz,
@@ -430,6 +449,12 @@ export async function main(argv, raiz = raizDelWorktree()) {
       carpeta,
       web: args.web,
       sinBase: args.sinBase,
+      levantar: (a) =>
+        levantar({
+          ...a,
+          databaseUrl: process.env.VERIFICAR_DATABASE_URL,
+          puerto: Number(process.env.VERIFICAR_PUERTO ?? PUERTO_API),
+        }),
       recorrer: ({ raiz: donde, url, web, carpeta: destino }) =>
         correrRecorrido({
           recorrido: args.recorrido,
