@@ -20,14 +20,17 @@ function puertoLibre(): Promise<number> {
 }
 
 function vivos(pgid: number): number[] {
-  const salida = execFileSync('ps', ['-eo', 'pid=,pgid='], {
+  const salida = execFileSync('ps', ['-eo', 'pid=,pgid=,stat='], {
     encoding: 'utf8',
   });
   return salida
     .split('\n')
-    .map((l) => l.trim().split(/\s+/).map(Number))
-    .filter(([, g]) => g === pgid)
-    .map(([p]) => p);
+    .map((l) => l.trim().split(/\s+/))
+    .filter(
+      ([, g, estado]) =>
+        Number(g) === pgid && estado && !estado.startsWith('Z'),
+    )
+    .map(([p]) => Number(p));
 }
 
 async function responde(url: string): Promise<number | null> {
