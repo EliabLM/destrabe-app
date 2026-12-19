@@ -220,6 +220,21 @@ describe('llamar y entrar', () => {
     }
   });
 
+  it('deja a la vista el código de error recibido y tapa el código enviado', async () => {
+    const ev = evidencia.crearEvidencia({
+      url: 'http://127.0.0.1:1',
+      carpeta,
+      fetch: async () =>
+        new Response(JSON.stringify({ error: 'x', code: 'UNAUTHORIZED' }), {
+          status: 401,
+        }),
+    });
+    await ev.llamar('POST', '/algo', { code: '123456' });
+    const texto = readFileSync(join(carpeta, '01-POST-algo.txt'), 'utf8');
+    expect(texto).toContain('UNAUTHORIZED');
+    expect(texto).not.toContain('123456');
+  });
+
   it('falla con un mensaje claro si el ingreso no devuelve sesión', async () => {
     const ev = evidencia.crearEvidencia({
       url: 'http://127.0.0.1:1',
