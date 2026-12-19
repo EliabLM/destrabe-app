@@ -1,0 +1,236 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { type IncomingMessage, createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+// @ts-expect-error módulo .mjs sin tipos
+import * as evidencia from '../evidencia.mjs';
+
+const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const TOKEN = 'abc123SECRETO456tokenfirmadoLARGO789';
+const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c3VhcmlvIn0.firmaDelTokenXYZ';
+
+let carpeta: string;
+
+beforeEach(() => {
+  carpeta = mkdtempSync(join(tmpdir(), 'evidencia-'));
+});
+
+afterEach(() => {
+  rmSync(carpeta, { recursive: true, force: true });
+});
+
+function textos(): string {
+  return readdirSync(carpeta, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => readFileSync(join(e.parentPath, e.name), 'utf8'))
+    .join('\n');
+}
+
+function leerCuerpo(req: IncomingMessage): Promise<string> {
+  return new Promise((ok) => {
+    let cuerpo = '';
+    req.on('data', (c) => (cuerpo += c));
+    req.on('end', () => ok(cuerpo));
+  });
+}
+
+type Visto = { metodo?: string; ruta?: string; auth?: string; cuerpo: string };
+
+async function servidorFalso() {
+  const vistos: Visto[] = [];
+  const servidor = createServer(async (req, res) => {
+    const cuerpo = await leerCuerpo(req);
+    vistos.push({
+      metodo: req.method,
+      ruta: req.url,
+      auth: req.headers.authorization,
+      cuerpo,
+    });
+    if (req.url === '/api/auth/phone-number/send-otp') {
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ message: 'enviado' }));
+    } else if (req.url === '/api/auth/phone-number/verify') {
+      res.setHeader('content-type', 'application/json');
+      res.setHeader('set-auth-token', TOKEN);
+      res.end(JSON.stringify({ status: true, token: JWT, user: { id: 'u1' } }));
+    } else if (req.url === '/api/me') {
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ id: 'u1', accessToken: TOKEN }));
+    } else {
+      res.statusCode = 404;
+      res.end('no existe');
+    }
+  });
+  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const { port } = servidor.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    vistos,
+    cerrar: () => new Promise((ok) => servidor.close(ok)),
+  };
+}
+
+describe('tapar', () => {
+  it('tapa Bearer y JWT dentro de un texto', () => {
+    const salida = evidencia.tapar(`va Bearer ${TOKEN} y ${JWT} fin`);
+    expect(salida).not.toContain(TOKEN);
+    expect(salida).not.toContain('eyJ');
+    expect(salida).toContain('[TAPADO]');
+  });
+
+  it('tapa el valor de las claves de token y de código, a cualquier hondura', () => {
+    const salida = evidencia.tapar({
+      token: 'a',
+      user: {
+        accessToken: 'b',
+        refreshToken: 'c',
+        idToken: 'd',
+        nombre: 'Ana',
+      },
+      lista: [{ code: '123456' }],
+    });
+    expect(salida).toEqual({
+      token: '[TAPADO]',
+      user: {
+        accessToken: '[TAPADO]',
+        refreshToken: '[TAPADO]',
+        idToken: '[TAPADO]',
+        nombre: 'Ana',
+      },
+      lista: [{ code: '[TAPADO]' }],
+    });
+  });
+
+  it('renombra las claves que nombran contraseñas, secretos, cookies o autorización', () => {
+    const salida = JSON.stringify(
+      evidencia.tapar({
+        password: 'x',
+        clientSecret: 'y',
+        cookie: 'z',
+        authorization: 'w',
+        apiKey: 'v',
+      }),
+    );
+    expect(salida).not.toMatch(/password|secret|cookie|authorization|apikey/i);
+    expect(salida).toContain('campo-tapado');
+  });
+
+  it('deja intacto lo que no es sensible', () => {
+    expect(evidencia.tapar({ status: 'PENDING', n: 3 })).toEqual({
+      status: 'PENDING',
+      n: 3,
+    });
+  });
+});
+
+describe('nombres', () => {
+  it('la captura dice pantalla y tamaño', () => {
+    expect(evidencia.nombreCaptura('Legal Privacidad', 'laptop')).toBe(
+      'legal-privacidad-laptop-1366.png',
+    );
+    expect(evidencia.nombreCaptura('inicio', 'celular')).toBe(
+      'inicio-celular-390.png',
+    );
+  });
+
+  it('la llamada lleva su número, método y ruta', () => {
+    expect(evidencia.nombreLlamada(1, 'GET', '/health/live')).toBe(
+      '01-GET-health-live.txt',
+    );
+    expect(evidencia.nombreLlamada(12, 'post', '/api/me?x=1')).toBe(
+      '12-POST-api-me-x-1.txt',
+    );
+  });
+
+  it('los tamaños son los de Qa', () => {
+    expect(evidencia.TAMANOS).toEqual([
+      { nombre: 'laptop', ancho: 1366, alto: 768 },
+      { nombre: 'celular', ancho: 390, alto: 844 },
+    ]);
+  });
+});
+
+describe('llamar y entrar', () => {
+  it('guarda cada llamada con método, ruta, estado y respuesta', async () => {
+    const api = await servidorFalso();
+    try {
+      const ev = evidencia.crearEvidencia({ url: api.url, carpeta });
+      const r = await ev.llamar('GET', '/nada');
+      expect(r.status).toBe(404);
+      const archivo = readFileSync(join(carpeta, '01-GET-nada.txt'), 'utf8');
+      expect(archivo).toContain('GET /nada');
+      expect(archivo).toContain('Estado: 404');
+      expect(archivo).toContain('no existe');
+    } finally {
+      await api.cerrar();
+    }
+  });
+
+  it('entra con el código de prueba y no deja el token en ningún archivo ni en el resultado', async () => {
+    const api = await servidorFalso();
+    try {
+      const ev = evidencia.crearEvidencia({
+        url: api.url,
+        carpeta,
+        terminos: '2026-12-06',
+      });
+      const sesion = await ev.entrar('+573000000001');
+      expect(JSON.stringify(sesion)).not.toContain(TOKEN);
+      expect(JSON.stringify(sesion)).not.toContain(JWT);
+
+      const verificacion = JSON.parse(
+        api.vistos.find((v) => v.ruta === '/api/auth/phone-number/verify')!
+          .cuerpo,
+      );
+      expect(verificacion).toEqual({
+        phoneNumber: '+573000000001',
+        code: '123456',
+        acceptedTermsVersion: '2026-12-06',
+      });
+
+      await ev.llamar('GET', '/api/me');
+      expect(api.vistos.at(-1)?.auth).toBe(`Bearer ${TOKEN}`);
+
+      const todo = textos();
+      expect(todo).not.toContain(TOKEN);
+      expect(todo).not.toContain(JWT);
+      expect(todo).not.toContain('123456');
+      expect(todo).toContain('[TAPADO]');
+      expect(todo).not.toMatch(/authorization:|bearer |set-cookie|cookie:/i);
+      expect(readdirSync(carpeta).sort()).toEqual([
+        '01-POST-api-auth-phone-number-send-otp.txt',
+        '02-POST-api-auth-phone-number-verify.txt',
+        '03-GET-api-me.txt',
+      ]);
+    } finally {
+      await api.cerrar();
+    }
+  });
+
+  it('falla con un mensaje claro si el ingreso no devuelve sesión', async () => {
+    const ev = evidencia.crearEvidencia({
+      url: 'http://127.0.0.1:1',
+      carpeta,
+      fetch: async () => new Response('{}', { status: 400 }),
+    });
+    await expect(ev.entrar('+573000000009')).rejects.toThrow(
+      /no se pudo entrar/i,
+    );
+  });
+});
+
+describe('carpeta de evidencia', () => {
+  it('git la ignora', () => {
+    const salida = execFileSync(
+      'git',
+      ['check-ignore', '.verificar/evidencia/antes/01-GET-health.txt'],
+      { cwd: raiz, encoding: 'utf8' },
+    );
+    expect(salida).toContain('.verificar/evidencia');
+    expect(evidencia.CARPETA_EVIDENCIA).toBe('.verificar/evidencia');
+  });
+});
