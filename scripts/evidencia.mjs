@@ -208,8 +208,10 @@ export async function consultar({
     );
   }
   const consulta = validarConsulta(sql);
+  const direccion = new URL(databaseUrl);
+  direccion.searchParams.delete('schema');
   const resultado = await ejecutar(
-    [databaseUrl, '-X', '-v', 'ON_ERROR_STOP=1', '-c', consulta],
+    [direccion.href, '-X', '-v', 'ON_ERROR_STOP=1', '-c', consulta],
     {
       PATH: process.env.PATH ?? '',
       HOME: process.env.HOME ?? '',
