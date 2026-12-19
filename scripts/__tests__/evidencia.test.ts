@@ -234,3 +234,109 @@ describe('carpeta de evidencia', () => {
     expect(evidencia.CARPETA_EVIDENCIA).toBe('.verificar/evidencia');
   });
 });
+
+describe('validarConsulta', () => {
+  it.each([
+    'select 1',
+    'SELECT id, status FROM "ServiceRequest" ORDER BY id;',
+    'with a as (select 1 as n) select n from a',
+  ])('acepta %s', (sql) => {
+    expect(evidencia.validarConsulta(sql)).not.toMatch(/;$/);
+  });
+
+  it.each([
+    '',
+    'insert into x values (1)',
+    'update "User" set name = \'x\'',
+    'delete from "User"',
+    'drop table "User"',
+    'select 1; drop table "User"',
+    'with a as (delete from "User" returning id) select * from a',
+    'select 1 -- y borra',
+    'select /* x */ 1',
+    'select pg_sleep(1)',
+    'copy "User" to program \'ls\'',
+  ])('rechaza %j', (sql) => {
+    expect(() => evidencia.validarConsulta(sql)).toThrow(/solo lectura|vacía/i);
+  });
+});
+
+describe('consultar', () => {
+  const url = 'postgresql://destrabe:clave@localhost:5432/destrabe_db';
+
+  it('corre en modo solo lectura y guarda la consulta con su resultado, sin la dirección de la base', async () => {
+    const llamadas: { args: string[]; env: Record<string, string> }[] = [];
+    const ruta = await evidencia.consultar({
+      sql: 'select id, status from "ServiceRequest";',
+      nombre: 'solicitudes',
+      carpeta,
+      databaseUrl: url,
+      ejecutar: (args: string[], env: Record<string, string>) => {
+        llamadas.push({ args, env });
+        return ' id | status\n----+--------\n  1 | PENDING\n(1 row)\n';
+      },
+    });
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0]?.env.PGOPTIONS).toContain(
+      'default_transaction_read_only=on',
+    );
+    expect(llamadas[0]?.args).toContain(url);
+    expect(ruta).toBe(join(carpeta, 'consulta-solicitudes.txt'));
+    const texto = readFileSync(ruta, 'utf8');
+    expect(texto).toContain('select id, status from "ServiceRequest"');
+    expect(texto).toContain('PENDING');
+    expect(texto).not.toContain('clave');
+    expect(texto).not.toContain('localhost');
+  });
+
+  it('tapa los tokens que aparezcan en el resultado', async () => {
+    const ruta = await evidencia.consultar({
+      sql: 'select 1',
+      nombre: 't',
+      carpeta,
+      databaseUrl: url,
+      ejecutar: () => ` x\n---\n Bearer ${TOKEN}\n ${JWT}\n`,
+    });
+    const texto = readFileSync(ruta, 'utf8');
+    expect(texto).not.toContain(TOKEN);
+    expect(texto).not.toContain('eyJ');
+  });
+
+  it('no toca una base que no es local ni corre una consulta de escritura', async () => {
+    let corrio = false;
+    const ejecutar = () => {
+      corrio = true;
+      return '';
+    };
+    await expect(
+      evidencia.consultar({
+        sql: 'select 1',
+        nombre: 'x',
+        carpeta,
+        databaseUrl: 'postgresql://u:p@db.interna:5432/x',
+        ejecutar,
+      }),
+    ).rejects.toThrow(/local/i);
+    await expect(
+      evidencia.consultar({
+        sql: 'delete from "User"',
+        nombre: 'x',
+        carpeta,
+        databaseUrl: url,
+        ejecutar,
+      }),
+    ).rejects.toThrow(/solo lectura/i);
+    expect(corrio).toBe(false);
+  });
+
+  it('usa un nombre seguro para el archivo', async () => {
+    const ruta = await evidencia.consultar({
+      sql: 'select 1',
+      nombre: '../../Fuera de la carpeta',
+      carpeta,
+      databaseUrl: url,
+      ejecutar: () => '1',
+    });
+    expect(dirname(ruta)).toBe(carpeta);
+  });
+});
