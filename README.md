@@ -127,7 +127,7 @@ npm run evidencia -- consulta 'select count(*) from "User"' usuarios   # una con
 ```
 
 - `npm run evidencia -- <recorrido>` levanta la API, corre el recorrido y la apaga; acepta `--web` y `--sin-base` como `verificar`, y `--carpeta` para otro destino.
-- `llamar` guarda `NN-MÉTODO-ruta.txt` con estado, cuerpo enviado y recibido; los tokens, el código del OTP y los campos de contraseña quedan tapados. `entrar` usa el OTP de prueba (`123456`).
+- `llamar` guarda `NN-MÉTODO-ruta.txt` con estado, cuerpo enviado y recibido; los tokens, el código del OTP enviado y los campos de contraseña quedan tapados. `entrar` usa el OTP de prueba (`123456`).
 - `capturar` saca página completa en laptop (1366 px) y celular (390 px), con el nombre `pantalla-laptop-1366.png`. Playwright se busca según el [ADR-045](./docs/adr/ADR-045-ayudante-de-evidencia.md) (variable `PLAYWRIGHT_MODULOS`).
 - `consultar` y `consulta` corren solo `SELECT` contra la base local y guardan `consulta-<nombre>.txt`. Necesitan `psql`.
 - Con `--base`, el commit base se abre en un worktree temporal que se borra al terminar; nunca hay dos servidores a la vez.

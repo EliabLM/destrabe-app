@@ -43,17 +43,21 @@ const PATRONES_EN_TEXTO = [
   /eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]+\.?[A-Za-z0-9_-]*/g,
 ];
 
-export function tapar(valor) {
+export function tapar(valor, { codigo = true } = {}) {
   if (typeof valor === 'string') {
     return PATRONES_EN_TEXTO.reduce((t, p) => t.replace(p, TAPADO), valor);
   }
-  if (Array.isArray(valor)) return valor.map(tapar);
+  if (Array.isArray(valor)) return valor.map((v) => tapar(v, { codigo }));
   if (valor !== null && typeof valor === 'object') {
     const salida = {};
     for (const [clave, v] of Object.entries(valor)) {
       if (CLAVES_SENSIBLES.test(clave)) salida['campo-tapado'] = TAPADO;
-      else if (CLAVES_CON_VALOR_TAPADO.test(clave)) salida[clave] = TAPADO;
-      else salida[clave] = tapar(v);
+      else if (
+        CLAVES_CON_VALOR_TAPADO.test(clave) &&
+        (codigo || clave.toLowerCase() !== 'code')
+      )
+        salida[clave] = TAPADO;
+      else salida[clave] = tapar(v, { codigo });
     }
     return salida;
   }
@@ -84,10 +88,10 @@ function leerTerminos(raiz) {
   return fuente.match(/TERMS_VERSION\s*=\s*'([^']+)'/)?.[1];
 }
 
-function formatear(valor) {
+function formatear(valor, opciones) {
   if (valor === undefined) return '(sin cuerpo)';
-  if (typeof valor === 'string') return tapar(valor);
-  return JSON.stringify(tapar(valor), null, 2);
+  if (typeof valor === 'string') return tapar(valor, opciones);
+  return JSON.stringify(tapar(valor, opciones), null, 2);
 }
 
 function interpretar(texto) {
@@ -124,7 +128,9 @@ export function crearEvidencia({
       `${metodo.toUpperCase()} ${ruta}`,
       `Estado: ${respuesta.status}`,
       `Enviado: ${formatear(cuerpo)}`,
-      `Recibido: ${formatear(texto === '' ? undefined : interpretar(texto))}`,
+      `Recibido: ${formatear(texto === '' ? undefined : interpretar(texto), {
+        codigo: false,
+      })}`,
     ];
     writeFileSync(
       join(carpeta, nombreLlamada(numero, metodo, ruta)),
@@ -132,7 +138,8 @@ export function crearEvidencia({
     );
     return {
       status: respuesta.status,
-      cuerpo: texto === '' ? undefined : tapar(interpretar(texto)),
+      cuerpo:
+        texto === '' ? undefined : tapar(interpretar(texto), { codigo: false }),
       cabeceras: respuesta.headers,
     };
   }
