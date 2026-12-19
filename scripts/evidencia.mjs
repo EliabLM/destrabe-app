@@ -1,5 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { DATABASE_URL_LOCAL, hostEsLocal } from './verificar.mjs';
+
+export class ErrorEvidencia extends Error {}
 
 export const CARPETA_EVIDENCIA = '.verificar/evidencia';
 export const TAMANOS = [
@@ -131,4 +135,71 @@ export function crearEvidencia({
   }
 
   return { llamar, entrar, carpeta, url };
+}
+
+const PALABRAS_DE_ESCRITURA =
+  /\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|copy|call|do|execute|vacuum|set|reset|lock|comment|merge|refresh|reindex|listen|notify|into|pg_\w+)\b/i;
+
+export function validarConsulta(sql) {
+  const limpia = sql.trim().replace(/;+\s*$/, '');
+  if (limpia === '') throw new ErrorEvidencia('La consulta está vacía.');
+  const sinTextos = limpia
+    .replace(/'(?:[^']|'')*'/g, "''")
+    .replace(/"[^"]*"/g, '""');
+  const aviso = (motivo) =>
+    new ErrorEvidencia(`La consulta debe ser de solo lectura: ${motivo}.`);
+  if (!/^(select|with)\b/i.test(sinTextos)) {
+    throw aviso('solo empieza con SELECT o WITH');
+  }
+  if (/--|\/\*/.test(sinTextos)) throw aviso('sin comentarios');
+  if (sinTextos.includes(';')) throw aviso('una sola sentencia');
+  const palabra = sinTextos.match(PALABRAS_DE_ESCRITURA);
+  if (palabra) throw aviso(`no se admite "${palabra[0]}"`);
+  return limpia;
+}
+
+function correrPsql(args, env) {
+  try {
+    return execFileSync('psql', args, {
+      env,
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+  } catch (error) {
+    const detalle = String(error.stderr ?? error.message)
+      .trim()
+      .slice(-800);
+    throw new ErrorEvidencia(`psql falló:\n${tapar(detalle)}`);
+  }
+}
+
+export async function consultar({
+  sql,
+  nombre,
+  carpeta,
+  databaseUrl = process.env.VERIFICAR_DATABASE_URL ?? DATABASE_URL_LOCAL,
+  ejecutar = correrPsql,
+}) {
+  if (!hostEsLocal(databaseUrl)) {
+    throw new ErrorEvidencia(
+      'La base de datos debe ser local (localhost o 127.0.0.1).',
+    );
+  }
+  const consulta = validarConsulta(sql);
+  const resultado = await ejecutar(
+    [databaseUrl, '-X', '-v', 'ON_ERROR_STOP=1', '-c', consulta],
+    {
+      PATH: process.env.PATH ?? '',
+      HOME: process.env.HOME ?? '',
+      PGOPTIONS: '-c default_transaction_read_only=on',
+      PGCONNECT_TIMEOUT: '10',
+    },
+  );
+  mkdirSync(carpeta, { recursive: true });
+  const ruta = join(carpeta, `consulta-${limpiar(basename(nombre))}.txt`);
+  writeFileSync(
+    ruta,
+    `${consulta};\n\n${tapar(String(resultado)).trimEnd()}\n`,
+  );
+  return ruta;
 }
