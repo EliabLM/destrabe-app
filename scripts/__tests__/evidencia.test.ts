@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -625,5 +627,30 @@ describe('leerArgumentos', () => {
   it('exige el recorrido y el valor de --base', () => {
     expect(() => evidencia.leerArgumentos([])).toThrow(/Uso/);
     expect(() => evidencia.leerArgumentos(['r.mjs', '--base'])).toThrow(/Uso/);
+  });
+});
+
+describe('worktree temporal', () => {
+  it('abre el commit base con las dependencias compartidas y sus propios workspaces, y se quita limpio', async () => {
+    const ruta: string = await evidencia.crearWorktreeTemporal('HEAD', raiz);
+    try {
+      expect(existsSync(join(ruta, 'scripts/evidencia.mjs'))).toBe(true);
+      expect(realpathSync(join(ruta, 'node_modules/typescript'))).toBe(
+        realpathSync(join(raiz, 'node_modules/typescript')),
+      );
+      expect(realpathSync(join(ruta, 'node_modules/@destrabe/shared'))).toBe(
+        realpathSync(join(ruta, 'shared')),
+      );
+    } finally {
+      await evidencia.quitarWorktreeTemporal(ruta, raiz);
+    }
+    expect(existsSync(ruta)).toBe(false);
+    expect(existsSync(join(raiz, 'node_modules/typescript'))).toBe(true);
+    expect(existsSync(join(raiz, 'shared/package.json'))).toBe(true);
+    const lista = execFileSync('git', ['worktree', 'list'], {
+      cwd: raiz,
+      encoding: 'utf8',
+    });
+    expect(lista).not.toContain(ruta);
   });
 });
