@@ -1,0 +1,28 @@
+name: Evidencia del PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  evidencia-pr:
+    name: evidencia-pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # actions/checkout v7.0.1, fijado por SHA. Solo baja el script.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: scripts/validar-evidencia-pr.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      # Título, cuerpo y autor pasan por env (no se interpolan en el shell) para evitar inyección.
+      - run: node scripts/validar-evidencia-pr.mjs
+        env:
+          TITULO_PR: ${{ github.event.pull_request.title }}
+          CUERPO_PR: ${{ github.event.pull_request.body }}
+          AUTOR_PR: ${{ github.event.pull_request.user.login }}
