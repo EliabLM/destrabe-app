@@ -86,6 +86,24 @@ npm run format                       # prettier --write
 
 Prisma 7 no carga `.env` por su cuenta: `prisma.config.ts` lee `DATABASE_URL` del entorno, así que expórtala en la terminal (o cárgala con tu gestor de entorno) antes de `db:migrate` o `prisma generate`/`migrate`.
 
+## Verificar el cambio en el worktree
+
+Antes de abrir un PR, levante la API de su worktree con datos de prueba:
+
+```bash
+npm install && npm run build -w @destrabe/shared
+npm run verificar                 # db:up, migraciones, semilla y API en :3301
+npm run verificar -- --web        # además el frontend web (:3302), si el workspace existe
+npm run verificar -- --sin-base   # solo la API, sin Postgres ni semilla; espera /health/live
+npm run verificar:apagar          # apaga la API (y el frontend) por PID
+```
+
+- Imprime la dirección (`http://localhost:3301`) y el PID. El estado queda en `.verificar/` (ignorado por git) y el log de la API en `.verificar/api.log`.
+- Los usuarios de la semilla son `+573000000001` (cliente) y `+573000000002` (operador, disponible en Bogotá); el código de ingreso es `123456`. Hay además una solicitud `PENDING` del cliente.
+- Si el puerto 3301 está ocupado, dice qué proceso lo tiene y su carpeta, y no lo toca. Apagar solo termina el grupo de procesos que levantó este mismo worktree; nunca use `pkill -f`.
+- `db:up` necesita Docker y el puerto 5432 libre. Con otra base local con PostGIS, exporte `VERIFICAR_DATABASE_URL` (solo `localhost` o `127.0.0.1`) y se omite `db:up`.
+- Las decisiones están en [ADR-044](./docs/adr/ADR-044-verificacion-local-aislada.md).
+
 Health check: `GET http://localhost:3000/health` → `{ "status": "ok" }`.
 
 ## Autenticación (OTP teléfono)
