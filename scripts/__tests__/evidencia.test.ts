@@ -1,5 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { type IncomingMessage, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -338,5 +345,120 @@ describe('consultar', () => {
       ejecutar: () => '1',
     });
     expect(dirname(ruta)).toBe(carpeta);
+  });
+});
+
+function playwrightFalso(opciones: { falla?: boolean } = {}) {
+  const eventos: string[] = [];
+  const viewports: { width: number; height: number }[] = [];
+  const pagina = {
+    goto: async (url: string) => {
+      eventos.push(`goto ${url}`);
+      if (opciones.falla) throw new Error('no cargó');
+    },
+    screenshot: async (o: { path: string; fullPage: boolean }) => {
+      eventos.push(`captura ${o.path.split('/').pop()} ${o.fullPage}`);
+    },
+  };
+  const navegador = {
+    newContext: async (o: { viewport: { width: number; height: number } }) => {
+      viewports.push(o.viewport);
+      return {
+        newPage: async () => pagina,
+        close: async () => {
+          eventos.push('contexto cerrado');
+        },
+      };
+    },
+    close: async () => {
+      eventos.push('navegador cerrado');
+    },
+  };
+  return {
+    eventos,
+    viewports,
+    playwright: { chromium: { launch: async () => navegador } },
+  };
+}
+
+describe('capturar', () => {
+  it('saca cada pantalla de página completa en laptop y en celular, con su nombre', async () => {
+    const falso = playwrightFalso();
+    const rutas = await evidencia.capturar({
+      pantallas: [
+        { nombre: 'Aviso de privacidad', ruta: '/legal/privacidad' },
+        { nombre: 'terminos', ruta: '/legal/terminos' },
+      ],
+      url: 'http://localhost:3301',
+      carpeta,
+      playwright: falso.playwright,
+    });
+    expect(rutas.map((r: string) => r.split('/').pop())).toEqual([
+      'aviso-de-privacidad-laptop-1366.png',
+      'aviso-de-privacidad-celular-390.png',
+      'terminos-laptop-1366.png',
+      'terminos-celular-390.png',
+    ]);
+    expect(falso.viewports.map((v) => v.width)).toEqual([1366, 390, 1366, 390]);
+    expect(falso.eventos).toContain(
+      'goto http://localhost:3301/legal/privacidad',
+    );
+    expect(
+      falso.eventos
+        .filter((e) => e.startsWith('captura'))
+        .every((e) => e.endsWith('true')),
+    ).toBe(true);
+  });
+
+  it('cierra el navegador aunque una pantalla falle', async () => {
+    const falso = playwrightFalso({ falla: true });
+    await expect(
+      evidencia.capturar({
+        pantallas: [{ nombre: 'x', ruta: '/x' }],
+        url: 'http://localhost:3301',
+        carpeta,
+        playwright: falso.playwright,
+      }),
+    ).rejects.toThrow('no cargó');
+    expect(falso.eventos.at(-1)).toBe('navegador cerrado');
+  });
+
+  it('ejecuta el paso previo de la pantalla antes de capturar', async () => {
+    const falso = playwrightFalso();
+    const pasos: string[] = [];
+    await evidencia.capturar({
+      pantallas: [
+        {
+          nombre: 'x',
+          ruta: '/x',
+          preparar: async () => {
+            pasos.push('preparar');
+          },
+        },
+      ],
+      url: 'http://localhost:3301',
+      carpeta,
+      playwright: falso.playwright,
+    });
+    expect(pasos).toEqual(['preparar', 'preparar']);
+  });
+
+  it('encuentra Playwright en una carpeta de módulos indicada', async () => {
+    const modulos = join(carpeta, 'modulos');
+    mkdirSync(join(modulos, 'playwright'), { recursive: true });
+    writeFileSync(
+      join(modulos, 'playwright', 'index.js'),
+      'module.exports = { chromium: { marca: "falso" } };',
+    );
+    const playwright = await evidencia.cargarPlaywright({
+      carpetas: [join(carpeta, 'no-existe'), modulos],
+    });
+    expect(playwright.chromium.marca).toBe('falso');
+  });
+
+  it('dice dónde buscó si no encuentra Playwright', async () => {
+    await expect(
+      evidencia.cargarPlaywright({ carpetas: [join(carpeta, 'vacia')] }),
+    ).rejects.toThrow(/Playwright/);
   });
 });
