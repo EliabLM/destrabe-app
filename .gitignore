@@ -130,3 +130,6 @@ desktop.ini
 # Tooling de agentes (registros y caches regenerables; no son código del producto)
 .atl/
 .codegraph/
+
+# Verificación local (npm run verificar)
+.verificar/
