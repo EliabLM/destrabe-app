@@ -24,7 +24,7 @@ npm run build
 - La rama base es `main`. Una rama corta por actividad: `feature/`, `fix/`, `hotfix/`, `chore/`, `docs/` + `<issue>-<tema>`. La rama `develop` está archivada en el tag `archive/develop`.
 - SDD proporcional: `feature/` lleva el ciclo completo; `fix/` y `chore/` que cambian código, un `docs/specs/<issue>-<tema>/spec.md` breve; `docs/` nada.
 - TDD estricto: un commit `test(...)` que falla (RED) antes del que lo arregla (GREEN).
-- Commits y títulos de PR en Conventional Commits (skill `commits`).
+- Commits y títulos de PR en Conventional Commits (skill `commits`). El CI rechaza las líneas de commit de más de 72 caracteres.
 - Sin feature flags en las features nuevas (el mecanismo existente se documenta en `docs/runbooks/feature-flags.md`).
 - Sin secretos en el repo: los `.env.example` llevan solo marcadores. Variables validadas en `backend/src/lib/env.ts`.
 - El código TypeScript y JavaScript va **sin comentarios** (regla `destrabe/sin-comentarios`). Una decisión que no es obvia va en un ADR (`docs/adr/`); algo a medias, en un issue; lo demás sobra. Solo pasan las directivas de herramientas (`eslint-disable` con el nombre de la regla, `@ts-expect-error`, `/// <reference>`, `@type` en JavaScript, `#__PURE__`, `#!`).

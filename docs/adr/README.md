@@ -9,6 +9,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Verificación local              | [ADR-044](./ADR-044-verificacion-local-aislada.md)      | Entorno propio, base local y apagado por PID                       |
 | Verificación: evidencia         | [ADR-045](./ADR-045-ayudante-de-evidencia.md)           | Lo sensible se tapa y la consulta es de solo lectura               |
 | Verificación: evidencia del PR  | [ADR-046](./ADR-046-evidencia-en-el-cuerpo-del-pr.md)   | El check lee el PR por env y no tiene permisos de escritura        |
+| Commits del PR: largo de línea  | [ADR-047](./ADR-047-lineas-de-commit.md)                | El check lee los commits por la API y exime por autor y padres     |
 | `app`                           | [ADR-001](../architecture/spec-tecnica-destrabe-app.md) | React Native con Expo                                              |
 | `app`: mapas                    | [ADR-005](../architecture/spec-tecnica-destrabe-app.md) | Mapbox como proveedor de mapas                                     |
 | `app`: mapas                    | [ADR-037](./ADR-037-ubicacion-gps-o-pin.md)             | El GPS propone el punto y la persona lo corrige                    |

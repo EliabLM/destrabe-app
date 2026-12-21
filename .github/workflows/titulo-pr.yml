@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   titulo:
@@ -13,12 +14,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      # actions/checkout v7.0.1, fijado por SHA. Solo baja el script.
+      # actions/checkout v7.0.1, fijado por SHA. Solo baja los scripts.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          sparse-checkout: scripts/validar-titulo-pr.mjs
+          sparse-checkout: |
+            scripts/validar-titulo-pr.mjs
+            scripts/validar-lineas-commit.mjs
           sparse-checkout-cone-mode: false
+          persist-credentials: false
       # El título pasa por env (no se interpola en el shell) para evitar inyección.
       - run: node scripts/validar-titulo-pr.mjs
         env:
           TITULO_PR: ${{ github.event.pull_request.title }}
+      # Los mensajes de commit van del API a la entrada estándar del script.
+      - name: Líneas de commit de 72 caracteres o menos
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${REPO}/pulls/${NUMERO_PR}/commits" \
+            --jq '.[] | {sha, parents: (.parents | length), author: .author.login, message: .commit.message}' \
+            > "${RUNNER_TEMP}/commits.ndjson"
+          node scripts/validar-lineas-commit.mjs < "${RUNNER_TEMP}/commits.ndjson"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMERO_PR: ${{ github.event.pull_request.number }}
