@@ -1,0 +1,9 @@
+POST /payments/cmy3jk5fy0001zzwg0e545kjx/init
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "gatewayPaymentId": "reserva-1114f74f-0bfd-4c1d-a759-02178c667848",
+  "redirectUrl": "https://checkout.wompi.co/p/?public-key=pub_test_verificar-local&currency=COP&amount-in-cents=2000000&reference=reserva-1114f74f-0bfd-4c1d-a759-02178c667848&expiration-time=2026-12-25T22%3A17%3A40.931Z&signature%3Aintegrity=710b631cf609e3cee1a866fb8cea123e74c2debf23bd57b64e0e34e91ec4a3e2",
+  "reference": "reserva-1114f74f-0bfd-4c1d-a759-02178c667848",
+  "amount": 20000
+}
