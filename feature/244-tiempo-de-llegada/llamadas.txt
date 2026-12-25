@@ -1,0 +1,14 @@
+POST /services/:id/quotes {"amount":95000}
+→ 400 {"code":"VALIDATION_ERROR","issues":["estimatedMinutes: Invalid input: expected number, received undefined"]}
+
+POST /services/:id/quotes {"amount":95000,"estimatedMinutes":4}
+→ 400 {"code":"VALIDATION_ERROR","issues":["estimatedMinutes: Too small: expected number to be >=5"]}
+
+POST /services/:id/quotes {"amount":95000,"estimatedMinutes":121}
+→ 400 {"code":"VALIDATION_ERROR","issues":["estimatedMinutes: Too big: expected number to be <=120"]}
+
+GET /services/:id/quotes (cotización anterior sin tiempo)
+→ 200 [{"amount":95000,"estimatedMinutes":null}]
+
+POST /quotes/:id/accept (la misma)
+→ 200 {"status":"AWAITING_PAYMENT"}
