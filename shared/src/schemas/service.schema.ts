@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ServiceStatus, ServiceType } from '../types/service';
 import {
   acceptedAmountSchema,
+  arrivalMinutesSchema,
   copAmountSchema,
   httpsUrlSchema,
   latitudeQuerySchema,
@@ -37,7 +38,7 @@ export const updateServiceStatusSchema = z.object({
 
 export const createQuoteSchema = z.object({
   amount: copAmountSchema,
-  estimatedMinutes: z.number().int().positive().optional(),
+  estimatedMinutes: arrivalMinutesSchema,
   note: z.string().max(500).optional(),
 });
 

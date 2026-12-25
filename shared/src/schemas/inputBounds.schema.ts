@@ -20,6 +20,9 @@ export const NEARBY_MAX_RESULTS = 50;
 export const QUOTE_AMOUNT_MIN_COP = 50_000;
 export const QUOTE_AMOUNT_MAX_COP = 2_000_000;
 
+export const QUOTE_ARRIVAL_MIN_MINUTES = 5;
+export const QUOTE_ARRIVAL_MAX_MINUTES = 120;
+
 export const SERVICE_DESCRIPTION_MAX_LENGTH = 500;
 export const PHOTO_URL_MAX_LENGTH = 2048;
 export const TRUCK_TYPE_MAX_LENGTH = 60;
@@ -76,6 +79,12 @@ export const copAmountSchema = z
   .int('amount must be an integer number of COP')
   .min(QUOTE_AMOUNT_MIN_COP)
   .max(QUOTE_AMOUNT_MAX_COP);
+
+export const arrivalMinutesSchema = z
+  .number()
+  .int()
+  .min(QUOTE_ARRIVAL_MIN_MINUTES)
+  .max(QUOTE_ARRIVAL_MAX_MINUTES);
 
 export const acceptedAmountSchema = z
   .number()
