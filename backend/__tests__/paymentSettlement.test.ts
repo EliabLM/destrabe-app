@@ -24,14 +24,14 @@ describe('settlePendingPayment', () => {
     });
   });
 
-  it('guarda la referencia de la pasarela si viene', async () => {
+  it('al rechazar solo cambia el estado', async () => {
     updateMany.mockResolvedValue({ count: 1 });
 
-    await settlePendingPayment('pay-1', 'FAILED', 'mp-99');
+    await settlePendingPayment('pay-1', 'FAILED');
 
     expect(updateMany).toHaveBeenCalledWith({
       where: { id: 'pay-1', status: 'PENDING' },
-      data: { status: 'FAILED', mpPaymentId: 'mp-99' },
+      data: { status: 'FAILED' },
     });
   });
 
@@ -55,7 +55,7 @@ describe('reopenFailedPayment (#81)', () => {
         status: 'FAILED',
         service: { status: 'ACTIVE' },
       },
-      data: { status: 'PENDING', mpPaymentId: null },
+      data: { status: 'PENDING' },
     });
   });
 

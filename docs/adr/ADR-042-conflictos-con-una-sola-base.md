@@ -13,7 +13,7 @@
 - Un conflicto del backend es un `ConflictError` o una clase que lo extiende. Recibe el mensaje, el código (`INVALID_TRANSITION` si no se indica) y, si hace falta, `details`.
 - La ruta lo lanza o lo pasa a `next(err)`, y `errorHandler` escribe la respuesta.
 - `details` se agrega al cuerpo de la respuesta, como el `amount` de `QUOTE_CHANGED`.
-- El webhook de pagos responde `code: 'UNAUTHORIZED'` a un 401 de la pasarela, aunque MercadoPago lo lance como `INVALID_SIGNATURE`.
+- El webhook de pagos responde `code: 'UNAUTHORIZED'` a un 401 de la pasarela, aunque la pasarela lo lance como `INVALID_SIGNATURE`.
 
 ## Consecuencias
 

@@ -61,13 +61,13 @@ describe('errorHandler middleware (DCC-17)', () => {
       new Error('SDK said: token APP_USR-123 invalid'),
       {
         status: 502,
-        code: 'MERCADOPAGO_ERROR',
+        code: 'PAYMENT_GATEWAY_ERROR',
       },
     );
     const { app } = appThrowing(err);
     const res = await request(app).get('/boom');
     expect(res.status).toBe(502);
-    expect(res.body.code).toBe('MERCADOPAGO_ERROR');
+    expect(res.body.code).toBe('PAYMENT_GATEWAY_ERROR');
     expect(res.text).not.toContain('APP_USR');
   });
 

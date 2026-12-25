@@ -162,7 +162,7 @@ describe('POST /payments/:id/init (REQ-001)', () => {
     });
     expect(payment!.commission).toBe(5000);
     expect(payment!.operatorAmount).toBe(45000);
-    expect(payment!.mpPaymentId).toMatch(/^stub-/);
+    expect(payment!.mpPaymentId).toBeNull();
   });
 
   it('init y webhook no recalculan la comisión guardada (DCC-08)', async () => {
@@ -534,12 +534,12 @@ describe('POST /payments/:id/simulate (#16)', () => {
     expect(res.status).toBe(404);
   });
 
-  it('PAYMENT_GATEWAY=mercadopago → 404', async () => {
+  it('otra pasarela → 404', async () => {
     const { client, paymentId } = await createAcceptedService(
       CLIENT_PHONE,
       OPERATOR_PHONE,
     );
-    env.PAYMENT_GATEWAY = 'mercadopago';
+    env.PAYMENT_GATEWAY = 'otra' as typeof env.PAYMENT_GATEWAY;
 
     const res = await client
       .post(`/payments/${paymentId}/simulate`)

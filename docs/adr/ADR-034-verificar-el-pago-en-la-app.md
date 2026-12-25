@@ -6,7 +6,7 @@
 
 ## Contexto
 
-El cliente paga en la página de MercadoPago, en el navegador. La preferencia no tiene `back_urls`, así que nada devuelve a la persona a la app: vuelve a mano. MercadoPago le avisa el resultado al backend.
+Con una pasarela real, el cliente paga en la página de la pasarela, en el navegador, y vuelve a la app a mano. La pasarela le avisa el resultado al backend por el webhook. En la demo se simula el resultado y no se abre el navegador.
 
 ## Decisión
 

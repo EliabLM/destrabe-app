@@ -27,17 +27,9 @@ const envSchema = z.object({
   PLIVO_AUTH_ID: z.string().optional(),
   PLIVO_AUTH_TOKEN: z.string().optional(),
   PLIVO_PHONE_NUMBER: z.string().optional(),
-  PAYMENT_GATEWAY: z.enum(['stub', 'mercadopago']).default('stub'),
+  PAYMENT_GATEWAY: z.enum(['stub']).default('stub'),
   PAYMENT_COMMISSION_RATE: z.coerce.number().int().min(0).max(100).default(10),
   PAYMENT_WEBHOOK_TOKEN: z.string().optional(),
-  MP_ACCESS_TOKEN: z.string().optional(),
-  MP_WEBHOOK_SECRET: z.string().optional(),
-  MP_WEBHOOK_URL: z.string().url().optional(),
-  MP_SANDBOX: z
-    .string()
-    .optional()
-    .default('true')
-    .transform((v) => v === 'true'),
   CORS_ORIGIN: z.string().default('*'),
   TRUST_PROXY: z.string().trim().min(1).default('loopback,uniquelocal'),
   SMS_LIMIT_PHONE_15MIN: z.coerce.number().int().positive().default(3),
@@ -104,10 +96,6 @@ export function parseEnv(
         }
       : input;
 
-  const withSandboxDefault = { ...withTestDefaults };
-  if (withSandboxDefault.MP_SANDBOX === undefined) {
-    withSandboxDefault.MP_SANDBOX = nodeEnv !== 'production' ? 'true' : 'false';
-  }
   if (nodeEnv === 'production') {
     for (const name of ['DATABASE_URL', 'CORS_ORIGIN'] as const) {
       if (!input[name]?.trim()) {
@@ -123,7 +111,7 @@ export function parseEnv(
       throw new Error('CORS_ORIGIN must not be "*" in production');
     }
   }
-  const parsed = envSchema.parse(withSandboxDefault);
+  const parsed = envSchema.parse(withTestDefaults);
 
   if (nodeEnv !== 'test' && !input.PAYMENT_WEBHOOK_TOKEN) {
     throw new Error(
@@ -131,25 +119,6 @@ export function parseEnv(
         nodeEnv +
         ' environment. Set PAYMENT_WEBHOOK_TOKEN in your .env file.',
     );
-  }
-
-  const gateway = parsed.PAYMENT_GATEWAY;
-  if (gateway === 'mercadopago' && parsed.NODE_ENV === 'production') {
-    if (!input.MP_ACCESS_TOKEN) {
-      throw new Error(
-        'MP_ACCESS_TOKEN is required when PAYMENT_GATEWAY=mercadopago in production',
-      );
-    }
-    if (!input.MP_WEBHOOK_SECRET) {
-      throw new Error(
-        'MP_WEBHOOK_SECRET is required when PAYMENT_GATEWAY=mercadopago in production',
-      );
-    }
-    if (!input.MP_WEBHOOK_URL) {
-      throw new Error(
-        'MP_WEBHOOK_URL is required when PAYMENT_GATEWAY=mercadopago in production',
-      );
-    }
   }
 
   if (parsed.OTP_TEST_NUMBERS.length > 0 && !parsed.OTP_TEST_CODE) {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app';
-import { MercadoPagoError } from '../src/services/paymentGateway';
+import { PaymentGatewayError } from '../src/services/paymentGateway';
 
 const m = vi.hoisted(() => ({ processWebhook: vi.fn() }));
 
@@ -42,14 +42,14 @@ describe('POST /payments/webhook: errores de la pasarela (#167)', () => {
   });
 
   it('un 502 pasa por errorHandler', async () => {
-    m.processWebhook.mockRejectedValue(new MercadoPagoError('dato interno'));
+    m.processWebhook.mockRejectedValue(new PaymentGatewayError('dato interno'));
 
     const res = await webhook();
 
     expect(res.status).toBe(502);
     expect(res.body).toEqual({
       error: 'Internal Server Error',
-      code: 'MERCADOPAGO_ERROR',
+      code: 'PAYMENT_GATEWAY_ERROR',
       requestId: expect.any(String),
     });
   });

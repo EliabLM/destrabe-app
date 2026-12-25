@@ -24,7 +24,6 @@ export interface PaymentGateway {
   ): Promise<{
     paymentId: string;
     status: 'CONFIRMED' | 'FAILED' | 'ignored';
-    gatewayReference?: string;
   }>;
 }
 
@@ -44,7 +43,6 @@ export class StubPaymentGateway implements PaymentGateway {
   ): Promise<{
     paymentId: string;
     status: 'CONFIRMED' | 'FAILED';
-    gatewayReference?: string;
   }> {
     const token = headers?.['x-webhook-token'];
     if (
@@ -85,15 +83,15 @@ export class PaymentPendingError extends ConflictError {
   }
 }
 
-export class MercadoPagoError extends Error {
+export class PaymentGatewayError extends Error {
   status = 502;
-  code = 'MERCADOPAGO_ERROR' as const;
+  code = 'PAYMENT_GATEWAY_ERROR' as const;
 
   constructor(
-    message = 'MercadoPago integration error',
+    message = 'Payment gateway error',
     options?: { cause?: unknown },
   ) {
     super(message, options);
-    this.name = 'MercadoPagoError';
+    this.name = 'PaymentGatewayError';
   }
 }

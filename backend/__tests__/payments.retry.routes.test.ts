@@ -72,7 +72,7 @@ describe('POST /payments/:id/retry (#81)', () => {
         status: 'FAILED',
         service: { status: 'ACTIVE' },
       },
-      data: { status: 'PENDING', mpPaymentId: null },
+      data: { status: 'PENDING' },
     });
   });
 

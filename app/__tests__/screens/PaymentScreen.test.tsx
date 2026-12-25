@@ -125,12 +125,12 @@ describe('Pago · carga y resumen', () => {
     expect(button('Simular rechazo')).toBeEnabled();
   });
 
-  it('con MercadoPago explica a dónde va y ofrece pagar el total', async () => {
+  it('con la pasarela explica a dónde va y ofrece pagar el total', async () => {
     api();
     await open();
 
     expect(
-      await screen.findByText('Al tocar Pagar se abre MercadoPago', {
+      await screen.findByText('Al tocar Pagar se abre la pasarela de pagos', {
         exact: false,
       }),
     ).toBeOnTheScreen();
@@ -231,9 +231,9 @@ describe('Pago · demostración y resultado', () => {
   });
 });
 
-describe('Pago · MercadoPago', () => {
+describe('Pago · pasarela', () => {
   const INIT = 'POST /payments/p1/init';
-  const URL = 'https://mp.example/checkout';
+  const URL = 'https://pasarela.example/checkout';
   const STARTED: Reply = [200, { gatewayPaymentId: 'pref1', redirectUrl: URL }];
 
   const pay = async (reply: Reply = STARTED) => {
@@ -250,10 +250,10 @@ describe('Pago · MercadoPago', () => {
     jest.clearAllMocks();
   });
 
-  it('mientras abre MercadoPago no deja repetirlo', async () => {
+  it('mientras abre la pasarela no deja repetirlo', async () => {
     await pay('pending');
 
-    expect(button('Abriendo MercadoPago…')).toBeDisabled();
+    expect(button('Abriendo la pasarela…')).toBeDisabled();
   });
 
   it('abre el pago y al volver lo está verificando', async () => {
@@ -319,9 +319,9 @@ describe('Pago · MercadoPago', () => {
 
   it.each<[string, Reply, string]>([
     [
-      'MercadoPago no responde',
-      [502, { code: 'MERCADOPAGO_ERROR' }],
-      'No pudimos comunicarnos con MercadoPago. Inténtelo en unos minutos.',
+      'la pasarela no responde',
+      [502, { code: 'PAYMENT_GATEWAY_ERROR' }],
+      'No pudimos comunicarnos con la pasarela de pagos. Inténtelo en unos minutos.',
     ],
     [
       'no llega la dirección de pago',
@@ -371,7 +371,7 @@ describe('Pago · rechazado: reintentar o cancelar', () => {
     expect(calls).toContain(RETRY);
   });
 
-  it('con MercadoPago el reintento vuelve a ofrecer pagar', async () => {
+  it('con la pasarela el reintento vuelve a ofrecer pagar', async () => {
     await rejected({ [RETRY]: RETRIED });
 
     await userEvent.press(button('Reintentar el pago'));

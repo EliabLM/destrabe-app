@@ -591,12 +591,6 @@ FCM_PROJECT_ID=""
 FCM_PRIVATE_KEY=""
 FCM_CLIENT_EMAIL=""
 
-# Mercado Pago
-MP_ACCESS_TOKEN=""
-MP_PUBLIC_KEY=""
-MP_WEBHOOK_SECRET=""
-MP_COMMISSION_PERCENTAGE=10
-
 # Mapbox (usado en mobile, pero puede validarse en backend)
 MAPBOX_SECRET_TOKEN=""
 
@@ -751,7 +745,7 @@ La plataforma retiene una comisión y transfiere el resto al operador. Se requie
 **Decisión:**  
 Usar Mercado Pago con el producto Marketplace para split automático.
 
-**Hoy:** el código crea una preferencia simple, sin split; la comisión solo se calcula y se guarda ([ADR-012](../adr/ADR-012-comision-solo-en-backend.md)). La pasarela real está en #27.
+**Hoy:** el código de Mercado Pago ya no existe; solo queda el pago simulado. La comisión solo se calcula y se guarda ([ADR-012](../adr/ADR-012-comision-solo-en-backend.md)).
 
 **Consecuencias positivas:**
 
