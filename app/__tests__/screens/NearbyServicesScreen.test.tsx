@@ -46,7 +46,7 @@ const ESTIMATE: Reply = [
 const NO_GPS =
   'No tenemos la ubicación del teléfono. Toque el mapa para marcar dónde está.';
 const OFFLINE = 'Sin conexión. Revise su internet e inténtelo de nuevo.';
-const RANGE = 'El importe debe estar entre $10.000 y $2.000.000.';
+const RANGE = 'El importe debe estar entre $50.000 y $2.000.000.';
 const POST = 'POST /services/s1/quotes';
 
 const NEARBY = 'GET /services/nearby';
@@ -287,12 +287,23 @@ describe('Hoja de cotizar', () => {
     const { calls } = api();
     await openSheet();
 
-    await typeAmount('5000');
+    await typeAmount('49999');
 
     expect(screen.getByText(RANGE)).toBeVisible();
     expect(send()).toBeDisabled();
     expect(screen.queryByText('Usted recibe')).not.toBeOnTheScreen();
     expect(calls).not.toContain('GET /quotes/estimate');
+  });
+
+  it('la ayuda del importe dice el mínimo (#240)', async () => {
+    api();
+    await openSheet();
+
+    expect(
+      screen.getByText(
+        'Pesos colombianos, sin centavos. Entre $50.000 y $2.000.000.',
+      ),
+    ).toBeVisible();
   });
 
   it('si no puede calcular lo que recibe, avisa y deja enviar', async () => {

@@ -157,7 +157,7 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
     expect(quoteA.status).toBe(201);
     const quoteB = await b.agent
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 45000 });
+      .send({ amount: 55000 });
     expect(quoteB.status).toBe(201);
 
     const accept = await client

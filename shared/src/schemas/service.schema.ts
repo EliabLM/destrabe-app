@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ServiceStatus, ServiceType } from '../types/service';
 import {
+  acceptedAmountSchema,
   copAmountSchema,
   httpsUrlSchema,
   latitudeQuerySchema,
@@ -41,7 +42,7 @@ export const createQuoteSchema = z.object({
 });
 
 export const acceptQuoteSchema = z
-  .object({ expectedAmount: copAmountSchema })
+  .object({ expectedAmount: acceptedAmountSchema })
   .strict();
 
 export const quoteEstimateQuerySchema = z

@@ -17,7 +17,7 @@ export const NEARBY_MIN_RADIUS_KM = 1;
 export const NEARBY_MAX_RADIUS_KM = 25;
 export const NEARBY_MAX_RESULTS = 50;
 
-export const QUOTE_AMOUNT_MIN_COP = 10_000;
+export const QUOTE_AMOUNT_MIN_COP = 50_000;
 export const QUOTE_AMOUNT_MAX_COP = 2_000_000;
 
 export const SERVICE_DESCRIPTION_MAX_LENGTH = 500;
@@ -75,4 +75,10 @@ export const copAmountSchema = z
   .number()
   .int('amount must be an integer number of COP')
   .min(QUOTE_AMOUNT_MIN_COP)
+  .max(QUOTE_AMOUNT_MAX_COP);
+
+export const acceptedAmountSchema = z
+  .number()
+  .int('amount must be an integer number of COP')
+  .positive()
   .max(QUOTE_AMOUNT_MAX_COP);
