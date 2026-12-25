@@ -1,0 +1,8 @@
+POST /api/auth/phone-number/send-otp
+Estado: 200
+Enviado: {
+  "phoneNumber": "+573000000002"
+}
+Recibido: {
+  "message": "code sent"
+}
