@@ -31,13 +31,11 @@ const detail = (
 const quote = (id: string, amount: number, extra: object = {}) => ({
   id,
   amount,
+  commission: amount / 10,
+  operatorAmount: amount - amount / 10,
   estimatedMinutes: 25,
   note: null,
-  operator: {
-    truckType: 'Grúa de plataforma',
-    licensePlate: 'TKM482',
-    rating: 0,
-  },
+  operator: { truckType: 'Grúa de plataforma', rating: 0 },
   ...extra,
 });
 
@@ -49,7 +47,7 @@ const quoted = (extra: Record<string, Reply> = {}) =>
       [
         quote('q1', 95000, { note: 'Llego por la avenida.' }),
         quote('q2', 120000, {
-          operator: { truckType: 'Grúa de gancho', licensePlate: 'SXV318' },
+          operator: { truckType: 'Grúa de gancho', rating: 0 },
         }),
       ],
     ],
@@ -183,33 +181,70 @@ describe('Detalle · solicitud abierta', () => {
     expect(screen.queryByText('Esperando cotizaciones')).not.toBeOnTheScreen();
   });
 
-  it('muestra cada cotización con vehículo, placa y solo el total', async () => {
+  it('muestra cada cotización con vehículo, reserva y pago al operador', async () => {
     quoted();
 
     await open();
 
     expect(await screen.findByText('$95.000')).toBeOnTheScreen();
     expect(screen.getByText('$120.000')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Grúa de plataforma · Placa TKM482'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('Grúa de gancho · Placa SXV318')).toBeOnTheScreen();
+    expect(screen.getByText('Grúa de plataforma')).toBeOnTheScreen();
+    expect(screen.getByText('Grúa de gancho')).toBeOnTheScreen();
     expect(screen.getByText('Llego por la avenida.')).toBeOnTheScreen();
     expect(screen.getByText('Cotizado')).toBeOnTheScreen();
     expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(2);
-    expect(screen.getAllByText(/\$/)).toHaveLength(2);
+    expect(screen.getAllByText('Reserva')).toHaveLength(2);
+    expect(screen.getAllByText('Le paga al operador')).toHaveLength(2);
+    for (const value of ['$9.500', '$85.500', '$12.000', '$108.000']) {
+      expect(screen.getByText(value)).toBeOnTheScreen();
+    }
+    expect(
+      screen.getByText(/la recibe Destrabe y la paga por la app/),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(/comisión|⭐/i)).not.toBeOnTheScreen();
   });
 });
 
 describe('Detalle · aceptar', () => {
   const ACCEPT = 'POST /quotes/q1/accept';
-  const accept = async () => {
+  const TITLE = '¿Aceptar la cotización de $95.000?';
+  const CONFIRM = 'Aceptar y pagar la reserva';
+  const ask = async () => {
     await screen.findByText('$95.000');
     await userEvent.press(
       screen.getAllByRole('button', { name: 'Aceptar' })[0]!,
     );
   };
+  const accept = async () => {
+    await ask();
+    await userEvent.press(button(CONFIRM));
+  };
+
+  it('antes de aceptar muestra el desglose y «Volver» no envía nada', async () => {
+    const { calls } = quoted();
+    await open();
+
+    await ask();
+
+    expect(screen.getByText(TITLE)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Paga $9.500 de reserva por la app. La recibe Destrabe y hace parte del precio, no es un recargo.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Al operador le paga $85.500 directo.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Tiene 10 minutos para pagar la reserva. Mientras tanto, el operador espera.',
+      ),
+    ).toBeOnTheScreen();
+    await userEvent.press(button('Volver'));
+
+    expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+    expect(calls).not.toContain(ACCEPT);
+  });
 
   it('mientras procesa no deja aceptar otra', async () => {
     const { calls, bodies } = quoted({ [ACCEPT]: 'pending' });
@@ -253,55 +288,16 @@ describe('Detalle · aceptar', () => {
     expect(await screen.findByText('Pagar $9.500')).toBeOnTheScreen();
   });
 
-  it('si no puede leer el pago, confirma la aceptación y deja pagar al volver la red', async () => {
-    jest.useFakeTimers();
+  it('si al aceptar se pierde la red, Pago deja reintentar', async () => {
     quoted();
     await open();
     await screen.findByText('$95.000');
-    const { calls } = detail('offline', 'offline', { [ACCEPT]: [200, {}] });
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    detail('offline', 'offline', { [ACCEPT]: [200, {}] });
 
-    await user.press(screen.getAllByRole('button', { name: 'Aceptar' })[0]!);
+    await accept();
 
-    expect(
-      await screen.findByText(
-        'Falta el pago: podrá pagar en cuanto se actualice esta pantalla.',
-        { exact: false },
-      ),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('Cotización aceptada')).toBeOnTheScreen();
-    expect(
-      screen.queryByRole('button', { name: 'Aceptar' }),
-    ).not.toBeOnTheScreen();
-    expect(
-      screen.queryByRole('button', { name: 'Cancelar solicitud' }),
-    ).not.toBeOnTheScreen();
-    expect(calls.filter((c) => c === ACCEPT)).toHaveLength(1);
-
-    detail(
-      [
-        200,
-        service({
-          status: 'AWAITING_PAYMENT',
-          acceptedQuoteId: 'q1',
-          payment: {
-            id: 'p1',
-            status: 'PENDING',
-            amount: 95000,
-            commission: 9500,
-          },
-        }),
-      ],
-      [200, [quote('q1', 95000)]],
-    );
-    await wait();
-
-    expect(
-      screen.queryByText('podrá pagar en cuanto', { exact: false }),
-    ).not.toBeOnTheScreen();
-    await user.press(button('Ir a pagar $9.500'));
-
-    expect(await screen.findByText('Pagar $9.500')).toBeOnTheScreen();
+    expect(await screen.findByText('Sin conexión')).toBeOnTheScreen();
+    expect(button('Reintentar')).toBeOnTheScreen();
   });
 
   it('si el precio cambió, muestra el nuevo antes de decidir', async () => {
@@ -371,7 +367,7 @@ describe('Detalle · después de aceptar', () => {
     [
       quote('q1', 95000),
       quote('q2', 120000, {
-        operator: { truckType: 'Grúa de gancho', licensePlate: 'SXV318' },
+        operator: { truckType: 'Grúa de gancho', rating: 0 },
       }),
     ],
   ];
@@ -396,14 +392,12 @@ describe('Detalle · después de aceptar', () => {
 
   const expectAcceptedQuote = async () => {
     expect(await screen.findByText('Cotización aceptada')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Grúa de plataforma · Placa TKM482'),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText(/SXV318/)).not.toBeOnTheScreen();
+    expect(screen.getByText('Grúa de plataforma')).toBeOnTheScreen();
+    expect(screen.queryByText('Grúa de gancho')).not.toBeOnTheScreen();
     expect(
       screen.queryByRole('button', { name: 'Aceptar' }),
     ).not.toBeOnTheScreen();
-    expect(screen.queryByText(/comisión|85\.500/i)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/comisión/i)).not.toBeOnTheScreen();
   };
 
   it('por confirmar: lo dice y lleva a pagar la reserva', async () => {
@@ -610,6 +604,7 @@ describe('Detalle · cancelar la solicitud', () => {
     await userEvent.press(
       screen.getAllByRole('button', { name: 'Aceptar' })[0]!,
     );
+    await userEvent.press(button('Aceptar y pagar la reserva'));
 
     expect(button('Cancelar solicitud')).toBeDisabled();
   });
