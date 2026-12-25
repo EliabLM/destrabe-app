@@ -16,7 +16,9 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-async function seedClientWithPaidService(status: 'COMPLETED' | 'ACTIVE') {
+async function seedClientWithPaidService(
+  status: 'COMPLETED' | 'ACTIVE' | 'AWAITING_PAYMENT',
+) {
   const user = await prisma.user.create({
     data: {
       phoneNumber: phone,
@@ -149,6 +151,46 @@ describe('borrado de cuenta en DB (REQ-LEG-006 a 008)', () => {
     });
     expect(after.phoneNumber).toBe(phone);
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(1);
+  });
+
+  it('con un servicio por confirmar como cliente falla con 409 y no cambia nada (#231)', async () => {
+    const { user, service } =
+      await seedClientWithPaidService('AWAITING_PAYMENT');
+    await expect(deleteAccount(user.id)).rejects.toBeInstanceOf(
+      ActiveServiceError,
+    );
+    expect(
+      await prisma.user.findUniqueOrThrow({ where: { id: user.id } }),
+    ).toMatchObject({ phoneNumber: phone, deletedAt: null });
+    expect(
+      (await prisma.service.findUniqueOrThrow({ where: { id: service.id } }))
+        .status,
+    ).toBe('AWAITING_PAYMENT');
+  });
+
+  it('con un servicio por confirmar como operador falla con 409 y no cambia nada (#231)', async () => {
+    const { service } = await seedClientWithPaidService('AWAITING_PAYMENT');
+    const opUser = await prisma.user.create({
+      data: { phoneNumber: '+573001239999', role: 'OPERATOR' },
+    });
+    const op = await prisma.operatorProfile.create({
+      data: { userId: opUser.id, truckType: 'grua', licensePlate: 'ABC123' },
+    });
+    await prisma.service.update({
+      where: { id: service.id },
+      data: { assignedOperatorProfileId: op.id },
+    });
+
+    await expect(deleteAccount(opUser.id)).rejects.toBeInstanceOf(
+      ActiveServiceError,
+    );
+    expect(
+      await prisma.operatorProfile.findUniqueOrThrow({ where: { id: op.id } }),
+    ).toMatchObject({ licensePlate: 'ABC123' });
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: opUser.id } }))
+        .deletedAt,
+    ).toBeNull();
   });
 
   it('cancela los servicios PENDING y QUOTED del cliente', async () => {

@@ -103,6 +103,15 @@ describe('deleteAccount', () => {
     );
   });
 
+  it('cuenta los servicios ACTIVE y por confirmar del cliente (#231)', async () => {
+    await deleteAccount('u1');
+    expect(tx.service.count).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        status: { in: ['AWAITING_PAYMENT', 'ACTIVE'] },
+      }),
+    });
+  });
+
   it('con un servicio ACTIVE no cambia nada', async () => {
     tx.service.count.mockResolvedValue(1);
     await expect(deleteAccount('u1')).rejects.toBeInstanceOf(
