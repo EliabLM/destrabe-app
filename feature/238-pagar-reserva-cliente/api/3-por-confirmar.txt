@@ -1,0 +1,38 @@
+GET /services/cmy3m1ime000058wg2baf2c8c
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3m1ime000058wg2baf2c8c",
+  "clientProfileId": "cmy3m17dy000132wg0m3nff3i",
+  "type": "BREAKDOWN",
+  "status": "AWAITING_PAYMENT",
+  "description": "No prende, parece la batería.",
+  "photoUrl": null,
+  "originLat": 4.711,
+  "originLng": -74.0721,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3m1iyp000158wg1ctgh0c7",
+  "assignedOperatorProfileId": "cmy3m17fj000332wg5e2aqln9",
+  "expiresAt": "2026-12-25T23:32:10.393Z",
+  "createdAt": "2026-12-25T23:17:10.406Z",
+  "updatedAt": "2026-12-25T23:17:11.262Z",
+  "client": {
+    "id": "cmy3m17dy000132wg0m3nff3i",
+    "userId": "cmy3m17cl000032wgicce43nl"
+  },
+  "payment": {
+    "id": "cmy3m1jar000258wgbjo5v2aq",
+    "status": "PENDING",
+    "amount": 95000,
+    "commission": 9500,
+    "operatorAmount": 85500,
+    "dueAt": "2026-12-25T23:27:11.270Z"
+  },
+  "operator": {
+    "truckType": "plataforma"
+  },
+  "refund": null
+}
