@@ -39,12 +39,14 @@ const WOMPI = {
   WOMPI_PUBLIC_KEY: 'pub_test_llave-publica',
   WOMPI_INTEGRITY_SECRET: 'test_integrity_secreto',
   WOMPI_EVENTS_SECRET: 'test_events_secreto',
+  WOMPI_PRIVATE_KEY: 'prv_test_llave-privada',
 };
 const original = {
   PAYMENT_GATEWAY: env.PAYMENT_GATEWAY,
   WOMPI_PUBLIC_KEY: env.WOMPI_PUBLIC_KEY,
   WOMPI_INTEGRITY_SECRET: env.WOMPI_INTEGRITY_SECRET,
   WOMPI_EVENTS_SECRET: env.WOMPI_EVENTS_SECRET,
+  WOMPI_PRIVATE_KEY: env.WOMPI_PRIVATE_KEY,
   PAYMENT_COMMISSION_RATE: env.PAYMENT_COMMISSION_RATE,
 };
 
@@ -184,6 +186,7 @@ describe('pagar la reserva con el checkout de Wompi (#236)', () => {
       'signature:integrity': sha256(
         `${res.body.reference}2000000COP${expiration}${WOMPI.WOMPI_INTEGRITY_SECRET}`,
       ),
+      'redirect-url': `${env.BETTER_AUTH_URL.replace(/\/+$/, '')}/payments/return/${res.body.reference}`,
     });
   });
 

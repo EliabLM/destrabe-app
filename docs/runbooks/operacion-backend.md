@@ -36,12 +36,13 @@ Una línea `payment_unknown_reference` es un aviso con una referencia que no exi
 `PAYMENT_GATEWAY` elige la pasarela: `stub` (por defecto, pago simulado) o `wompi` (ADR-052). Para usar Wompi, en Coolify:
 
 1. `PAYMENT_GATEWAY=wompi`.
-2. `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET`, las tres del mismo ambiente (sandbox: `pub_test_`, `test_integrity_`, `test_events_`). Si falta una o se mezclan ambientes, el contenedor no arranca y el log nombra la variable.
+2. `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET`, `WOMPI_EVENTS_SECRET` y `WOMPI_PRIVATE_KEY`, las cuatro del mismo ambiente (sandbox: `pub_test_`, `test_integrity_`, `test_events_`, `prv_test_`). Si falta una o se mezclan ambientes, el contenedor no arranca y el log nombra la variable.
 3. En el panel de Wompi, la URL de eventos `https://<dominio de la API>/payments/webhook`. Sandbox y producción tienen URL de eventos aparte.
+4. `BETTER_AUTH_URL` con el dominio público de la API: el checkout vuelve a `<BETTER_AUTH_URL>/payments/return/<referencia>` (ADR-053). No se configura en el panel de Wompi.
 
 Para volver al simulado: `PAYMENT_GATEWAY=stub` y `PAYMENT_WEBHOOK_TOKEN` definido. Un aviso con firma inválida responde 401; uno con una transacción que ya está en otro intento, 409 y una línea `payment_transaction_reused`.
 
-Al arrancar, la línea `payment_gateway` dice la pasarela y, con Wompi, `wompiEnvironment` (`sandbox` o `production`), según el prefijo de las llaves. Una línea `payment_voided_after_approval` es un rechazo o anulación de una transacción que ya había cobrado un intento: el servicio no cambió y hay que revisarla en el panel de Wompi.
+Al arrancar, la línea `payment_gateway` dice la pasarela y, con Wompi, `wompiEnvironment` (`sandbox` o `production`), según el prefijo de las llaves. Con Wompi, el backend también consulta el pago al volver del checkout y cada 15 segundos para los intentos abiertos y los que vencieron hace menos de 30 minutos (ADR-053). Una línea `payment_check_failed` es una consulta que falló, con la referencia y el motivo: el operador se libera igual a la hora límite y el aviso sigue confirmando. Si aparece en cada pasada del proceso de fondo, revise la llave privada o la búsqueda por referencia. Una línea `payment_voided_after_approval` es un rechazo o anulación de una transacción que ya había cobrado un intento: el servicio no cambió y hay que revisarla en el panel de Wompi.
 
 ## Errores
 

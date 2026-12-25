@@ -33,6 +33,7 @@ const envSchema = z.object({
   WOMPI_PUBLIC_KEY: z.string().trim().optional(),
   WOMPI_INTEGRITY_SECRET: z.string().trim().optional(),
   WOMPI_EVENTS_SECRET: z.string().trim().optional(),
+  WOMPI_PRIVATE_KEY: z.string().trim().optional(),
   CORS_ORIGIN: z.string().default('*'),
   TRUST_PROXY: z.string().trim().min(1).default('loopback,uniquelocal'),
   SMS_LIMIT_PHONE_15MIN: z.coerce.number().int().positive().default(3),
@@ -83,6 +84,7 @@ const WOMPI_KEYS = {
   WOMPI_PUBLIC_KEY: (e: WompiEnvironment) => `pub_${e}_`,
   WOMPI_INTEGRITY_SECRET: (e: WompiEnvironment) => `${e}_integrity_`,
   WOMPI_EVENTS_SECRET: (e: WompiEnvironment) => `${e}_events_`,
+  WOMPI_PRIVATE_KEY: (e: WompiEnvironment) => `prv_${e}_`,
 } as const;
 
 type WompiKey = keyof typeof WOMPI_KEYS;

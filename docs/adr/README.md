@@ -68,7 +68,9 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Cotizaciones y pagos            | [ADR-048](./ADR-048-solo-la-reserva-por-la-app.md)      | El pago de la reserva confirma el servicio                          |
 | Pagos: Wompi                    | [ADR-052](./ADR-052-checkout-de-wompi.md)               | La reserva se paga en el Web Checkout de Wompi                      |
 | Pagos: avisos de Wompi          | [ADR-052](./ADR-052-checkout-de-wompi.md)               | Firma por propiedades; una transacción, un intento                  |
-| Pagos: configuración            | [ADR-052](./ADR-052-checkout-de-wompi.md)               | `stub` por defecto; con Wompi, tres llaves de un ambiente           |
+| Pagos: configuración            | [ADR-052](./ADR-052-checkout-de-wompi.md)               | `stub` por defecto; con Wompi, cuatro llaves de un ambiente         |
+| Pagos: consulta a Wompi         | [ADR-053](./ADR-053-consultar-el-pago-en-wompi.md)      | El backend consulta al volver, antes y poco después del plazo       |
+| Pagos: regreso del checkout     | [ADR-053](./ADR-053-consultar-el-pago-en-wompi.md)      | La vuelta del navegador solo dispara la consulta                    |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado y la hora límite salen del backend, no del navegador      |
 
 ## Agregar uno

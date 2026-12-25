@@ -6,10 +6,17 @@ function wompiGateway(): WompiPaymentGateway {
   const publicKey = env.WOMPI_PUBLIC_KEY;
   const integritySecret = env.WOMPI_INTEGRITY_SECRET;
   const eventsSecret = env.WOMPI_EVENTS_SECRET;
-  if (!publicKey || !integritySecret || !eventsSecret) {
+  const privateKey = env.WOMPI_PRIVATE_KEY;
+  if (!publicKey || !integritySecret || !eventsSecret || !privateKey) {
     throw new Error('Wompi keys are not configured');
   }
-  return new WompiPaymentGateway({ publicKey, integritySecret, eventsSecret });
+  return new WompiPaymentGateway({
+    publicKey,
+    integritySecret,
+    eventsSecret,
+    privateKey,
+    returnUrl: `${env.BETTER_AUTH_URL.replace(/\/+$/, '')}/payments/return`,
+  });
 }
 
 export function getPaymentGateway(gateway?: string): PaymentGateway {

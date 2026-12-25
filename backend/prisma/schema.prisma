@@ -172,6 +172,7 @@ model PaymentAttempt {
   receivedAmount   Int?
   receivedCurrency String?
   refundReason     RefundReason?
+  checkedAt        DateTime?
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 

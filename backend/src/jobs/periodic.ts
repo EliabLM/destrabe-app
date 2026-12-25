@@ -6,17 +6,18 @@ export interface PeriodicJob {
 
 export function startPeriodicJob(
   intervalMs: number,
-  run: () => Promise<unknown>,
+  run: (signal: AbortSignal) => Promise<unknown>,
   log: Logger,
   failEvent: string,
   failMessage: string,
 ): PeriodicJob {
+  const stopping = new AbortController();
   let current: Promise<void> | undefined;
   const tick = () => {
-    if (current) return;
+    if (current || stopping.signal.aborted) return;
     current = (async () => {
       try {
-        await run();
+        await run(stopping.signal);
       } catch (err) {
         log.error({ event: failEvent, err }, failMessage);
       } finally {
@@ -31,6 +32,7 @@ export function startPeriodicJob(
   return {
     stop: async () => {
       clearInterval(timer);
+      stopping.abort();
       await current;
     },
   };

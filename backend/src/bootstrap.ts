@@ -7,11 +7,17 @@ import {
   type ServiceExpirySweeper,
 } from './jobs/serviceExpiry.job';
 import { startAuthCleanup, type AuthCleanup } from './jobs/authCleanup.job';
+import {
+  PAYMENT_CHECK_EVERY_MS,
+  startPaymentCheck,
+} from './jobs/paymentCheck.job';
+import type { PeriodicJob } from './jobs/periodic';
 
 export interface RunningServer {
   server: Server;
   expirySweeper: ServiceExpirySweeper;
   authCleanup: AuthCleanup;
+  paymentCheck: PeriodicJob;
   close(): Promise<void>;
 }
 
@@ -26,6 +32,8 @@ export function startServer(
   startSweeper: (intervalMs: number) => ServiceExpirySweeper = (ms) =>
     startServiceExpirySweeper(ms),
   startCleanup: () => AuthCleanup = () => startAuthCleanup(),
+  startCheck: (intervalMs: number) => PeriodicJob = (ms) =>
+    startPaymentCheck(ms),
 ): RunningServer {
   const app = createApp();
   const server = app.listen(env.PORT, () => {
@@ -48,13 +56,22 @@ export function startServer(
   });
   const expirySweeper = startSweeper(env.SERVICE_EXPIRY_SWEEP_SECONDS * 1000);
   const authCleanup = startCleanup();
+  const paymentCheck =
+    env.PAYMENT_GATEWAY === 'wompi'
+      ? startCheck(PAYMENT_CHECK_EVERY_MS)
+      : { stop: async () => {} };
 
   return {
     server,
     expirySweeper,
     authCleanup,
+    paymentCheck,
     close: async () => {
-      await Promise.all([expirySweeper.stop(), authCleanup.stop()]);
+      await Promise.all([
+        expirySweeper.stop(),
+        authCleanup.stop(),
+        paymentCheck.stop(),
+      ]);
       await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });

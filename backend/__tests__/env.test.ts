@@ -359,6 +359,7 @@ describe('parseEnv — Wompi (#236)', () => {
     WOMPI_PUBLIC_KEY: 'pub_test_marcador',
     WOMPI_INTEGRITY_SECRET: 'test_integrity_marcador',
     WOMPI_EVENTS_SECRET: 'test_events_marcador',
+    WOMPI_PRIVATE_KEY: 'prv_test_marcador',
   };
   const base = {
     NODE_ENV: 'development',
@@ -367,20 +368,21 @@ describe('parseEnv — Wompi (#236)', () => {
     PAYMENT_GATEWAY: 'wompi',
   };
 
-  it('arranca con las tres llaves de sandbox y sin el token del stub', () => {
+  it('arranca con las cuatro llaves de sandbox y sin el token del stub', () => {
     const env = parseEnv({ ...base, ...SANDBOX });
 
     expect(env.PAYMENT_GATEWAY).toBe('wompi');
     expect(env.WOMPI_PUBLIC_KEY).toBe(SANDBOX.WOMPI_PUBLIC_KEY);
   });
 
-  it('arranca con las tres llaves de producción', () => {
+  it('arranca con las cuatro llaves de producción', () => {
     expect(() =>
       parseEnv({
         ...base,
         WOMPI_PUBLIC_KEY: 'pub_prod_marcador',
         WOMPI_INTEGRITY_SECRET: 'prod_integrity_marcador',
         WOMPI_EVENTS_SECRET: 'prod_events_marcador',
+        WOMPI_PRIVATE_KEY: 'prv_prod_marcador',
       }),
     ).not.toThrow();
   });
@@ -406,11 +408,13 @@ describe('parseEnv — Wompi (#236)', () => {
       WOMPI_PUBLIC_KEY: ' pub_test_marcador\n',
       WOMPI_INTEGRITY_SECRET: 'test_integrity_marcador ',
       WOMPI_EVENTS_SECRET: '\ttest_events_marcador\n',
+      WOMPI_PRIVATE_KEY: ' prv_test_marcador ',
     });
 
     expect(env.WOMPI_PUBLIC_KEY).toBe('pub_test_marcador');
     expect(env.WOMPI_INTEGRITY_SECRET).toBe('test_integrity_marcador');
     expect(env.WOMPI_EVENTS_SECRET).toBe('test_events_marcador');
+    expect(env.WOMPI_PRIVATE_KEY).toBe('prv_test_marcador');
     expect(env.WOMPI_ENVIRONMENT).toBe('sandbox');
   });
 
@@ -420,6 +424,7 @@ describe('parseEnv — Wompi (#236)', () => {
       WOMPI_PUBLIC_KEY: 'pub_prod_marcador',
       WOMPI_INTEGRITY_SECRET: 'prod_integrity_marcador',
       WOMPI_EVENTS_SECRET: 'prod_events_marcador',
+      WOMPI_PRIVATE_KEY: 'prv_prod_marcador',
     });
 
     expect(env.WOMPI_ENVIRONMENT).toBe('production');
@@ -429,6 +434,17 @@ describe('parseEnv — Wompi (#236)', () => {
     const input = { ...base, ...SANDBOX, WOMPI_EVENTS_SECRET: 'prod_events_x' };
 
     expect(() => parseEnv(input)).toThrow(/WOMPI_EVENTS_SECRET/);
+  });
+
+  it('una llave privada de producción con las de sandbox impide arrancar (#237)', () => {
+    const input = { ...base, ...SANDBOX, WOMPI_PRIVATE_KEY: 'prv_prod_x' };
+
+    expect(() => parseEnv(input)).toThrow(/WOMPI_PRIVATE_KEY/);
+    try {
+      parseEnv(input);
+    } catch (err) {
+      expect(String(err)).not.toMatch(/prv_prod_x/);
+    }
   });
 
   it('una llave sin prefijo de Wompi impide arrancar', () => {
