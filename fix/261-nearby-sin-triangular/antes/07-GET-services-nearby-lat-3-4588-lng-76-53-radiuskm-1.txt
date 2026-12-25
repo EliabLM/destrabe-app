@@ -1,0 +1,19 @@
+GET /services/nearby?lat=3.4588&lng=-76.53&radiusKm=1
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: [
+  {
+    "id": "cmy3hggny0000cgwgml6ba1ii",
+    "type": "BREAKDOWN",
+    "status": "PENDING",
+    "description": null,
+    "originLat": 3.45,
+    "originLng": -76.53,
+    "destLat": null,
+    "destLng": null,
+    "expiresAt": "2026-12-25T21:23:49.615Z",
+    "createdAt": "2026-12-25T21:08:49.630Z",
+    "updatedAt": "2026-12-25T21:08:49.630Z",
+    "quoteCount": 0
+  }
+]
