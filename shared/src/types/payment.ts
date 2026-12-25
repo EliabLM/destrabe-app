@@ -1,3 +1,5 @@
+export const PAYMENT_DEADLINE_MINUTES = 10;
+
 export enum PaymentStatus {
   PENDING = 'PENDING',
   CONFIRMED = 'CONFIRMED',

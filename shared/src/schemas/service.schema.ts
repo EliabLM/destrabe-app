@@ -88,6 +88,7 @@ export const serviceListItemSchema = z
     photoUrl: z.string().nullable(),
     expiresAt: z.string().datetime(),
     createdAt: z.string().datetime(),
+    paymentDueAt: z.string().datetime().nullable(),
   })
   .strict();
 

@@ -1,10 +1,8 @@
-import { ServiceStatus } from '@destrabe/shared';
+import { PAYMENT_DEADLINE_MINUTES, ServiceStatus } from '@destrabe/shared';
 import { env } from '../lib/env';
 import { prisma } from '../lib/prisma';
 import { closeOpenAttempts } from './paymentAttempts';
 import { moveService, type Actor } from './serviceMachine';
-
-export const PAYMENT_DEADLINE_MINUTES = 10;
 
 export function paymentDeadline(from = new Date()): Date {
   return new Date(from.getTime() + PAYMENT_DEADLINE_MINUTES * 60 * 1000);

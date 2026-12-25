@@ -1,4 +1,5 @@
 import { PaymentStatus, ServiceStatus } from '@destrabe/shared';
+import { isPastDeadline } from './serviceRelease';
 
 const COORD_DECIMALS = 3;
 export const COORD_FACTOR = 10 ** COORD_DECIMALS;
@@ -79,6 +80,22 @@ export function maskUnpaidListItem<T extends OperatorListSource>(item: T): T {
     destLng: roundCoord(item.destLng),
     destAddress: null,
     client: { user: { name: null, phoneNumber: null } },
+  };
+}
+
+export interface RefundPendingAttempt {
+  receivedAmount: number | null;
+  updatedAt: Date;
+}
+
+export function toClientRefund(
+  attempts: RefundPendingAttempt[],
+  dueAt: Date | null | undefined,
+): { amount: number; late: boolean } | null {
+  if (attempts.length === 0) return null;
+  return {
+    amount: attempts.reduce((sum, a) => sum + (a.receivedAmount ?? 0), 0),
+    late: attempts.every((a) => isPastDeadline(dueAt, a.updatedAt)),
   };
 }
 

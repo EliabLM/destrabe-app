@@ -31,9 +31,13 @@ import {
   isOpenForQuotes,
   isReservePaid,
   toClientOperatorView,
+  toClientRefund,
   toOperatorPreview,
 } from '../services/serviceAccess';
-import { closeOpenAttempts } from '../services/paymentAttempts';
+import {
+  closeOpenAttempts,
+  PAYMENT_CURRENCY,
+} from '../services/paymentAttempts';
 import { releaseUnpaidService } from '../services/serviceRelease';
 import { notifyClient } from '../lib/notifications';
 
@@ -153,16 +157,21 @@ servicesRouter.get(
           photoUrl: true,
           expiresAt: true,
           createdAt: true,
+          payment: { select: { dueAt: true } },
         },
       });
       const hasMore = rows.length > limit;
       const page = rows.slice(0, limit);
       const last = page.at(-1);
       return res.json({
-        items: page.map((row) => ({
+        items: page.map(({ payment, ...row }) => ({
           ...row,
           expiresAt: row.expiresAt.toISOString(),
           createdAt: row.createdAt.toISOString(),
+          paymentDueAt:
+            row.status === ServiceStatus.AWAITING_PAYMENT
+              ? (payment?.dueAt?.toISOString() ?? null)
+              : null,
         })),
         nextCursor: hasMore && last ? encodeListCursor(last) : null,
       });
@@ -277,9 +286,18 @@ servicesRouter.get('/:id', async (req, res, next) => {
 
     if (isOwner || isAdmin) {
       const { assignedOperator, ...rest } = service;
+      const refundable = await prisma.paymentAttempt.findMany({
+        where: {
+          payment: { serviceId },
+          status: 'REFUND_PENDING',
+          receivedCurrency: PAYMENT_CURRENCY,
+        },
+        select: { receivedAmount: true, updatedAt: true },
+      });
       return res.json({
         ...rest,
         operator: toClientOperatorView(assignedOperator, service.payment),
+        refund: toClientRefund(refundable, service.payment?.dueAt),
       });
     }
 
