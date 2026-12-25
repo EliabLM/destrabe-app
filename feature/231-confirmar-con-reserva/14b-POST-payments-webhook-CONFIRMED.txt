@@ -1,0 +1,4 @@
+POST /payments/webhook (x-webhook-token: ***)
+Estado: 200
+Enviado: {"paymentId":"cmy3dyo0a0001ygwgk3t40emj","status":"CONFIRMED"}
+Recibido: {"status":"CONFIRMED"}
