@@ -200,7 +200,7 @@ Flujo de cotizaciones que cierra el ciclo Demo core: el operador cotiza sobre un
 
 - **OperatorProfile requerido** para cotizar (422 `OPERATOR_PROFILE_REQUIRED` si no tiene). No hay lazy upsert — `truckType`/`licensePlate` son campos required.
 - **Operador disponible**: solo cotiza un operador con `available = true` (409 `OPERATOR_NOT_AVAILABLE`).
-- **Importe (DCC-08)**: pesos COP enteros entre `QUOTE_AMOUNT_MIN_COP` (10.000) y `QUOTE_AMOUNT_MAX_COP` (2.000.000), definidos en `shared/src/schemas/inputBounds.schema.ts`. Un decimal o un valor fuera de rango → 400.
+- **Importe (DCC-08)**: pesos COP enteros entre `QUOTE_AMOUNT_MIN_COP` (50.000) y `QUOTE_AMOUNT_MAX_COP` (2.000.000), definidos en `shared/src/schemas/inputBounds.schema.ts`. Un decimal o un valor fuera de rango → 400. Aceptar una cotización guardada por debajo del mínimo sigue permitido.
 - **Una cotización por operador y servicio**: `@@unique([serviceId, operatorProfileId])`. Si el operador vuelve a cotizar mientras el servicio está `PENDING`/`QUOTED`, la nueva reemplaza la anterior (mismo `id`, responde 200). La fila del servicio se bloquea (`FOR UPDATE`) para que una aceptación simultánea no cobre un importe distinto del guardado.
 - **Servicio vencido sin barrer (#23)**: cotizar y aceptar exigen `expiresAt` en el futuro dentro de la transacción; si venció aunque siga `PENDING`/`QUOTED` → 409 `SERVICE_EXPIRED`.
 - **Múltiples operadores** pueden cotizar sobre un servicio `QUOTED` (la primera cotización transiciona `PENDING → QUOTED`; las siguientes no transicionan).

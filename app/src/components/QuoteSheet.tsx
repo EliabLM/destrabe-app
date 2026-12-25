@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import type { QuoteEstimate } from '@destrabe/shared';
+import {
+  QUOTE_AMOUNT_MAX_COP,
+  QUOTE_AMOUNT_MIN_COP,
+  type QuoteEstimate,
+} from '@destrabe/shared';
 import { createQuote, estimateQuote } from '../lib/apiQuotes';
 import { formatCop } from '../lib/format';
 import {
@@ -136,7 +140,7 @@ export function QuoteSheet({
         <Input
           label="Importe *"
           prefix="$"
-          help="Pesos colombianos, sin centavos. Entre $10.000 y $2.000.000."
+          help={`Pesos colombianos, sin centavos. Entre ${formatCop(QUOTE_AMOUNT_MIN_COP)} y ${formatCop(QUOTE_AMOUNT_MAX_COP)}.`}
           error={rangeError}
           value={value === null ? '' : formatCop(value).slice(1)}
           onChangeText={(text) => setAmount(digitsOnly(text).slice(0, 8))}
