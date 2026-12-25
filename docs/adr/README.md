@@ -52,6 +52,8 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `app`: pestaña Activo           | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | La lista del operador no admite campos nuevos                       |
 | Servicios: cercanos             | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | El filtro por distancia usa la ubicación que se muestra             |
 | Servicios: vencimiento          | [ADR-024](./ADR-024-expiracion-por-barrido.md)          | Los servicios vencen con un barrido en Postgres                     |
+| Servicios: por confirmar        | [ADR-050](./ADR-050-liberar-al-operador-sin-pago.md)    | Sin la reserva pagada a tiempo, el operador queda libre             |
+| Pagos: hora límite              | [ADR-050](./ADR-050-liberar-al-operador-sin-pago.md)    | No se confirma un pago después de `Payment.dueAt`                   |
 | Servicios, cotizaciones y pagos | [ADR-023](./ADR-023-cambios-de-estado-condicionados.md) | Cada cambio de estado exige el estado de origen                     |
 | Cotizaciones y cercanos         | [ADR-025](./ADR-025-una-cotizacion-por-operador.md)     | Varias ofertas por servicio, una por operador                       |
 | Cotizaciones                    | [ADR-011](./ADR-011-aceptar-con-importe-visto.md)       | Se acepta con el importe que el cliente vio                         |
