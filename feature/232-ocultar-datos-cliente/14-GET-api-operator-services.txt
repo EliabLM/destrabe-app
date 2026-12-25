@@ -1,0 +1,50 @@
+GET /api/operator/services
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3gb7ac0000jswgkvalak0c",
+      "type": "BREAKDOWN",
+      "status": "AWAITING_PAYMENT",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "originAddress": null,
+      "destLat": 4.7,
+      "destLng": -74.05,
+      "destAddress": null,
+      "description": "Carro varado",
+      "payment": {
+        "status": "PENDING",
+        "amount": 200000
+      },
+      "createdAt": "2026-12-25T20:36:44.580Z",
+      "client": {
+        "name": null,
+        "phoneNumber": null
+      }
+    },
+    {
+      "id": "cmy3gam580000muwgluh7pad1",
+      "type": "BREAKDOWN",
+      "status": "ACTIVE",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "originAddress": null,
+      "destLat": 4.7,
+      "destLng": -74.05,
+      "destAddress": null,
+      "description": "Carro varado",
+      "payment": {
+        "status": "CONFIRMED",
+        "amount": 200000
+      },
+      "createdAt": "2026-12-25T20:36:17.180Z",
+      "client": {
+        "name": "Cliente de prueba",
+        "phoneNumber": "+573000000001"
+      }
+    }
+  ],
+  "nextCursor": null
+}
