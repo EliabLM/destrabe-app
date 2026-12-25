@@ -70,13 +70,18 @@ describe('startServer', () => {
 describe('pasarela al arrancar (#236)', () => {
   it('con Wompi deja en el log el ambiente de las llaves', async () => {
     captured.clear();
-    running = startServer({
-      PORT: 0,
-      NODE_ENV: 'test',
-      SERVICE_EXPIRY_SWEEP_SECONDS: 60,
-      PAYMENT_GATEWAY: 'wompi',
-      WOMPI_ENVIRONMENT: 'sandbox',
-    });
+    running = startServer(
+      {
+        PORT: 0,
+        NODE_ENV: 'test',
+        SERVICE_EXPIRY_SWEEP_SECONDS: 60,
+        PAYMENT_GATEWAY: 'wompi',
+        WOMPI_ENVIRONMENT: 'sandbox',
+      },
+      undefined,
+      undefined,
+      () => ({ stop: vi.fn().mockResolvedValue(undefined) }),
+    );
     await once(running.server, 'listening');
 
     expect(captured.entries()).toContainEqual(
@@ -101,6 +106,49 @@ describe('pasarela al arrancar (#236)', () => {
     const line = captured.entries().find((e) => e.event === 'payment_gateway');
     expect(line).toMatchObject({ gateway: 'stub' });
     expect(line).not.toHaveProperty('wompiEnvironment');
+  });
+});
+
+describe('consulta de pagos en Wompi (#237)', () => {
+  it('con Wompi arranca la consulta cada 15 segundos y la detiene al cerrar', async () => {
+    const stop = vi.fn().mockResolvedValue(undefined);
+    const startCheck = vi.fn(() => ({ stop }));
+    running = startServer(
+      {
+        PORT: 0,
+        NODE_ENV: 'test',
+        SERVICE_EXPIRY_SWEEP_SECONDS: 60,
+        PAYMENT_GATEWAY: 'wompi',
+        WOMPI_ENVIRONMENT: 'sandbox',
+      },
+      undefined,
+      undefined,
+      startCheck,
+    );
+    await once(running.server, 'listening');
+
+    expect(startCheck).toHaveBeenCalledWith(15_000);
+    await running.paymentCheck.stop();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it('con el stub no consulta', async () => {
+    const startCheck = vi.fn(() => ({ stop: vi.fn() }));
+    running = startServer(
+      {
+        PORT: 0,
+        NODE_ENV: 'test',
+        SERVICE_EXPIRY_SWEEP_SECONDS: 60,
+        PAYMENT_GATEWAY: 'stub',
+      },
+      undefined,
+      undefined,
+      startCheck,
+    );
+    await once(running.server, 'listening');
+
+    expect(startCheck).not.toHaveBeenCalled();
+    await expect(running.paymentCheck.stop()).resolves.toBeUndefined();
   });
 });
 
