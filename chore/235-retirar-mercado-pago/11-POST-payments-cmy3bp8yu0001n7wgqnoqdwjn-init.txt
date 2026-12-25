@@ -1,0 +1,7 @@
+POST /payments/cmy3bp8yu0001n7wgqnoqdwjn/init
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "gatewayPaymentId": "stub-cmy3bp8yu0001n7wgqnoqdwjn",
+  "simulated": true
+}
