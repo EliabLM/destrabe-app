@@ -30,9 +30,9 @@ const envSchema = z.object({
   PAYMENT_GATEWAY: z.enum(['stub', 'wompi']).default('stub'),
   PAYMENT_COMMISSION_RATE: z.coerce.number().int().min(0).max(100).default(10),
   PAYMENT_WEBHOOK_TOKEN: z.string().optional(),
-  WOMPI_PUBLIC_KEY: z.string().optional(),
-  WOMPI_INTEGRITY_SECRET: z.string().optional(),
-  WOMPI_EVENTS_SECRET: z.string().optional(),
+  WOMPI_PUBLIC_KEY: z.string().trim().optional(),
+  WOMPI_INTEGRITY_SECRET: z.string().trim().optional(),
+  WOMPI_EVENTS_SECRET: z.string().trim().optional(),
   CORS_ORIGIN: z.string().default('*'),
   TRUST_PROXY: z.string().trim().min(1).default('loopback,uniquelocal'),
   SMS_LIMIT_PHONE_15MIN: z.coerce.number().int().positive().default(3),
@@ -100,10 +100,12 @@ function wompiEnvironment(
   return null;
 }
 
-function checkWompiKeys(keys: Partial<Record<WompiKey, string>>): void {
+function checkWompiKeys(
+  keys: Partial<Record<WompiKey, string>>,
+): 'sandbox' | 'production' {
   let expected: WompiEnvironment | null = null;
   for (const name of Object.keys(WOMPI_KEYS) as WompiKey[]) {
-    const value = keys[name]?.trim();
+    const value = keys[name];
     if (!value) {
       throw new Error(`${name} is required when PAYMENT_GATEWAY=wompi`);
     }
@@ -115,11 +117,13 @@ function checkWompiKeys(keys: Partial<Record<WompiKey, string>>): void {
     }
     expected = environment;
   }
+  return expected === 'prod' ? 'production' : 'sandbox';
 }
 
 export type Env = Omit<z.infer<typeof envSchema>, 'FEATURE_FLAGS'> & {
   FEATURE_FLAGS: FeatureFlagsConfig;
   LOG_LEVEL: LogLevel;
+  WOMPI_ENVIRONMENT?: 'sandbox' | 'production';
 };
 
 export function parseEnv(
@@ -156,7 +160,8 @@ export function parseEnv(
   }
   const parsed = envSchema.parse(withTestDefaults);
 
-  if (parsed.PAYMENT_GATEWAY === 'wompi') checkWompiKeys(parsed);
+  const WOMPI_ENVIRONMENT =
+    parsed.PAYMENT_GATEWAY === 'wompi' ? checkWompiKeys(parsed) : undefined;
 
   if (
     nodeEnv !== 'test' &&
@@ -178,6 +183,7 @@ export function parseEnv(
     ...parsed,
     FEATURE_FLAGS: parseFeatureFlagsConfig(parsed.FEATURE_FLAGS),
     LOG_LEVEL: resolveLogLevel(input),
+    ...(WOMPI_ENVIRONMENT ? { WOMPI_ENVIRONMENT } : {}),
   };
 }
 

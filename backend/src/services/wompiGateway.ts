@@ -16,11 +16,13 @@ export interface WompiConfig {
 
 export const WOMPI_CHECKOUT_URL = 'https://checkout.wompi.co/p/';
 
-const REQUIRED_SIGNED_PROPERTIES = [
+const SIGNED_PROPERTIES = [
   'transaction.id',
   'transaction.status',
   'transaction.amount_in_cents',
 ];
+
+const MAX_SIGNED_VALUE_LENGTH = 255;
 
 const NOTICE_STATUS: Record<string, PaymentNotice['status']> = {
   APPROVED: 'CONFIRMED',
@@ -144,8 +146,15 @@ export class WompiPaymentGateway implements PaymentGateway {
     );
     if (!signature.success) throw failure(401);
     const { properties, checksum } = signature.data;
-    if (!REQUIRED_SIGNED_PROPERTIES.every((p) => properties.includes(p))) {
+    if (
+      properties.length !== SIGNED_PROPERTIES.length ||
+      properties.some((p, i) => p !== SIGNED_PROPERTIES[i])
+    ) {
       throw failure(401);
+    }
+    const values = properties.map((p) => signedValue(event.data.data, p));
+    if (values.some((v) => v !== null && v.length > MAX_SIGNED_VALUE_LENGTH)) {
+      throw failure(400);
     }
     const expected = eventChecksum(
       { ...event.data, signature: signature.data },

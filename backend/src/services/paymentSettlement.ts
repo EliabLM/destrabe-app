@@ -132,6 +132,7 @@ function refundReasonFor(
 interface Settlement {
   attempt: PaymentAttempt;
   changed: boolean;
+  voidedAfterApproval?: boolean;
 }
 
 async function recordExtraCharge(
@@ -165,7 +166,16 @@ async function applyNotice(
   notice: PaymentNotice,
 ): Promise<Settlement> {
   if (notice.status === 'FAILED') {
-    if (attempt.status !== 'PENDING') return { attempt, changed: false };
+    if (attempt.status !== 'PENDING') {
+      return {
+        attempt,
+        changed: false,
+        voidedAfterApproval:
+          (attempt.status === 'APPROVED' ||
+            attempt.status === 'REFUND_PENDING') &&
+          attempt.transactionId === notice.transactionId,
+      };
+    }
     if (payment.status === 'PENDING') {
       await tx.payment.update({
         where: { id: payment.id },
@@ -273,7 +283,20 @@ export async function settleNotice(
     return null;
   }
 
-  const { attempt, changed, serviceId } = settled;
+  const { attempt, changed, serviceId, voidedAfterApproval } = settled;
+  if (voidedAfterApproval) {
+    log.warn(
+      {
+        event: 'payment_voided_after_approval',
+        serviceId,
+        paymentId: attempt.paymentId,
+        attemptId: attempt.id,
+        attemptStatus: attempt.status,
+        transactionId: attempt.transactionId,
+      },
+      'charged attempt reported as voided or declined',
+    );
+  }
   if (changed && attempt.status === 'REFUND_PENDING') {
     log.warn(
       {
