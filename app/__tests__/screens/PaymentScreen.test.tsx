@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import * as WebBrowser from 'expo-web-browser';
 import { ClientStack } from '../../src/navigation/ClientStack';
 import { featuresStore } from '../../src/stores/featuresStore';
+import { syncServerClock } from '../../src/lib/serverClock';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
 jest.mock('expo-web-browser', () => ({
@@ -12,8 +13,30 @@ jest.mock('expo-web-browser', () => ({
 
 const SERVICE = 'GET /services/s1';
 const QUOTES = 'GET /services/s1/quotes';
+const INIT = 'POST /payments/p1/init';
+const RETRY = 'POST /payments/p1/retry';
+const SIMULATE = 'POST /payments/p1/simulate';
+const CANCEL = 'PATCH /services/s1/status';
+const WOMPI = 'https://checkout.example/p/';
+const STARTED: Reply = [200, { gatewayPaymentId: 'r1', redirectUrl: WOMPI }];
+const RETRIED: Reply = [200, { id: 'p1', status: 'PENDING' }];
 
-const service = (payment = 'PENDING', status = 'AWAITING_PAYMENT'): Reply => [
+const MINUTE = 60_000;
+const inTime = (ms: number) => new Date(Date.now() + ms).toISOString();
+
+interface Shape {
+  status?: string;
+  payment?: string;
+  dueAt?: string;
+  headers?: Record<string, string>;
+}
+
+const service = ({
+  status = 'AWAITING_PAYMENT',
+  payment = 'PENDING',
+  dueAt = inTime(9 * MINUTE),
+  headers = {},
+}: Shape = {}): Reply => [
   200,
   {
     id: 's1',
@@ -21,40 +44,29 @@ const service = (payment = 'PENDING', status = 'AWAITING_PAYMENT'): Reply => [
     status,
     originLat: 10.4236,
     originLng: -75.5478,
-    acceptedQuoteId: 'q1',
+    createdAt: new Date(2026, 8, 30, 8, 0).toISOString(),
+    acceptedQuoteId: status === 'QUOTED' ? null : 'q1',
+    operator: status === 'QUOTED' ? null : { truckType: 'Grúa de plataforma' },
     payment: {
       id: 'p1',
       status: payment,
       amount: 95000,
       commission: 9500,
       operatorAmount: 85500,
+      dueAt,
     },
   },
-];
-
-const QUOTE_LIST: Reply = [
-  200,
-  [
-    {
-      id: 'q1',
-      amount: 95000,
-      estimatedMinutes: 25,
-      note: null,
-      operator: { truckType: 'Grúa de plataforma', licensePlate: 'TKM482' },
-    },
-  ],
+  headers,
 ];
 
 const api = (svc: Reply = service(), extra: Record<string, Reply> = {}) =>
-  fakeApi({ [SERVICE]: svc, [QUOTES]: QUOTE_LIST, ...extra });
+  fakeApi({ [SERVICE]: svc, [QUOTES]: [200, []], ...extra });
 
 const open = () =>
   render(
     <NavigationContainer
       initialState={{
-        routes: [
-          { name: 'Payment', params: { serviceId: 's1', paymentId: 'p1' } },
-        ],
+        routes: [{ name: 'Payment', params: { serviceId: 's1' } }],
       }}
     >
       <ClientStack />
@@ -62,17 +74,25 @@ const open = () =>
   );
 
 const button = (name: string) => screen.getByRole('button', { name });
-
-const expectNoCommission = () =>
-  expect(
-    screen.queryByText(/comisión|para el operador|85\.500/i),
-  ).not.toBeOnTheScreen();
-
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const press = (name: string) => user().press(button(name));
+const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 const demo = () => featuresStore.setState({ features: ['pagoSimulado'] });
+const ready = () => screen.findByText('Reserva a pagar ahora');
+const PAY = 'Pagar reserva $9.500';
+const GIVE_UP = 'Cancelar solicitud, sin costo';
 
-afterEach(() => featuresStore.getState().reset());
+beforeEach(() => {
+  jest.useFakeTimers();
+  syncServerClock(new Date().toISOString());
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.clearAllMocks();
+  featuresStore.getState().reset();
+});
 
-describe('Pago · carga y resumen', () => {
+describe('Pagar la reserva · carga y resumen', () => {
   it('no ofrece pagar mientras carga', async () => {
     api('pending');
     await open();
@@ -80,374 +100,439 @@ describe('Pago · carga y resumen', () => {
     expect(screen.queryByRole('button', { name: /pagar/i })).toBeNull();
   });
 
-  it('sin conexión lo dice y deja reintentar', async () => {
+  it('sin conexión lo dice y se recupera sola', async () => {
     api('offline');
     await open();
     expect(await screen.findByText('Sin conexión')).toBeOnTheScreen();
+    expect(button('Reintentar')).toBeOnTheScreen();
 
     api();
-    await userEvent.press(button('Reintentar'));
+    await wait(3000);
 
-    expect(await screen.findByText('Reserva')).toBeOnTheScreen();
+    expect(await ready()).toBeOnTheScreen();
   });
 
-  it('si el servidor falla lo dice', async () => {
+  it('si el servidor falla lo dice y deja reintentar', async () => {
     api([500, { code: 'INTERNAL_ERROR' }]);
     await open();
-
     expect(
       await screen.findByText('No pudimos cargar el pago'),
     ).toBeOnTheScreen();
-    expect(button('Reintentar')).toBeOnTheScreen();
+
+    api();
+    await press('Reintentar');
+
+    expect(await ready()).toBeOnTheScreen();
   });
 
-  it('muestra la reserva y el servicio, sin la palabra comisión ni el neto', async () => {
+  it('muestra el desglose, a quién le paga y con qué', async () => {
     api();
     await open();
+    await ready();
 
-    expect(await screen.findByText('Reserva')).toBeOnTheScreen();
-    expect(screen.getByText('$9.500')).toBeOnTheScreen();
-    expect(
-      await screen.findByText('Avería · Grúa de plataforma'),
-    ).toBeOnTheScreen();
-    expectNoCommission();
-  });
-
-  it('en la demostración avisa que no se cobra', async () => {
-    demo();
-    api();
-    await open();
-
-    expect(
-      await screen.findByText('No se cobra dinero.', { exact: false }),
-    ).toBeOnTheScreen();
-    expect(button('Simular pago aprobado')).toBeEnabled();
-    expect(button('Simular rechazo')).toBeEnabled();
-  });
-
-  it('con la pasarela explica a dónde va y ofrece pagar la reserva', async () => {
-    api();
-    await open();
-
-    expect(
-      await screen.findByText('Al tocar Pagar se abre la pasarela de pagos', {
-        exact: false,
-      }),
-    ).toBeOnTheScreen();
-    expect(button('Pagar $9.500')).toBeEnabled();
-    expect(screen.queryByText(/Simular/)).not.toBeOnTheScreen();
-  });
-});
-
-describe('Pago · demostración y resultado', () => {
-  const SIMULATE = 'POST /payments/p1/simulate';
-
-  const simulate = async (choice: string, reply: Reply) => {
-    demo();
-    const sent = api(service(), { [SIMULATE]: reply });
-    await open();
-    await screen.findByText('Reserva');
-    await userEvent.press(button(choice));
-    return sent;
-  };
-
-  it('mientras se envía no deja repetirlo', async () => {
-    await simulate('Simular pago aprobado', 'pending');
-
-    expect(screen.getByText('Procesando el pago…')).toBeOnTheScreen();
-    expect(screen.getByText('No cierre la app.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Simular/ })).toBeNull();
-  });
-
-  it('aprobado: confirma con el total pagado', async () => {
-    const { calls, bodies } = await simulate('Simular pago aprobado', [
-      200,
-      { id: 'p1', status: 'CONFIRMED' },
-    ]);
-
-    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
+    expect(screen.getByText('Avería · Grúa de plataforma')).toBeOnTheScreen();
+    expect(screen.getByText('Por confirmar')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Pagó la reserva de $9.500. El operador ya puede atender el servicio.',
+        'La recibe Destrabe. Hace parte del precio, no es un recargo.',
       ),
     ).toBeOnTheScreen();
-    expect(bodies[calls.indexOf(SIMULATE)]).toEqual({ result: 'approved' });
-    expectNoCommission();
-  });
-
-  it('rechazado: lo dice', async () => {
-    await simulate('Simular rechazo', [200, { id: 'p1', status: 'FAILED' }]);
-
-    expect(await screen.findByText('El pago fue rechazado')).toBeOnTheScreen();
+    expect(screen.getByText('Precio de la grúa')).toBeOnTheScreen();
+    expect(screen.getByText('$95.000')).toBeOnTheScreen();
+    expect(screen.getByText('Le paga al operador, directo')).toBeOnTheScreen();
+    expect(screen.getByText('$85.500')).toBeOnTheScreen();
     expect(
-      screen.getByText('Puede intentarlo de nuevo o cancelar el servicio.'),
+      screen.getByText(/Nequi, PSE, Bancolombia, Daviplata o tarjeta/),
     ).toBeOnTheScreen();
-  });
-
-  it('si no se pudo enviar lo dice y deja repetirlo', async () => {
-    await simulate('Simular pago aprobado', 'offline');
-
-    expect(
-      await screen.findByText('Sin conexión', { exact: false }),
-    ).toBeOnTheScreen();
-    expect(button('Simular pago aprobado')).toBeEnabled();
-  });
-
-  it('si el pago ya se había procesado, muestra cómo quedó', async () => {
-    demo();
-    api(service(), { [SIMULATE]: [409, { code: 'ALREADY_PROCESSED' }] });
-    await open();
-    await screen.findByText('Reserva');
-    api(service('CONFIRMED'), {
-      [SIMULATE]: [409, { code: 'ALREADY_PROCESSED' }],
-    });
-
-    await userEvent.press(button('Simular pago aprobado'));
-
-    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
-  });
-
-  it('desde el resultado vuelve al servicio', async () => {
-    api(service('CONFIRMED'));
-    await open();
-    await screen.findByText('Pago confirmado');
-
-    await userEvent.press(button('Volver al servicio'));
-
-    expect(await screen.findByText('Cotización aceptada')).toBeOnTheScreen();
-  });
-
-  it('con el servicio cancelado no ofrece pagar', async () => {
-    api(service('FAILED', 'CANCELLED'));
-    await open();
-
-    expect(
-      await screen.findByText('Este servicio fue cancelado'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('No hay nada que pagar.')).toBeOnTheScreen();
-    expect(
-      screen.queryByRole('button', { name: /pagar|Cancelar servicio/i }),
-    ).toBeNull();
+    expect(button(PAY)).toBeEnabled();
+    expect(screen.queryByText(/comisión|Simular/i)).not.toBeOnTheScreen();
   });
 });
 
-describe('Pago · pasarela', () => {
-  const INIT = 'POST /payments/p1/init';
-  const URL = 'https://pasarela.example/checkout';
-  const STARTED: Reply = [200, { gatewayPaymentId: 'pref1', redirectUrl: URL }];
+describe('Pagar la reserva · cuenta regresiva', () => {
+  beforeEach(() => jest.setSystemTime(new Date(2026, 11, 25, 15, 46, 0)));
 
-  const pay = async (reply: Reply = STARTED) => {
-    api(service(), { [INIT]: reply });
+  it('sale de la hora límite y baja cada segundo', async () => {
+    api(service({ dueAt: inTime(10 * MINUTE) }));
     await open();
-    await screen.findByText('Reserva');
-    await userEvent.press(button('Pagar $9.500'));
-  };
+    expect(await screen.findByText('10:00')).toBeOnTheScreen();
+    expect(screen.getByText('Vence a las 3:56 p. m.')).toBeOnTheScreen();
 
-  const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+    await wait(1000);
 
-  afterEach(() => {
-    jest.useRealTimers();
-    jest.clearAllMocks();
+    expect(screen.getByText('9:59')).toBeOnTheScreen();
   });
 
-  it('mientras abre la pasarela no deja repetirlo', async () => {
+  it('al volver a la app muestra el tiempo que queda de verdad', async () => {
+    api(service({ dueAt: inTime(9 * MINUTE) }));
+    await open();
+    await screen.findByText('9:00');
+
+    jest.setSystemTime(Date.now() + 6 * MINUTE - 1000);
+    await wait(1000);
+
+    expect(screen.getByText('3:00')).toBeOnTheScreen();
+  });
+
+  it('con el reloj del teléfono adelantado usa la hora del servidor', async () => {
+    const server = Date.now() - 7 * MINUTE;
+    api(
+      service({
+        dueAt: new Date(server + 8 * MINUTE).toISOString(),
+        headers: { date: new Date(server).toUTCString() },
+      }),
+    );
+    await open();
+
+    expect(await screen.findByText('8:00')).toBeOnTheScreen();
+    expect(button(PAY)).toBeEnabled();
+  });
+
+  it('con menos de 2 minutos dice qué pasa si vence', async () => {
+    api(service({ dueAt: inTime(2 * MINUTE + 1000) }));
+    await open();
+    await screen.findByText('2:01');
+    expect(screen.queryByText(/el operador queda libre/)).toBeNull();
+
+    await wait(2000);
+
+    expect(screen.getByText('1:59')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Vence a las 3:48 p. m. Si vence, el operador queda libre.',
+      ),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('Pagar la reserva · Wompi', () => {
+  const pay = async (reply: Reply = STARTED) => {
+    const sent = api(service(), { [INIT]: reply });
+    await open();
+    await ready();
+    await press(PAY);
+    return sent;
+  };
+  const verifying = () => screen.findByText('Verificando el pago…');
+
+  it('mientras abre no deja repetir ni cancelar', async () => {
     await pay('pending');
 
-    expect(button('Abriendo la pasarela…')).toBeDisabled();
+    expect(button('Abriendo Wompi…')).toBeDisabled();
+    expect(button(GIVE_UP)).toBeDisabled();
   });
 
   it('abre el pago y al volver lo está verificando', async () => {
     await pay();
 
-    expect(await screen.findByText('Verificando el pago…')).toBeOnTheScreen();
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(URL);
+    expect(await verifying()).toBeOnTheScreen();
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(WOMPI);
+    expect(screen.queryByText(PAY)).not.toBeOnTheScreen();
   });
 
-  it.each([
-    ['CONFIRMED', 'Pago confirmado'],
-    ['FAILED', 'El pago fue rechazado'],
-  ])('muestra el resultado %s', async (status, title) => {
-    jest.useFakeTimers();
-    await pay();
-    await screen.findByText('Verificando el pago…');
+  it('puede volver a abrir Wompi', async () => {
+    const { calls } = await pay();
+    await verifying();
 
-    api(service(status));
+    await press('Volver a abrir Wompi');
+
+    expect(calls.filter((c) => c === INIT)).toHaveLength(2);
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('confirmado: abre el detalle', async () => {
+    await pay();
+    await verifying();
+
+    api(service({ status: 'ACTIVE', payment: 'CONFIRMED' }));
     await wait(3000);
 
-    expect(await screen.findByText(title)).toBeOnTheScreen();
+    expect(await screen.findByText('Activo')).toBeOnTheScreen();
   });
 
-  it('a los 5 minutos dice que sigue pendiente, sin cobrar otra vez', async () => {
-    jest.useFakeTimers();
-    await pay();
-    await screen.findByText('Verificando el pago…');
-    await wait(5 * 60 * 1000);
+  it('se entera aunque no haya abierto Wompi en esta pantalla', async () => {
+    api();
+    await open();
+    await ready();
 
-    expect(
-      await screen.findByText('El pago sigue pendiente'),
-    ).toBeOnTheScreen();
-    expect(button('Volver al servicio')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /pagar|Reintentar/i })).toBe(
-      null,
-    );
+    api(service({ status: 'ACTIVE', payment: 'CONFIRMED' }));
+    await wait(3000);
 
-    const { calls } = api(service());
-    await userEvent.press(button('Consultar de nuevo'));
-    expect(calls).toEqual([SERVICE]);
-    expect(screen.getByText('El pago sigue pendiente')).toBeOnTheScreen();
-
-    api(service('CONFIRMED'));
-    await userEvent.press(button('Consultar de nuevo'));
-    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
+    expect(await screen.findByText('Activo')).toBeOnTheScreen();
   });
 
-  it('si no puede consultar de nuevo lo dice', async () => {
-    jest.useFakeTimers();
+  it('rechazado: lo dice y el reintento abre otro intento', async () => {
     await pay();
-    await screen.findByText('Verificando el pago…');
-    await wait(5 * 60 * 1000);
-    await screen.findByText('El pago sigue pendiente');
-
-    api('offline');
-    await userEvent.press(button('Consultar de nuevo'));
-
+    await verifying();
+    const { calls } = api(service({ payment: 'FAILED' }), {
+      [RETRY]: RETRIED,
+      [INIT]: STARTED,
+    });
+    await wait(3000);
     expect(
-      await screen.findByText('Sin conexión', { exact: false }),
+      await screen.findByText(
+        'Wompi rechazó el pago. No se le cobró nada. Puede intentarlo otra vez, con el mismo medio o con otro, mientras no venza el plazo.',
+      ),
     ).toBeOnTheScreen();
-    expect(button('Consultar de nuevo')).toBeEnabled();
+
+    await press('Reintentar el pago');
+
+    expect(await verifying()).toBeOnTheScreen();
+    expect(calls.indexOf(RETRY)).toBeLessThan(calls.indexOf(INIT));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(2);
   });
 
   it.each<[string, Reply, string]>([
     [
+      'no hay conexión',
+      'offline',
+      'No pudimos abrir Wompi. Revise su internet e inténtelo de nuevo. El plazo sigue corriendo.',
+    ],
+    [
       'la pasarela no responde',
       [502, { code: 'PAYMENT_GATEWAY_ERROR' }],
-      'No pudimos comunicarnos con la pasarela de pagos. Inténtelo en unos minutos.',
+      'No pudimos abrir Wompi. No pudimos comunicarnos con la pasarela de pagos. Inténtelo en unos minutos. El plazo sigue corriendo.',
     ],
     [
       'no llega la dirección de pago',
-      [200, { gatewayPaymentId: 'pref1' }],
-      'Inténtelo en unos minutos.',
+      [200, { gatewayPaymentId: 'r1' }],
+      'No pudimos abrir Wompi. Inténtelo de nuevo. El plazo sigue corriendo.',
     ],
   ])('si %s, lo dice y deja reintentar', async (_case, reply, message) => {
     await pay(reply);
 
-    expect(
-      await screen.findByText('No pudimos iniciar el pago.', {
-        exact: false,
-      }),
-    ).toBeOnTheScreen();
-    expect(screen.getByText(message, { exact: false })).toBeOnTheScreen();
-    expect(button('Pagar $9.500')).toBeEnabled();
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(button(PAY)).toBeEnabled();
     expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+  });
+
+  it('una consulta vieja no pisa el reintento', async () => {
+    let answer = (_reply: [number, unknown]) => {};
+    api(service({ payment: 'FAILED' }), {
+      [RETRY]: RETRIED,
+      [INIT]: 'pending',
+    });
+    await open();
+    await screen.findByText(/Wompi rechazó el pago/);
+    const old = new Promise<[number, unknown]>((resolve) => {
+      answer = resolve;
+    });
+    api(old, { [RETRY]: RETRIED, [INIT]: 'pending' });
+    await wait(3000);
+    await press('Reintentar el pago');
+    expect(screen.queryByText(/Wompi rechazó el pago/)).toBeNull();
+
+    await act(async () =>
+      answer(service({ payment: 'FAILED' }) as [number, unknown]),
+    );
+
+    expect(screen.queryByText(/Wompi rechazó el pago/)).toBeNull();
   });
 });
 
-describe('Pago · rechazado: reintentar o cancelar', () => {
-  const RETRY = 'POST /payments/p1/retry';
-  const CANCEL = 'PATCH /services/s1/status';
-  const TITLE = '¿Cancelar el servicio?';
-  const CONFIRM = 'Sí, cancelar el servicio';
-  const RETRIED: Reply = [200, { id: 'p1', status: 'PENDING' }];
+describe('Pagar la reserva · se acaba el tiempo', () => {
+  const released = (dueAt: string) =>
+    service({ status: 'QUOTED', payment: 'FAILED', dueAt });
 
-  const rejected = async (extra: Record<string, Reply> = {}) => {
-    const sent = api(service('FAILED'), extra);
+  it('vencido: dice que vuelve a recibir cotizaciones y las abre', async () => {
+    const dueAt = inTime(5000);
+    api(service({ dueAt }));
     await open();
-    await screen.findByText('El pago fue rechazado');
-    return sent;
-  };
-
-  it('reintenta, aprueba y queda confirmado', async () => {
-    demo();
-    const { calls } = await rejected({
-      [RETRY]: RETRIED,
-      'POST /payments/p1/simulate': [200, { id: 'p1', status: 'CONFIRMED' }],
-    });
-
-    await userEvent.press(button('Reintentar el pago'));
-    expect(await screen.findByText('Reserva')).toBeOnTheScreen();
-    await userEvent.press(button('Simular pago aprobado'));
-
-    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
-    expect(calls).toContain(RETRY);
-  });
-
-  it('con la pasarela el reintento vuelve a ofrecer pagar', async () => {
-    await rejected({ [RETRY]: RETRIED });
-
-    await userEvent.press(button('Reintentar el pago'));
+    await ready();
+    api(released(dueAt));
+    await wait(6000);
 
     expect(
-      await screen.findByRole('button', { name: 'Pagar $9.500' }),
-    ).toBeEnabled();
+      await screen.findByText('Se venció el plazo para pagar'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'No se le cobró nada. El operador quedó libre y su solicitud volvió a recibir cotizaciones: no tiene que pedir otra.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Avería · Grúa de plataforma')).toBeOnTheScreen();
+    expect(screen.getByText('Cotizado')).toBeOnTheScreen();
+
+    await press('Ver cotizaciones');
+
+    expect(await screen.findByText('10.4236, -75.5478')).toBeOnTheScreen();
   });
 
-  it('mientras reintenta no deja repetir ni cancelar', async () => {
-    await rejected({ [RETRY]: 'pending' });
-
-    await userEvent.press(button('Reintentar el pago'));
-
-    expect(button('Reintentar el pago')).toBeDisabled();
-    expect(button('Cancelar servicio')).toBeDisabled();
-  });
-
-  it.each<[string, Reply, string]>([
-    ['no hay conexión', 'offline', 'Sin conexión'],
-    [
-      'el reintento no está disponible',
-      [404, { code: 'NOT_FOUND' }],
-      'No pudimos reintentar el pago.',
-    ],
-  ])('si %s, lo dice', async (_case, reply, message) => {
-    await rejected({ [RETRY]: reply });
-
-    await userEvent.press(button('Reintentar el pago'));
+  it('si alcanzó a abrir Wompi no afirma que no se le cobró', async () => {
+    const dueAt = inTime(8000);
+    api(service({ dueAt }), { [INIT]: STARTED });
+    await open();
+    await ready();
+    await press(PAY);
+    await screen.findByText('Verificando el pago…');
+    api(released(dueAt));
+    await wait(9000);
 
     expect(
-      await screen.findByText(message, { exact: false }),
+      await screen.findByText('Se venció el plazo para pagar'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/No se le cobró nada/)).toBeNull();
+    expect(
+      screen.getByText(/Si alcanzó a pagar, ese pago queda para devolución/),
     ).toBeOnTheScreen();
   });
 
-  it('si el pago ya no está rechazado, muestra cómo quedó', async () => {
-    const extra: Record<string, Reply> = {
-      [RETRY]: [409, { code: 'ALREADY_PROCESSED' }],
-    };
-    await rejected(extra);
-    api(service('CONFIRMED'), extra);
+  it('cumplido el plazo, mientras el servidor lo libera, no ofrece pagar', async () => {
+    api(service({ dueAt: inTime(2000) }));
+    await open();
+    await ready();
 
-    await userEvent.press(button('Reintentar el pago'));
+    await wait(3000);
 
-    expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
+    expect(screen.getByText('0:00')).toBeOnTheScreen();
+    expect(screen.getByText('Se cumplió el plazo')).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: /pagar|cancelar/i }),
+    ).toBeNull();
   });
 
-  it('cancelar pide confirmación y "Volver" no envía nada', async () => {
-    const { calls } = await rejected();
+  it('si el operador se retira antes, lo dice', async () => {
+    api();
+    await open();
+    await ready();
+    api(released(inTime(8 * MINUTE)));
+    await wait(3000);
 
-    await userEvent.press(button('Cancelar servicio'));
+    expect(await screen.findByText('El operador se retiró')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'No se le cobró nada. Su solicitud volvió a recibir cotizaciones y puede aceptar otra.',
+      ),
+    ).toBeOnTheScreen();
+    expect(button('Ver cotizaciones')).toBeOnTheScreen();
+  });
+
+  it('con el servicio cancelado no ofrece pagar', async () => {
+    api(service({ status: 'CANCELLED', payment: 'FAILED' }));
+    await open();
+
+    expect(
+      await screen.findByText('Este servicio fue cancelado'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: /pagar|cancelar/i }),
+    ).toBeNull();
+  });
+});
+
+describe('Pagar la reserva · demostración', () => {
+  const simulate = async (choice: string, reply: Reply) => {
+    demo();
+    const sent = api(service(), { [SIMULATE]: reply });
+    await open();
+    await ready();
+    await press(choice);
+    return sent;
+  };
+
+  it('avisa que no se cobra y no habla de Wompi', async () => {
+    demo();
+    api();
+    await open();
+    await ready();
+
+    expect(screen.getByText(/No se cobra dinero\./)).toBeOnTheScreen();
+    expect(screen.queryByText(/Wompi/)).not.toBeOnTheScreen();
+    expect(button('Simular pago aprobado')).toBeEnabled();
+    expect(button('Simular rechazo')).toBeEnabled();
+    expect(button(GIVE_UP)).toBeEnabled();
+  });
+
+  it('mientras se envía no deja repetirlo', async () => {
+    await simulate('Simular pago aprobado', 'pending');
+
+    expect(screen.getByText('Procesando el pago…')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Simular/ })).toBeNull();
+  });
+
+  it('aprobado: abre el detalle', async () => {
+    demo();
+    api(service(), { [SIMULATE]: 'pending' });
+    await open();
+    await ready();
+    const { bodies, calls } = api(
+      service({ status: 'ACTIVE', payment: 'CONFIRMED' }),
+      { [SIMULATE]: [200, { id: 'p1', status: 'CONFIRMED' }] },
+    );
+
+    await press('Simular pago aprobado');
+
+    expect(await screen.findByText('Activo')).toBeOnTheScreen();
+    expect(bodies[calls.indexOf(SIMULATE)]).toEqual({ result: 'approved' });
+  });
+
+  it('rechazado: lo dice y deja reintentar', async () => {
+    await simulate('Simular rechazo', [200, { id: 'p1', status: 'FAILED' }]);
+    expect(
+      await screen.findByText(/El pago fue rechazado\. No se le cobró nada/),
+    ).toBeOnTheScreen();
+    api(service(), { [RETRY]: RETRIED });
+
+    await press('Reintentar el pago');
+
+    expect(
+      await screen.findByRole('button', { name: 'Simular pago aprobado' }),
+    ).toBeEnabled();
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+  });
+
+  it('si no se pudo enviar lo dice y deja repetirlo', async () => {
+    await simulate('Simular pago aprobado', 'offline');
+
+    expect(await screen.findByText(/Sin conexión/)).toBeOnTheScreen();
+    expect(button('Simular pago aprobado')).toBeEnabled();
+  });
+});
+
+describe('Pagar la reserva · cancelar', () => {
+  const TITLE = '¿Cancelar la solicitud?';
+  const CONFIRM = 'Sí, cancelar la solicitud';
+
+  const ask = async (extra: Record<string, Reply> = {}) => {
+    const sent = api(service(), extra);
+    await open();
+    await ready();
+    await press(GIVE_UP);
+    return sent;
+  };
+
+  it('pide confirmación y "Seguir con el pago" no envía nada', async () => {
+    const { calls } = await ask();
     expect(screen.getByText(TITLE)).toBeOnTheScreen();
-    await userEvent.press(button('Volver'));
+    expect(
+      screen.getByText(
+        'No tiene costo porque todavía no ha pagado la reserva. El operador queda libre y la solicitud se cierra.',
+      ),
+    ).toBeOnTheScreen();
+
+    await press('Seguir con el pago');
 
     expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
     expect(calls).not.toContain(CANCEL);
   });
 
   it('al confirmar cancela y abre el servicio cancelado', async () => {
-    const extra: Record<string, Reply> = { [CANCEL]: [200, {}] };
-    await rejected(extra);
-    await userEvent.press(button('Cancelar servicio'));
-    const { calls, bodies } = api(service('FAILED', 'CANCELLED'), extra);
+    await ask();
+    const { calls, bodies } = api(
+      service({ status: 'CANCELLED', payment: 'FAILED' }),
+      { [CANCEL]: [200, {}] },
+    );
 
-    await userEvent.press(button(CONFIRM));
+    await press(CONFIRM);
 
     expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
-    expect(screen.getByText('Este servicio fue cancelado.')).toBeOnTheScreen();
     expect(bodies[calls.indexOf(CANCEL)]).toEqual({ status: 'CANCELLED' });
   });
 
   it('si no se pudo cancelar lo dice y sigue en el pago', async () => {
-    await rejected({ [CANCEL]: [409, { code: 'INVALID_TRANSITION' }] });
-    await userEvent.press(button('Cancelar servicio'));
+    await ask({ [CANCEL]: [409, { code: 'INVALID_TRANSITION' }] });
 
-    await userEvent.press(button(CONFIRM));
+    await press(CONFIRM);
 
     expect(
       await screen.findByText(
@@ -455,6 +540,6 @@ describe('Pago · rechazado: reintentar o cancelar', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
-    expect(button('Cancelar servicio')).toBeEnabled();
+    expect(button(GIVE_UP)).toBeEnabled();
   });
 });

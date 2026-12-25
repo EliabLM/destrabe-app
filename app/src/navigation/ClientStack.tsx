@@ -16,7 +16,7 @@ export type ClientStackParamList = {
   Account: undefined;
   NewService: undefined;
   ServiceDetail: { serviceId: string };
-  Payment: { serviceId: string; paymentId: string };
+  Payment: { serviceId: string };
 };
 
 const Stack = createNativeStackNavigator<ClientStackParamList>();
@@ -64,7 +64,7 @@ export function ClientStack() {
       <Stack.Screen
         name="Payment"
         component={PaymentScreen}
-        options={{ title: 'Pago' }}
+        options={{ title: 'Pagar la reserva' }}
       />
     </Stack.Navigator>
   );

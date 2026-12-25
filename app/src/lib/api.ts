@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { authStore } from '../stores/authStore';
+import { syncServerClock } from './serverClock';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -18,7 +19,10 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    syncServerClock(response.headers.date);
+    return response;
+  },
   (error) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       const current = authStore.getState();

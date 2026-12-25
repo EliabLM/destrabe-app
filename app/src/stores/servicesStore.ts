@@ -26,7 +26,10 @@ export interface ServiceItem {
     amount: number;
     commission: number;
     operatorAmount: number;
+    dueAt?: string | null;
   } | null;
+  refund?: { amount: number; late: boolean } | null;
+  paymentDueAt?: string | null;
 }
 
 export interface ServicesState {

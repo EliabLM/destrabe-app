@@ -210,7 +210,12 @@ serviceQuotesRouter.get('/:id/quotes', async (req, res, next) => {
         },
         orderBy: { createdAt: 'desc' },
       });
-      return res.json(quotes);
+      return res.json(
+        quotes.map((quote) => ({
+          ...quote,
+          ...calculateCommission(quote.amount, env.PAYMENT_COMMISSION_RATE),
+        })),
+      );
     }
 
     if (user.role === UserRole.OPERATOR) {

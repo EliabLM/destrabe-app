@@ -33,6 +33,17 @@ describe('QuoteCard', () => {
     expect(screen.queryByText(/Placa/)).not.toBeOnTheScreen();
   });
 
+  it('muestra la reserva y lo que le paga al operador si se los pasan', async () => {
+    await render(
+      <QuoteCard {...quote} amount={95000} reserve={9500} direct={85500} />,
+    );
+
+    expect(screen.getByText('Reserva')).toBeOnTheScreen();
+    expect(screen.getByText('$9.500')).toBeOnTheScreen();
+    expect(screen.getByText('Le paga al operador')).toBeOnTheScreen();
+    expect(screen.getByText('$85.500')).toBeOnTheScreen();
+  });
+
   it('«Aceptar» avisa', async () => {
     const onAccept = jest.fn();
     await render(<QuoteCard {...quote} onAccept={onAccept} />);

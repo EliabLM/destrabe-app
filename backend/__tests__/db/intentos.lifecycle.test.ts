@@ -419,6 +419,22 @@ describe('un cobro que no puede confirmar queda por devolver (#234)', () => {
     expect(await service()).toMatchObject(paid);
   });
 
+  it('#238: el cliente ve el que llegó después del plazo', async () => {
+    const payment = await acceptedService();
+    const old = await openAttempt(payment.id);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(afterDeadline(payment.dueAt));
+    await releaseOverdueServices();
+    await notice(old);
+
+    const res = await request(app).get('/services/svc-1').set(as('client-1'));
+
+    expect(res.body).toMatchObject({
+      status: 'QUOTED',
+      refund: { amount: 20000, late: true },
+    });
+  });
+
   it('el rechazo tardío de un intento anterior no toca el pago nuevo', async () => {
     const payment = await acceptedService();
     const old = await openAttempt(payment.id);

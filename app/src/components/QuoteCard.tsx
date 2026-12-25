@@ -7,6 +7,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { formatCop } from '../lib/format';
+import { AmountRow } from './AmountRow';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Icon } from './ui/icon';
@@ -15,6 +16,8 @@ import { Text } from './ui/text';
 interface QuoteCardProps {
   amount: number;
   amountNote?: string;
+  reserve?: number;
+  direct?: number;
   estimatedMinutes?: number | null;
   truckType?: string;
   licensePlate?: string;
@@ -39,6 +42,8 @@ function Line({ icon, text }: { icon: LucideIcon; text: string }) {
 export function QuoteCard({
   amount,
   amountNote,
+  reserve,
+  direct,
   estimatedMinutes,
   truckType,
   licensePlate,
@@ -74,6 +79,10 @@ export function QuoteCard({
         ) : null}
       </View>
       {vehicle ? <Line icon={Truck} text={vehicle} /> : null}
+      {reserve !== undefined && <AmountRow label="Reserva" amount={reserve} />}
+      {direct !== undefined && (
+        <AmountRow label="Le paga al operador" amount={direct} />
+      )}
       {note ? <Line icon={MessageSquare} text={note} /> : null}
       {onAccept && (
         <Button loading={accepting} disabled={disabled} onPress={onAccept}>

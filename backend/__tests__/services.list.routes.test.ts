@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import { listServicesResponseSchema } from '@destrabe/shared';
 import { createApp } from '../src/app';
 
 const session = vi.hoisted(() => vi.fn());
@@ -28,6 +29,7 @@ const row = (id: string, createdAt = '2026-11-15T12:00:00.000Z') => ({
   photoUrl: null,
   expiresAt: new Date('2026-11-16'),
   createdAt: new Date(createdAt),
+  payment: null,
 });
 const client = (id: string, role = 'CLIENT') =>
   session.mockResolvedValue({ user: { id, role } });
@@ -86,6 +88,23 @@ describe('GET /services HTTP', () => {
         { createdAt: new Date('2026-11-15T12:00:00.000Z'), id: { lt: 'b' } },
       ],
     });
+  });
+  it('#238: la hora límite solo va en un servicio por confirmar', async () => {
+    client('owner');
+    const dueAt = new Date('2026-11-15T12:10:00.000Z');
+    findMany.mockResolvedValueOnce([
+      { ...row('d'), status: 'AWAITING_PAYMENT', payment: { dueAt } },
+      { ...row('c'), status: 'QUOTED', payment: { dueAt } },
+      { ...row('b'), status: 'ACTIVE', payment: { dueAt } },
+      row('a'),
+    ]);
+
+    const res = await request(createApp()).get('/services');
+
+    expect(
+      res.body.items.map((x: { paymentDueAt: unknown }) => x.paymentDueAt),
+    ).toEqual([dueAt.toISOString(), null, null, null]);
+    expect(listServicesResponseSchema.safeParse(res.body).success).toBe(true);
   });
   it('rejects invalid limits, cursors and identity selectors', async () => {
     client('owner');

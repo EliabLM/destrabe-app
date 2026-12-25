@@ -1,8 +1,8 @@
 # ADR-032: la app se actualiza con consultas periódicas
 
-**Fecha:** 7 de julio de 2026 (cambio-008; #133, #134, #136, #137, #171 y #179 la amplían)
+**Fecha:** 7 de julio de 2026 (cambio-008; #133, #134, #136, #137, #171, #179 y #238 la amplían)
 **Estado:** Aceptado
-**Aplica a:** `app/src/lib/usePolling.ts`, `app/src/lib/servicesPager.ts`, `app/src/components/QuoteSheet.tsx` y las pantallas `ServicesListScreen`, `ServiceDetailScreen` y `NearbyServicesScreen`
+**Aplica a:** `app/src/lib/usePolling.ts`, `app/src/lib/servicesPager.ts`, `app/src/components/QuoteSheet.tsx` y las pantallas `ServicesListScreen`, `ServiceDetailScreen`, `NearbyServicesScreen` y `PaymentScreen`
 
 ## Contexto
 
@@ -17,11 +17,12 @@ La app pregunta cada cierto tiempo, solo con la pantalla a la vista:
 | Detalle       | 5 segundos  | Mientras el servicio no ha terminado, o si no cargó por falta de conexión |
 | Cercanos      | 10 segundos | Con un punto elegido en el mapa                                           |
 | Mis servicios | 5 segundos  | Solo para recuperarse de la falta de conexión                             |
+| Pagar reserva | 3 segundos  | Mientras el servicio está por confirmar, o si no cargó por falta de red   |
 | Activo        | No repite   | Consulta al abrir la pestaña                                              |
 
-El pago tiene su propia espera ([ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)).
+Lo propio del pago está en el [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md). La cuenta regresiva de Mis servicios baja cada segundo sin consultar.
 
-- **Una respuesta vieja no pisa una más nueva.** El detalle numera sus consultas, Cercanos solo acepta la del punto elegido y Mis servicios descarta las de otra sesión, otro usuario o una carga anterior. El estimado de la cotización solo se muestra si corresponde al importe escrito.
+- **Una respuesta vieja no pisa una más nueva.** El detalle y Pagar la reserva numeran sus consultas, Cercanos solo acepta la del punto elegido y Mis servicios descarta las de otra sesión, otro usuario o una carga anterior. El estimado de la cotización solo se muestra si corresponde al importe escrito.
 - **Cercanos tiene una sola consulta en curso por punto.** La respuesta lenta se muestra, y la de un punto que ya no está elegido se descarta. Al enviar una cotización con una consulta en curso, la lista se pide otra vez cuando esa termina, porque pudo salir antes de la cotización.
 - **Si falla una actualización, los datos en pantalla se quedan** en el detalle, en Cercanos y al pedir más en Mis servicios. No pasa en dos casos: al refrescar o volver a Mis servicios, la lista se vacía antes de pedirla; en Activo, la carga y el aviso de fallo reemplazan la tarjeta.
 - **En Mis servicios, el reintento automático no quita el aviso**, para que no parpadee. Si lo pide la persona, el aviso se quita y se ve la carga.

@@ -16,6 +16,7 @@
     "body-sm": ["14px", "20px"],
     "caption": ["13px", "18px"],
     "overline": ["12px", "16px"],
-    "amount": ["40px", "44px"]
+    "amount": ["40px", "44px"],
+    "countdown": ["44px", "50px"]
   }
 }

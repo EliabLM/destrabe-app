@@ -71,6 +71,59 @@ describe('Mis servicios', () => {
     expect(screen.getByText('10.4236, -75.5478')).toBeOnTheScreen();
   });
 
+  it('por confirmar dice cuánto queda y abre el pago', async () => {
+    jest.useFakeTimers();
+    const dueAt = new Date(Date.now() + 440_000).toISOString();
+    const waiting = { status: 'AWAITING_PAYMENT', paymentDueAt: dueAt };
+    fakeApi({
+      'GET /services': page([service('s1', waiting), service('s2')]),
+      'GET /services/s1': [
+        200,
+        service('s1', {
+          status: 'AWAITING_PAYMENT',
+          operator: { truckType: 'Grúa de plataforma' },
+          payment: {
+            id: 'p1',
+            status: 'PENDING',
+            amount: 95000,
+            commission: 9500,
+            operatorAmount: 85500,
+            dueAt,
+          },
+        }),
+      ],
+    });
+    await open();
+    expect(
+      await screen.findByText('Pague la reserva: quedan 7:20'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Por confirmar')).toBeOnTheScreen();
+
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(screen.getByText('Pague la reserva: quedan 7:19')).toBeOnTheScreen();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByText('Servicio s1'));
+
+    expect(await screen.findByText('Pagar reserva $9.500')).toBeOnTheScreen();
+  });
+
+  it('si el plazo se cumplió con la lista abierta, lo dice', async () => {
+    list(
+      page([
+        service('s1', {
+          status: 'AWAITING_PAYMENT',
+          paymentDueAt: new Date(Date.now() - 1000).toISOString(),
+        }),
+      ]),
+    );
+    await open();
+
+    expect(
+      await screen.findByText('Se cumplió el plazo para pagar la reserva'),
+    ).toBeOnTheScreen();
+  });
+
   it('mientras carga muestra el esqueleto', async () => {
     list('pending');
 

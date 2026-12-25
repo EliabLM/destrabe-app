@@ -7,6 +7,7 @@ interface AlertDialogProps {
   visible: boolean;
   title: string;
   description?: React.ReactNode;
+  children?: React.ReactNode;
   confirmLabel: string;
   onConfirm: () => void;
   confirmVariant?: React.ComponentProps<typeof Button>['variant'];
@@ -19,6 +20,7 @@ export function AlertDialog({
   visible,
   title,
   description,
+  children,
   confirmLabel,
   onConfirm,
   confirmVariant = 'asfalto',
@@ -48,6 +50,7 @@ export function AlertDialog({
           {description != null && (
             <Text className="text-neutral-foreground">{description}</Text>
           )}
+          {children}
           <View className="mt-2 gap-2">
             <Button
               variant={confirmVariant}

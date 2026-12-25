@@ -9,9 +9,11 @@ import {
   useRoute,
 } from '@react-navigation/native';
 import { CircleAlert, WifiOff } from 'lucide-react-native';
+import { PAYMENT_DEADLINE_MINUTES } from '@destrabe/shared';
 import { EmptyState } from '../../components/ui/empty-state';
 import { Skeleton, SkeletonCard } from '../../components/ui/skeleton';
 import { Footer } from '../../components/Footer';
+import { OperatorOnTheWay } from '../../components/OperatorOnTheWay';
 import { QuoteCard } from '../../components/QuoteCard';
 import { ServiceCard } from '../../components/ServiceCard';
 import { Alert } from '../../components/ui/alert';
@@ -31,7 +33,6 @@ import {
 } from '../../lib/apiQuotes';
 import type { QuoteItem } from '../../lib/apiQuotes';
 import type { ServiceItem } from '../../stores/servicesStore';
-import { paymentTarget } from '../../lib/paymentFlow';
 import { formatCop } from '../../lib/format';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'ServiceDetail'>;
@@ -56,7 +57,8 @@ export default function ServiceDetailScreen() {
   const [quotes, setQuotes] = useState<QuoteItem[]>([]);
   const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
-  const [unseenAcceptedId, setUnseenAcceptedId] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<QuoteItem | null>(null);
+  const [asking, setAsking] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
   const [toast, setToast] = useState<string | null>(null);
@@ -117,11 +119,12 @@ export default function ServiceDetailScreen() {
     void fetchServiceAndQuotes();
   };
 
-  const handleAccept = async (quoteId: string, expectedAmount: number) => {
-    setAcceptingId(quoteId);
+  const handleAccept = async (quote: QuoteItem) => {
+    setAsking(false);
+    setAcceptingId(quote.id);
     setActionError(null);
     try {
-      await acceptQuote(quoteId, expectedAmount);
+      await acceptQuote(quote.id, quote.amount);
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } }).response
         ?.status;
@@ -145,17 +148,7 @@ export default function ServiceDetailScreen() {
       setAcceptingId(null);
       return;
     }
-    try {
-      const target = paymentTarget(await getService(serviceId));
-      if (target) {
-        nav.replace('Payment', target);
-        return;
-      }
-    } catch {
-      setUnseenAcceptedId(quoteId);
-    }
-    await fetchServiceAndQuotes();
-    setAcceptingId(null);
+    nav.replace('Payment', { serviceId });
   };
 
   const handleCancel = async () => {
@@ -210,23 +203,19 @@ export default function ServiceDetailScreen() {
     );
   }
 
-  const { status, payment } = service;
+  const { status, payment, operator, refund } = service;
+  const onTheWay =
+    status === 'ACTIVE' && payment?.status === 'CONFIRMED' && operator
+      ? { operator, payment }
+      : null;
   const open = status === 'PENDING' || status === 'QUOTED';
-  const awaitingPayment = open && unseenAcceptedId !== null;
-  const acceptedId = awaitingPayment
-    ? unseenAcceptedId
-    : service.acceptedQuoteId;
-  const accepted = quotes.find((q) => q.id === acceptedId);
+  const accepted = quotes.find((q) => q.id === service.acceptedQuoteId);
   const listed = accepted ? [accepted] : quotes;
   const reserving = status === 'AWAITING_PAYMENT';
-  const cancellable = (open && !awaitingPayment) || reserving;
+  const cancellable = open || reserving;
   const unpaid = reserving && payment?.status === 'PENDING';
   const rejected = reserving && payment?.status === 'FAILED';
-  const goToPayment = () => {
-    if (payment) {
-      nav.navigate('Payment', { serviceId, paymentId: payment.id });
-    }
-  };
+  const goToPayment = () => nav.navigate('Payment', { serviceId });
 
   return (
     <SafeAreaView
@@ -234,11 +223,44 @@ export default function ServiceDetailScreen() {
       className="flex-1 bg-background"
     >
       <ScrollView contentContainerClassName="gap-3.5 p-4">
-        <ServiceCard service={service} full />
+        {onTheWay ? (
+          <OperatorOnTheWay
+            service={service}
+            operator={onTheWay.operator}
+            payment={onTheWay.payment}
+            estimatedMinutes={accepted?.estimatedMinutes}
+          />
+        ) : (
+          <ServiceCard service={service} full />
+        )}
+
+        {refund && (
+          <Alert
+            variant="warning"
+            title={
+              refund.late
+                ? `Su pago de ${formatCop(refund.amount)} llegó después del plazo.`
+                : `Recibimos ${formatCop(refund.amount)} que no se usaron para este servicio.`
+            }
+          >
+            {refund.late
+              ? 'No se usó para este servicio: lo marcamos para devolución.'
+              : 'Los marcamos para devolución.'}
+            {open && ' Su solicitud sigue recibiendo cotizaciones.'}
+          </Alert>
+        )}
+        {open && payment && !refund && (
+          <Alert
+            variant="info"
+            title="Su solicitud volvió a recibir cotizaciones."
+          >
+            El operador anterior quedó libre. No tiene que pedir otra grúa.
+          </Alert>
+        )}
 
         {actionError && <Alert variant="danger">{actionError}</Alert>}
 
-        {listed.length > 0 ? (
+        {onTheWay ? null : listed.length > 0 ? (
           <>
             <SectionTitle>
               {accepted
@@ -247,20 +269,34 @@ export default function ServiceDetailScreen() {
                   ? '1 cotización'
                   : `${listed.length} cotizaciones`}
             </SectionTitle>
+            {status === 'QUOTED' && (
+              <Alert variant="info">
+                Cada precio ya incluye la{' '}
+                <Text className="font-semibold text-body-sm text-info-foreground">
+                  reserva
+                </Text>
+                : la recibe Destrabe y la paga por la app. El resto se lo paga
+                directo al operador.
+              </Alert>
+            )}
             {listed.map((quote) => (
               <QuoteCard
                 key={quote.id}
                 amount={quote.amount}
                 estimatedMinutes={quote.estimatedMinutes}
                 truckType={quote.operator?.truckType}
-                licensePlate={quote.operator?.licensePlate}
+                reserve={quote.commission}
+                direct={quote.operatorAmount}
                 note={quote.note}
                 selected={Boolean(accepted)}
                 accepting={acceptingId === quote.id}
                 disabled={acceptingId !== null}
                 onAccept={
-                  status === 'QUOTED' && !awaitingPayment
-                    ? () => handleAccept(quote.id, quote.amount)
+                  status === 'QUOTED'
+                    ? () => {
+                        setChosen(quote);
+                        setAsking(true);
+                      }
                     : undefined
                 }
               />
@@ -295,19 +331,9 @@ export default function ServiceDetailScreen() {
           </>
         ) : null}
 
-        {awaitingPayment && (
-          <Alert variant="warning" title="Aceptó la cotización.">
-            Falta el pago: podrá pagar en cuanto se actualice esta pantalla.
-          </Alert>
-        )}
         {unpaid && (
           <Alert variant="warning" title="Falta pagar la reserva.">
             El servicio se confirma cuando pague la reserva.
-          </Alert>
-        )}
-        {status === 'ACTIVE' && payment?.status === 'CONFIRMED' && (
-          <Alert variant="success" title="Pago confirmado.">
-            El operador está a cargo del servicio.
           </Alert>
         )}
         {rejected && <Alert variant="danger">El pago fue rechazado.</Alert>}
@@ -351,6 +377,33 @@ export default function ServiceDetailScreen() {
         onCancel={() => setCancel('idle')}
       />
       <AlertDialog
+        visible={status === 'QUOTED' && asking}
+        title={`¿Aceptar la cotización de ${formatCop(chosen?.amount ?? 0)}?`}
+        confirmLabel="Aceptar y pagar la reserva"
+        confirmVariant="default"
+        cancelLabel="Volver"
+        onConfirm={() => chosen && void handleAccept(chosen)}
+        onCancel={() => setAsking(false)}
+      >
+        {chosen && (
+          <>
+            <Text className="text-neutral-foreground">
+              Paga <Strong>{formatCop(chosen.commission)} de reserva</Strong>{' '}
+              por la app. La recibe Destrabe y hace parte del precio, no es un
+              recargo.
+            </Text>
+            <Text className="text-neutral-foreground">
+              Al operador le paga{' '}
+              <Strong>{formatCop(chosen.operatorAmount)}</Strong> directo.
+            </Text>
+            <Text className="text-neutral-foreground">
+              Tiene <Strong>{PAYMENT_DEADLINE_MINUTES} minutos</Strong> para
+              pagar la reserva. Mientras tanto, el operador espera.
+            </Text>
+          </>
+        )}
+      </AlertDialog>
+      <AlertDialog
         visible={notice !== null}
         title={notice?.title ?? ''}
         description={notice?.text}
@@ -362,9 +415,18 @@ export default function ServiceDetailScreen() {
   );
 }
 
+function Strong({ children }: { children: React.ReactNode }) {
+  return (
+    <Text className="font-semibold text-neutral-foreground">{children}</Text>
+  );
+}
+
 function SectionTitle({ children }: { children: string }) {
   return (
-    <Text role="heading" className="font-semibold text-body-sm">
+    <Text
+      role="heading"
+      className="font-semibold text-overline uppercase text-muted-foreground"
+    >
       {children}
     </Text>
   );
