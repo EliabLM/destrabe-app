@@ -1,0 +1,6 @@
+select s.status as servicio, p.status as pago, p.commission as reserva from "Service" s join "Payment" p on p."serviceId"=s.id;
+
+ servicio |   pago    | reserva 
+----------+-----------+---------
+ ACTIVE   | CONFIRMED |   30000
+(1 row)
