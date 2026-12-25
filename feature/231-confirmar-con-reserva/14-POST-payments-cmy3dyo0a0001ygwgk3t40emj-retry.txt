@@ -1,0 +1,7 @@
+POST /payments/cmy3dyo0a0001ygwgk3t40emj/retry
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3dyo0a0001ygwgk3t40emj",
+  "status": "PENDING"
+}
