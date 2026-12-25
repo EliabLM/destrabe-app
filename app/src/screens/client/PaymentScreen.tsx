@@ -58,7 +58,7 @@ const isSettled = ({ payment }: ServiceItem) =>
 export default function PaymentScreen() {
   const nav = useNavigation<Nav>();
   const route = useRoute<Route>();
-  const { serviceId, paymentId } = route.params;
+  const { serviceId } = route.params;
 
   const [service, setService] = useState<ServiceItem | null>(null);
   const [truckType, setTruckType] = useState<string | null>(null);
@@ -69,6 +69,7 @@ export default function PaymentScreen() {
   const [retrying, setRetrying] = useState(false);
   const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
   const features = featuresStore((s) => s.features);
+  const paymentId = service?.payment?.id ?? '';
   const mounted = useRef(true);
 
   useEffect(() => {

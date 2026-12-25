@@ -4,11 +4,12 @@ import { api } from './api';
 export interface QuoteItem {
   id: string;
   amount: number;
+  commission: number;
+  operatorAmount: number;
   estimatedMinutes: number | null;
   note: string | null;
   operator?: {
     truckType: string;
-    licensePlate: string;
     rating: number | null;
   };
   createdAt?: string;
