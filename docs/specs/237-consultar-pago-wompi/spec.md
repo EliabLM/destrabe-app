@@ -46,7 +46,7 @@ Escenario: Wompi no responde
   Dado un intento abierto y Wompi sin responder
   Cuando vence el plazo
   Entonces el barrido libera al operador a tiempo
-  Y un APPROVED que llegue después deja el intento REFUND_PENDING por LATE
+  Y un APPROVED que llegue después deja el intento REFUND_PENDING
 ```
 
 ## REQ-CW-005: límite de consultas
