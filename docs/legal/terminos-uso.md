@@ -21,8 +21,8 @@ Destrabe es una aplicación de Eliab López Murillo que conecta a personas que n
 - El cliente publica una solicitud con su ubicación. Los operadores cercanos envían cotizaciones y el cliente acepta una.
 - Al aceptar, el servicio queda por confirmar. El cliente paga por la app la reserva, que es la parte del precio que corresponde a Destrabe. La reserva la recibe Destrabe y no es un cobro adicional al precio cotizado.
 - El resto del precio se paga directamente al operador. Destrabe no lo recibe ni lo maneja, y no garantiza que se pague. Por ejemplo, en una grúa de $200.000 con una reserva del 10 %, el cliente paga $20.000 por la app y $180.000 al operador.
-- El cliente tiene 10 minutos para pagar la reserva. Si no la paga en ese plazo, el operador queda libre y la solicitud vuelve a recibir cotizaciones.
-- Antes de pagar la reserva, el operador no ve el nombre, el teléfono ni las direcciones del cliente. Cuando se confirma el pago de la reserva, el cliente ve el nombre, el teléfono y la placa del operador, y el operador ve los datos del cliente y la ubicación exacta.
+- El cliente tiene 10 minutos para pagar la reserva. Si no la paga en ese plazo, o si el operador se retira antes del pago, el operador queda libre y la solicitud vuelve a recibir cotizaciones.
+- Antes de pagar la reserva, el operador solo ve una ubicación aproximada y no ve el nombre, el teléfono ni las direcciones del cliente. Cuando se confirma el pago de la reserva, el cliente ve el nombre, el teléfono y la placa del operador, y el operador ve los datos del cliente y la ubicación exacta.
 - El cliente puede cancelar sin costo antes de pagar la reserva. Después, el servicio puede cancelarse en los casos y con las consecuencias que muestre la app.
 - Mientras la app esté en pruebas, los pagos pueden ser simulados y no mover dinero real.
 
