@@ -17,4 +17,4 @@ El cliente debe poder comparar ofertas. Antes, con la primera cotización el ser
 ## Consecuencias
 
 - Como el precio puede cambiar, la aceptación exige el importe que el cliente vio ([ADR-011](./ADR-011-aceptar-con-importe-visto.md)).
-- La consulta de cercanos usa el índice parcial `Service_open_origin_geog_idx`. Si cambian el filtro de estado o la expresión del punto, Postgres deja de usarlo y hay que crear otro índice en una migración. Prisma no lo muestra en el esquema.
+- La consulta de cercanos usa el índice parcial `Service_open_origin_geog_idx` para acotar por la ubicación exacta con un margen, y después filtra por la ubicación que se muestra ([ADR-021](./ADR-021-datos-que-ve-el-operador.md)). Si cambian el filtro de estado o la expresión del punto, Postgres deja de usarlo y hay que crear otro índice en una migración. Prisma no lo muestra en el esquema.

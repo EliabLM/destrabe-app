@@ -26,6 +26,7 @@ import {
 } from '../services/serviceMachine';
 import { PaymentPendingError } from '../services/paymentGateway';
 import { lockActiveAccount } from '../services/accountDeletion';
+import { shownOriginWithin } from '../services/nearbyFilter';
 import {
   isOpenForQuotes,
   isReservePaid,
@@ -211,11 +212,7 @@ servicesRouter.get(
             AS "quoteCount"
         FROM "Service" s
         WHERE
-          ST_DWithin(
-            ST_MakePoint(s."originLng", s."originLat")::geography,
-            ST_MakePoint(${lng}::float8, ${lat}::float8)::geography,
-            ${radiusMeters}::float8
-          )
+          ${shownOriginWithin({ lat, lng }, radiusMeters)}
           AND s.status IN ('PENDING'::"ServiceStatus", 'QUOTED'::"ServiceStatus")
           AND s."expiresAt" > NOW()
           AND NOT EXISTS (
