@@ -1,0 +1,24 @@
+POST /quotes/cmy3ge0dc0000x8wgtgsme3ny/accept
+Estado: 200
+Enviado: {
+  "expectedAmount": 60000
+}
+Recibido: {
+  "id": "cmy3g917c0000j8wgb9nsssc0",
+  "clientProfileId": "cmy3g8eqh00017cwggs704xu6",
+  "type": "BREAKDOWN",
+  "status": "AWAITING_PAYMENT",
+  "description": "Carro varado",
+  "photoUrl": "https://example.com/foto.jpg",
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": 4.7,
+  "destLng": -74.05,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3ge0dc0000x8wgtgsme3ny",
+  "assignedOperatorProfileId": "cmy3g8erz00037cwgu8knrckh",
+  "expiresAt": "2026-12-25T20:53:27.740Z",
+  "createdAt": "2026-12-25T20:35:03.407Z",
+  "updatedAt": "2026-12-25T20:38:55.717Z"
+}
