@@ -16,7 +16,11 @@ import {
   quoteEstimateQuerySchema,
 } from '@destrabe/shared';
 import { prisma } from '../lib/prisma';
-import { assertTransition, ConflictError } from '../services/serviceMachine';
+import {
+  assertTransition,
+  ConflictError,
+  moveService,
+} from '../services/serviceMachine';
 import { notifyClient } from '../lib/notifications';
 import { env } from '../lib/env';
 import { calculateCommission } from '../services/commission';
@@ -46,6 +50,12 @@ export class QuoteChangedError extends ConflictError {
     super('Quote amount changed', 'QUOTE_CHANGED', { amount });
     this.name = 'QuoteChangedError';
   }
+}
+
+function isAccepted(status: string): boolean {
+  return (
+    status === ServiceStatus.AWAITING_PAYMENT || status === ServiceStatus.ACTIVE
+  );
 }
 
 export const serviceQuotesRouter = Router();
@@ -265,37 +275,36 @@ quotesAcceptRouter.post(
         return res.status(403).json({ error: 'Forbidden', code: 'FORBIDDEN' });
       }
 
-      if (service.status === ServiceStatus.ACTIVE) {
+      if (isAccepted(service.status)) {
         throw new AlreadyAcceptedError();
       }
 
       assertTransition(
         service.status as ServiceStatus,
-        ServiceStatus.ACTIVE,
+        ServiceStatus.AWAITING_PAYMENT,
         'system',
       );
 
       try {
         const updated = await prisma.$transaction(async (tx) => {
           await lockQuoteAccounts(tx, user.id, quote.operatorProfileId);
-          const { count } = await tx.service.updateMany({
-            where: {
-              id: service.id,
-              status: ServiceStatus.QUOTED,
-              expiresAt: { gt: new Date() },
-            },
+          const accepted = await moveService(tx, {
+            id: service.id,
+            from: ServiceStatus.QUOTED,
+            to: ServiceStatus.AWAITING_PAYMENT,
+            actor: 'system',
+            where: { expiresAt: { gt: new Date() } },
             data: {
-              status: ServiceStatus.ACTIVE,
               acceptedQuoteId: quote.id,
               assignedOperatorProfileId: quote.operatorProfileId,
             },
           });
-          if (count !== 1) {
+          if (!accepted) {
             const now = await tx.service.findUniqueOrThrow({
               where: { id: service.id },
               select: { status: true },
             });
-            if (now.status === ServiceStatus.ACTIVE) {
+            if (isAccepted(now.status)) {
               throw new AlreadyAcceptedError();
             }
             if (now.status === ServiceStatus.QUOTED) {

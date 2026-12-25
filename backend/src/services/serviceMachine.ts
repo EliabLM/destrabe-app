@@ -16,7 +16,6 @@ const TRANSITIONS: Record<
   },
   [ServiceStatus.QUOTED]: {
     [ServiceStatus.AWAITING_PAYMENT]: ['system'],
-    [ServiceStatus.ACTIVE]: ['system'],
     [ServiceStatus.CANCELLED]: ['CLIENT', 'system'],
   },
   [ServiceStatus.AWAITING_PAYMENT]: {
@@ -25,7 +24,6 @@ const TRANSITIONS: Record<
   },
   [ServiceStatus.ACTIVE]: {
     [ServiceStatus.COMPLETED]: ['OPERATOR'],
-    [ServiceStatus.CANCELLED]: ['CLIENT', 'OPERATOR'],
   },
   [ServiceStatus.COMPLETED]: {},
   [ServiceStatus.CANCELLED]: {},

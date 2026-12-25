@@ -14,8 +14,6 @@ export interface PaymentGateway {
   initPayment(payment: {
     id: string;
     amount: number;
-    commission: number;
-    operatorAmount: number;
   }): Promise<InitPaymentResult>;
 
   processWebhook(
@@ -31,8 +29,6 @@ export class StubPaymentGateway implements PaymentGateway {
   async initPayment(payment: {
     id: string;
     amount: number;
-    commission: number;
-    operatorAmount: number;
   }): Promise<InitPaymentResult> {
     return { gatewayPaymentId: `stub-${payment.id}`, simulated: true };
   }
