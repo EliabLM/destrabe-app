@@ -1,0 +1,8 @@
+select amount, currency, status, "transactionId", "receivedAmount", "refundReason" from "PaymentAttempt" order by "createdAt";
+
+ amount | currency |     status     | transactionId | receivedAmount | refundReason 
+--------+----------+----------------+---------------+----------------+--------------
+  20000 | COP      | REFUND_PENDING | tx-1          |          20000 | LATE
+  30000 | COP      | APPROVED       | tx-2          |          30000 | 
+  30000 | COP      | REFUND_PENDING | tx-3          |          30000 | DUPLICATE
+(3 rows)
