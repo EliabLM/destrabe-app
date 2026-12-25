@@ -1,0 +1,6 @@
+select s.status as servicio, p.status as pago, a.reference, a.amount, a.status as intento, a."transactionId", a."receivedAmount" from "Service" s join "Payment" p on p."serviceId" = s.id join "PaymentAttempt" a on a."paymentId" = p.id where s.id = 'cmy3jjer60004ltwg4bo5nhbe';
+
+ servicio |   pago    |                  reference                   | amount | intento  |     transactionId      | receivedAmount 
+----------+-----------+----------------------------------------------+--------+----------+------------------------+----------------
+ ACTIVE   | CONFIRMED | reserva-1114f74f-0bfd-4c1d-a759-02178c667848 |  20000 | APPROVED | 15113-1766762000-00001 |          20000
+(1 row)
