@@ -148,7 +148,11 @@ describe('GET /services/:id — rol OPERATOR', () => {
     as('op-a-user', 'OPERATOR');
     operatorProfile('op-a');
     m.serviceFindUnique.mockResolvedValue(
-      svc({ status: 'ACTIVE', assignedOperatorProfileId: 'op-a' }),
+      svc({
+        status: 'ACTIVE',
+        assignedOperatorProfileId: 'op-a',
+        payment: { status: 'CONFIRMED' },
+      }),
     );
     const res = await request(createApp()).get('/services/svc-1');
     expect(res.status).toBe(200);
@@ -247,6 +251,13 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
       where: { id: 'svc-1' },
       include: {
         client: true,
+        assignedOperator: {
+          select: {
+            truckType: true,
+            licensePlate: true,
+            user: { select: { name: true, phoneNumber: true } },
+          },
+        },
         payment: {
           select: {
             id: true,

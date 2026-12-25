@@ -126,7 +126,7 @@ describe('GET /api/operator/services — lista', () => {
 
   it('devuelve origen, destino, contacto mínimo del cliente y pago', async () => {
     findMany.mockResolvedValue([
-      { ...row('svc-1') },
+      { ...row('svc-1'), payment: { status: 'CONFIRMED', amount: 120000 } },
       { ...row('svc-2'), payment: null },
     ]);
     const res = await request(createApp()).get(PATH);
@@ -146,7 +146,7 @@ describe('GET /api/operator/services — lista', () => {
           description: 'Llanta pinchada',
           createdAt: '2026-11-15T12:00:00.000Z',
           client: { name: 'Ana', phoneNumber: '+573000000001' },
-          payment: { status: 'PENDING', amount: 120000 },
+          payment: { status: 'CONFIRMED', amount: 120000 },
         },
         expect.objectContaining({ id: 'svc-2', payment: null }),
       ],
