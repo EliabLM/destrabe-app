@@ -1,0 +1,7 @@
+select amount from "Quote" order by "createdAt";
+
+ amount 
+--------
+  80000
+  50000
+(2 rows)
