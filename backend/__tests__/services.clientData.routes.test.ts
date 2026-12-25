@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   session: vi.fn(),
   serviceFindUnique: vi.fn(),
   serviceFindMany: vi.fn(),
+  quoteFindMany: vi.fn(),
   operatorFindUnique: vi.fn(),
 }));
 
@@ -18,6 +19,7 @@ vi.mock('../src/lib/prisma', () => ({
   prisma: {
     service: { findUnique: m.serviceFindUnique, findMany: m.serviceFindMany },
     operatorProfile: { findUnique: m.operatorFindUnique },
+    quote: { findMany: m.quoteFindMany },
   },
 }));
 
@@ -145,19 +147,16 @@ describe('GET /services/:id del cliente (#232)', () => {
     expect(res.body).not.toHaveProperty('assignedOperator');
   });
 
-  it('antes del pago ve el nombre y el tipo de grúa, no el teléfono ni la placa', async () => {
+  it('antes del pago ve solo el tipo de grúa, sin nombre, teléfono ni placa', async () => {
     m.serviceFindUnique.mockResolvedValue(svc('AWAITING_PAYMENT', 'PENDING'));
     as('client-user', 'CLIENT');
 
     const res = await request(createApp()).get('/services/svc-1');
 
     expect(res.status).toBe(200);
-    expect(res.body.operator).toEqual({
-      name: 'Luis Mora',
-      truckType: 'Plataforma',
-    });
+    expect(res.body.operator).toEqual({ truckType: 'Plataforma' });
     expect(res.body).not.toHaveProperty('assignedOperator');
-    expect(JSON.stringify(res.body)).not.toMatch(/3001230000|ABC123/);
+    expect(JSON.stringify(res.body)).not.toMatch(/Luis|3001230000|ABC123/);
   });
 
   it('con el pago confirmado ve también el teléfono y la placa', async () => {
@@ -174,6 +173,22 @@ describe('GET /services/:id del cliente (#232)', () => {
       licensePlate: 'ABC123',
     });
     expect(res.body).not.toHaveProperty('assignedOperator');
+  });
+});
+
+describe('GET /services/:id/quotes del cliente (#232)', () => {
+  it('no pide la placa de los operadores que cotizaron', async () => {
+    m.serviceFindUnique.mockResolvedValue(svc('QUOTED', null));
+    m.quoteFindMany.mockResolvedValue([]);
+    as('client-user', 'CLIENT');
+
+    const res = await request(createApp()).get('/services/svc-1/quotes');
+
+    expect(res.status).toBe(200);
+    expect(m.quoteFindMany.mock.calls[0][0].include.operator.select).toEqual({
+      truckType: true,
+      rating: true,
+    });
   });
 });
 
