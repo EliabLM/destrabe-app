@@ -121,7 +121,7 @@ async function createAcceptedService(
 
   const quoteRes = await operator
     .post(`/services/${serviceId}/quotes`)
-    .send({ amount: 50000 });
+    .send({ amount: 50000, estimatedMinutes: 20 });
   expect(quoteRes.status).toBe(201);
 
   const acceptRes = await client

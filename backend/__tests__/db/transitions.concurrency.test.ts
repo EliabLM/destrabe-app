@@ -302,7 +302,7 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
           .send({ expectedAmount: 50000 }),
         a.operatorA
           .post(`/services/${serviceId}/quotes`)
-          .send({ amount: 80000 }),
+          .send({ amount: 80000, estimatedMinutes: 20 }),
       ]);
 
       const payment = await prisma.payment.findUnique({ where: { serviceId } });
@@ -368,7 +368,7 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
 
     const res = await a.operatorA
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
 
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('SERVICE_EXPIRED');
