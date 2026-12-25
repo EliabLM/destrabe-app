@@ -1,0 +1,9 @@
+POST /payments/cmy3imi9k00011twgntd2umm4/init
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "gatewayPaymentId": "stub-reserva-74d2df0a-2029-441c-ad04-d823e50f7195",
+  "reference": "reserva-74d2df0a-2029-441c-ad04-d823e50f7195",
+  "amount": 20000,
+  "simulated": true
+}
