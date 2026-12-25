@@ -59,6 +59,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Servicios, cotizaciones y pagos | [ADR-023](./ADR-023-cambios-de-estado-condicionados.md) | Cada cambio de estado exige el estado de origen                     |
 | Cotizaciones y cercanos         | [ADR-025](./ADR-025-una-cotizacion-por-operador.md)     | Varias ofertas por servicio, una por operador                       |
 | Cotizaciones                    | [ADR-011](./ADR-011-aceptar-con-importe-visto.md)       | Se acepta con el importe que el cliente vio                         |
+| Cotizaciones                    | [ADR-054](./ADR-054-tiempo-de-llegada-obligatorio.md)   | Los minutos de llegada se exigen al cotizar, no al leer             |
 | Cotizaciones                    | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Aceptar y eliminar la cuenta no corren a la vez                     |
 | Pagos: confirmar                | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Confirmar el pago y eliminar la cuenta no corren a la vez           |
 | Cotizaciones y pagos            | [ADR-012](./ADR-012-comision-solo-en-backend.md)        | La comisión se calcula solo en el backend y se fija al aceptar      |
