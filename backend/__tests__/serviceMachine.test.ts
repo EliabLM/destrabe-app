@@ -73,6 +73,14 @@ const LEGAL: TransitionCase[] = [
     actor: 'OPERATOR',
     expected: true,
   },
+  ...(['OPERATOR', 'system'] as const).flatMap((actor) =>
+    [ServiceStatus.QUOTED, ServiceStatus.PENDING].map((to) => ({
+      from: ServiceStatus.AWAITING_PAYMENT,
+      to,
+      actor,
+      expected: true,
+    })),
+  ),
 ];
 
 describe('canTransition (REQ-001)', () => {
