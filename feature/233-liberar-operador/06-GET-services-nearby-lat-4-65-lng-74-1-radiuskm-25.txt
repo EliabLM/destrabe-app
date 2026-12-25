@@ -1,0 +1,33 @@
+GET /services/nearby?lat=4.65&lng=-74.1&radiusKm=25
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: [
+  {
+    "id": "cmy3g917c0000j8wgb9nsssc0",
+    "type": "BREAKDOWN",
+    "status": "PENDING",
+    "description": "Carro varado",
+    "originLat": 4.65,
+    "originLng": -74.1,
+    "destLat": 4.7,
+    "destLng": -74.05,
+    "expiresAt": "2026-12-25T20:53:27.740Z",
+    "createdAt": "2026-12-25T20:35:03.407Z",
+    "updatedAt": "2026-12-25T20:38:27.747Z",
+    "quoteCount": 0
+  },
+  {
+    "id": "cmy3g8eu300047cwgktod8wex",
+    "type": "BREAKDOWN",
+    "status": "PENDING",
+    "description": "Solicitud de prueba",
+    "originLat": 4.65,
+    "originLng": -74.1,
+    "destLat": null,
+    "destLng": null,
+    "expiresAt": "2026-12-26T20:34:34.383Z",
+    "createdAt": "2026-12-25T20:34:34.396Z",
+    "updatedAt": "2026-12-25T20:34:34.396Z",
+    "quoteCount": 0
+  }
+]
