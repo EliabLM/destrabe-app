@@ -211,10 +211,10 @@ describe('GET /services/:id/quotes', () => {
 
   it('dueño ve todas; operador solo las suyas; sin perfil, lista vacía', async () => {
     m.serviceFindUnique.mockResolvedValue(service('QUOTED'));
-    m.quoteFindMany.mockResolvedValue([{ id: 'q-1' }]);
+    m.quoteFindMany.mockResolvedValue([{ id: 'q-1', amount: 95000 }]);
 
     as('client-user', 'CLIENT');
-    expect((await get()).body).toEqual([{ id: 'q-1' }]);
+    expect((await get()).body).toMatchObject([{ id: 'q-1' }]);
 
     as('op-user', 'OPERATOR');
     m.operatorFindUnique.mockResolvedValue(operator());
@@ -226,6 +226,20 @@ describe('GET /services/:id/quotes', () => {
 
     m.operatorFindUnique.mockResolvedValue(null);
     expect((await get()).body).toEqual([]);
+  });
+
+  it('#238: el dueño ve la reserva y el pago directo; el operador no', async () => {
+    m.serviceFindUnique.mockResolvedValue(service('QUOTED'));
+    m.operatorFindUnique.mockResolvedValue(operator());
+    m.quoteFindMany.mockResolvedValue([{ id: 'q-1', amount: 95000 }]);
+
+    as('client-user', 'CLIENT');
+    expect((await get()).body).toEqual([
+      { id: 'q-1', amount: 95000, commission: 9500, operatorAmount: 85500 },
+    ]);
+
+    as('op-user', 'OPERATOR');
+    expect((await get()).body).toEqual([{ id: 'q-1', amount: 95000 }]);
   });
 
   it('cliente ajeno → 404; error de BD → 500', async () => {

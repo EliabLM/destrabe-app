@@ -44,6 +44,7 @@ describe('GET /services contract', () => {
       photoUrl: null,
       expiresAt: '2026-11-15T00:00:00.000Z',
       createdAt: '2026-11-14T00:00:00.000Z',
+      paymentDueAt: null,
     };
     expect(
       listServicesResponseSchema.parse({ items: [item], nextCursor: null })

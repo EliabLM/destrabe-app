@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   serviceFindMany: vi.fn(),
   quoteFindMany: vi.fn(),
   operatorFindUnique: vi.fn(),
+  attemptFindMany: vi.fn(),
 }));
 
 vi.mock('../src/lib/auth', () => ({
@@ -20,6 +21,7 @@ vi.mock('../src/lib/prisma', () => ({
     service: { findUnique: m.serviceFindUnique, findMany: m.serviceFindMany },
     operatorProfile: { findUnique: m.operatorFindUnique },
     quote: { findMany: m.quoteFindMany },
+    paymentAttempt: { findMany: m.attemptFindMany },
   },
 }));
 
@@ -78,6 +80,7 @@ const as = (id: string, role: string) =>
 beforeEach(() => {
   vi.resetAllMocks();
   m.operatorFindUnique.mockResolvedValue({ id: 'op-a' });
+  m.attemptFindMany.mockResolvedValue([]);
 });
 
 describe('GET /services/:id del operador asignado (#232)', () => {
@@ -173,6 +176,67 @@ describe('GET /services/:id del cliente (#232)', () => {
       licensePlate: 'ABC123',
     });
     expect(res.body).not.toHaveProperty('assignedOperator');
+  });
+});
+
+describe('GET /services/:id: cobro por devolver (#238)', () => {
+  const dueAt = new Date('2026-12-25T10:10:00Z');
+  const charge = (receivedAmount: number, updatedAt: string) => ({
+    receivedAmount,
+    updatedAt: new Date(updatedAt),
+  });
+  const LATE = '2026-12-25T10:11:00Z';
+  const ON_TIME = '2026-12-25T10:05:00Z';
+
+  const detail = async (attempts: object[]) => {
+    const service = svc('QUOTED', 'FAILED');
+    m.serviceFindUnique.mockResolvedValue({
+      ...service,
+      payment: { ...service.payment, dueAt },
+    });
+    m.attemptFindMany.mockResolvedValue(attempts);
+    return request(createApp()).get('/services/svc-1');
+  };
+
+  it.each([
+    ['sin cobros por devolver', [], null],
+    [
+      'uno después de la hora límite',
+      [charge(9500, LATE)],
+      { amount: 9500, late: true },
+    ],
+    [
+      'uno antes de la hora límite',
+      [charge(9500, ON_TIME)],
+      { amount: 9500, late: false },
+    ],
+    [
+      'varios',
+      [charge(9500, LATE), charge(500, ON_TIME)],
+      { amount: 10000, late: false },
+    ],
+  ])('%s', async (_case, attempts, refund) => {
+    as('client-user', 'CLIENT');
+
+    const res = await detail(attempts);
+
+    expect(res.status).toBe(200);
+    expect(res.body.refund).toEqual(refund);
+    expect(m.attemptFindMany.mock.calls[0]![0].where).toEqual({
+      payment: { serviceId: 'svc-1' },
+      status: 'REFUND_PENDING',
+      receivedCurrency: 'COP',
+    });
+  });
+
+  it('el operador no lo recibe', async () => {
+    as('op-user-a', 'OPERATOR');
+
+    const res = await detail([charge(9500, LATE)]);
+
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty('refund');
+    expect(m.attemptFindMany).not.toHaveBeenCalled();
   });
 });
 
