@@ -93,6 +93,15 @@ function Countdown({ dueAt }: { dueAt: string }) {
   );
 }
 
+function Job({ service }: { service: Active['service'] }) {
+  const type = serviceTypeLabel(service.type);
+  return service.description ? (
+    <Row label={type} values={[service.description]} />
+  ) : (
+    <Row label="Tipo" values={[type]} />
+  );
+}
+
 function Waiting({ active, error }: { active: Active; error?: unknown }) {
   const { service, payment, distanceKm } = active;
   const place = coordinates(service.originLat, service.originLng, 3);
@@ -124,10 +133,7 @@ function Waiting({ active, error }: { active: Active; error?: unknown }) {
             </Text>
           </View>
         </View>
-        <Row
-          label={serviceTypeLabel(service.type)}
-          values={[service.description]}
-        />
+        <Job service={service} />
         <Row
           label="Ubicación aproximada"
           values={[distance ? `${place} · ${distance}` : place]}
@@ -156,7 +162,9 @@ function Confirmed({ active }: { active: Active }) {
   return (
     <ScrollView contentContainerClassName="gap-3 p-4">
       {paid && (
-        <Alert variant="success">Pago confirmado. Ya puede salir.</Alert>
+        <Alert variant="success" title="Pago confirmado.">
+          Ya puede salir.
+        </Alert>
       )}
       <Card className="gap-0">
         <View className="flex-row items-center justify-between gap-2 pb-1.5">
@@ -181,7 +189,6 @@ function Confirmed({ active }: { active: Active }) {
             coordinates(service.originLat, service.originLng, 4),
           ]}
         />
-        <Row label="Tipo" values={[serviceTypeLabel(service.type)]} />
         {(service.destAddress || service.destLat != null) && (
           <Row
             label="Destino"
@@ -193,9 +200,7 @@ function Confirmed({ active }: { active: Active }) {
             ]}
           />
         )}
-        {service.description && (
-          <Row label="Descripción" values={[service.description]} />
-        )}
+        <Job service={service} />
         {payment ? (
           <OperatorAmounts payment={payment} />
         ) : (

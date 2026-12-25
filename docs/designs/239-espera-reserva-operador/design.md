@@ -29,6 +29,6 @@ La hoja muestra el porcentaje de la comisión a partir del estimado del servidor
 
 ## Diferencias con el Design
 
-- Con el pago confirmado se conservan "Tipo" y "Destino", que el Design no dibuja: un traslado no se puede atender sin el destino.
+- Con el pago confirmado se muestra también "Destino", que el Design no dibuja: un traslado no se puede atender sin él. La descripción lleva como título el tipo de servicio, igual que por confirmar, para que "Llamar" y "Cómo llegar" queden a la vista.
 - La ubicación aproximada va con 3 decimales, los que entrega el servidor.
 - Los colores de la cuenta con poco tiempo son los de #238.
