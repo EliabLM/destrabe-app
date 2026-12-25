@@ -9,7 +9,10 @@ interface ServiceWithPayment {
 export function paymentTarget(
   service: ServiceWithPayment,
 ): { serviceId: string; paymentId: string } | null {
-  if (service.status !== 'ACTIVE' || service.payment?.status !== 'PENDING') {
+  if (
+    service.status !== 'AWAITING_PAYMENT' ||
+    service.payment?.status !== 'PENDING'
+  ) {
     return null;
   }
   return { serviceId: service.id, paymentId: service.payment.id };

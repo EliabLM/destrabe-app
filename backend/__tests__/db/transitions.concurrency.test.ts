@@ -74,7 +74,6 @@ beforeEach(async () => {
   setFeatureFlagStore(
     configFlagStore({
       pagoSimulado: { mode: 'all' },
-      reintentoPago: { mode: 'all' },
     }),
   );
 });
@@ -164,7 +163,7 @@ async function quotedService(a: Actors) {
   return { serviceId, quoteId };
 }
 
-async function activeService(a: Actors) {
+async function awaitingService(a: Actors) {
   const { serviceId, quoteId } = await quotedService(a);
   const res = await a.client
     .post(`/quotes/${quoteId}/accept`)
@@ -180,8 +179,7 @@ const statuses = (responses: { status: number }[]) =>
   responses.map((r) => r.status).sort();
 
 describe('#23: cambio de estado del servicio contra otras transiciones', () => {
-  it('cancelar y aceptar a la vez no deja CANCELLED con cotización aceptada', async () => {
-    setFeatureFlagStore(configFlagStore({}));
+  it('cancelar y aceptar a la vez nunca deja un CANCELLED con el pago abierto', async () => {
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {
       const { serviceId, quoteId } = await quotedService(a);
@@ -195,27 +193,28 @@ describe('#23: cambio de estado del servicio contra otras transiciones', () => {
           .send({ expectedAmount: 50000 }),
       ]);
 
-      expect(statuses([cancel, accept])).toEqual([200, 409]);
+      expect([cancel.status, accept.status]).not.toEqual([409, 409]);
       const service = await prisma.service.findUniqueOrThrow({
         where: { id: serviceId },
         include: { payment: true },
       });
       if (service.status === ServiceStatus.CANCELLED) {
         expect(cancel.status).toBe(200);
-        expect(service.acceptedQuoteId).toBeNull();
-        expect(service.payment).toBeNull();
+        expect([null, 'FAILED']).toContain(service.payment?.status ?? null);
+        if (accept.status !== 200) expect(service.acceptedQuoteId).toBeNull();
       } else {
-        expect(service.status).toBe(ServiceStatus.ACTIVE);
+        expect(service.status).toBe(ServiceStatus.AWAITING_PAYMENT);
         expect(accept.status).toBe(200);
+        expect(cancel.status).toBe(409);
         expect(service.payment?.status).toBe('PENDING');
       }
     }
   });
 
-  it('cancelar un ACTIVE y aprobar su pago a la vez nunca deja CANCELLED con pago CONFIRMED', async () => {
+  it('cancelar un por confirmar y aprobar su pago a la vez nunca deja CANCELLED con pago CONFIRMED', async () => {
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {
-      const { serviceId, paymentId } = await activeService(a);
+      const { serviceId, paymentId } = await awaitingService(a);
 
       const [cancel, approve] = await Promise.all([
         a.client
@@ -284,7 +283,7 @@ describe('#23: cotizar y aceptar contra la expiración', () => {
         where: { id: serviceId },
         include: { payment: true },
       });
-      expect(service.status).toBe(ServiceStatus.ACTIVE);
+      expect(service.status).toBe(ServiceStatus.AWAITING_PAYMENT);
       expect(service.acceptedQuoteId).toBe(winner);
       expect(service.payment?.amount).toBe(winner === quoteA ? 50000 : 60000);
       expect(await prisma.payment.count({ where: { serviceId } })).toBe(1);
@@ -384,7 +383,7 @@ describe('#23: confirmaciones de pago simultáneas', () => {
   it('dos simulaciones de aprobación: un solo cambio de estado', async () => {
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {
-      const { paymentId } = await activeService(a);
+      const { paymentId } = await awaitingService(a);
       const approve = () =>
         a.client
           .post(`/payments/${paymentId}/simulate`)
@@ -403,7 +402,7 @@ describe('#23: confirmaciones de pago simultáneas', () => {
   it('aprobar y rechazar a la vez: gana uno y el pago queda en su estado', async () => {
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {
-      const { paymentId } = await activeService(a);
+      const { paymentId } = await awaitingService(a);
       const simulate = (result: 'approved' | 'rejected') =>
         a.client.post(`/payments/${paymentId}/simulate`).send({ result });
 
@@ -425,7 +424,7 @@ describe('#23: confirmaciones de pago simultáneas', () => {
   it('dos webhooks de confirmación simultáneos: el pago queda CONFIRMED y los dos 200', async () => {
     const a = await actors();
     for (let round = 0; round < ROUNDS; round++) {
-      const { paymentId } = await activeService(a);
+      const { paymentId } = await awaitingService(a);
       expect((await a.client.post(`/payments/${paymentId}/init`)).status).toBe(
         200,
       );

@@ -236,7 +236,7 @@ export default function AccountScreen() {
       <AlertDialog
         visible={dialog === 'active'}
         title="Todavía no puede eliminar su cuenta"
-        description="Tiene un servicio activo. Termínelo o cancélelo antes de eliminar su cuenta."
+        description="Tiene un servicio activo o por confirmar. Termínelo o cancélelo antes de eliminar su cuenta."
         confirmLabel="Entendido"
         onConfirm={close}
       />

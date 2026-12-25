@@ -14,6 +14,17 @@ describe('serviceStatusSchema', () => {
     }
   });
 
+  it('el servicio por confirmar va entre cotizado y activo', () => {
+    expect(Object.values(ServiceStatus)).toEqual([
+      'PENDING',
+      'QUOTED',
+      'AWAITING_PAYMENT',
+      'ACTIVE',
+      'COMPLETED',
+      'CANCELLED',
+    ]);
+  });
+
   it('rejects an invalid value with ZodError', () => {
     expect(() => serviceStatusSchema.parse('INVALID')).toThrow(ZodError);
   });

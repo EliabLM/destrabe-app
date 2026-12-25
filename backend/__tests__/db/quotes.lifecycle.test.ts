@@ -334,7 +334,7 @@ describe('GET /services/:id/quotes (REQ-002)', () => {
 });
 
 describe('POST /quotes/:id/accept (REQ-003/006)', () => {
-  it('dueño acepta quote → ACTIVE + acceptedQuoteId + Payment stub', async () => {
+  it('dueño acepta quote → por confirmar + acceptedQuoteId + Payment stub', async () => {
     const { client, serviceId } = await createPendingService(CLIENT_PHONE);
     const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const quoteRes = await operator
@@ -346,7 +346,7 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
       .send({ expectedAmount: 50000 });
 
     expect(res.status).toBe(200);
-    expect(res.body.status).toBe(ServiceStatus.ACTIVE);
+    expect(res.body.status).toBe(ServiceStatus.AWAITING_PAYMENT);
     expect(res.body.acceptedQuoteId).toBe(quoteRes.body.id);
     const quote = await prisma.quote.findUniqueOrThrow({
       where: { id: quoteRes.body.id },

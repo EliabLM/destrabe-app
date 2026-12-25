@@ -149,7 +149,6 @@ beforeEach(() => {
   setFeatureFlagStore(
     configFlagStore({
       pagoSimulado: { mode: 'all' },
-      reintentoPago: { mode: 'all' },
     }),
   );
 });
@@ -278,7 +277,7 @@ describe('estados cruzados tras cancelar (#81)', () => {
   });
 });
 
-describe('cancelar un servicio ACTIVE tras un rechazo (#81)', () => {
+describe('cancelar un servicio por confirmar tras un rechazo (#81, #231)', () => {
   const cancel = (
     agent: Awaited<ReturnType<typeof authenticateAs>>,
     serviceId: string,
@@ -299,14 +298,17 @@ describe('cancelar un servicio ACTIVE tras un rechazo (#81)', () => {
     expect(res.body.status).toBe(ServiceStatus.CANCELLED);
   });
 
-  it('el operador asignado cancela', async () => {
+  it('el operador asignado no lo cancela: 403', async () => {
     const { client, operator, serviceId, paymentId } =
       await createAcceptedService(CLIENT_PHONE, OPERATOR_PHONE);
     await rejectPayment(client, paymentId);
 
     const res = await cancel(operator, serviceId);
-    expect(res.status).toBe(200);
-    expect(res.body.status).toBe(ServiceStatus.CANCELLED);
+    expect(res.status).toBe(403);
+    const service = await prisma.service.findUniqueOrThrow({
+      where: { id: serviceId },
+    });
+    expect(service.status).toBe(ServiceStatus.AWAITING_PAYMENT);
   });
 
   it('otro cliente → 404', async () => {

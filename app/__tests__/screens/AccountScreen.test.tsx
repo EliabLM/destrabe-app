@@ -167,7 +167,7 @@ describe('Eliminar la cuenta', () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Tiene un servicio activo. Termínelo o cancélelo antes de eliminar su cuenta.',
+        'Tiene un servicio activo o por confirmar. Termínelo o cancélelo antes de eliminar su cuenta.',
       ),
     ).toBeOnTheScreen();
     await press('Entendido');

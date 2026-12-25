@@ -20,6 +20,7 @@ enum ServiceType {
 enum ServiceStatus {
   PENDING
   QUOTED
+  AWAITING_PAYMENT
   ACTIVE
   COMPLETED
   CANCELLED

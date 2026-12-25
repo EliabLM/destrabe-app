@@ -58,14 +58,13 @@ paymentsRouter.post(
       const gateway = getPaymentGateway();
       const gatewayResult = await gateway.initPayment({
         id: payment.id,
-        amount: payment.amount,
-        commission: payment.commission,
-        operatorAmount: payment.operatorAmount,
+        amount: payment.commission,
       });
 
       res.json({
         gatewayPaymentId: gatewayResult.gatewayPaymentId,
         redirectUrl: gatewayResult.redirectUrl,
+        amount: payment.commission,
         ...(gatewayResult.simulated ? { simulated: true } : {}),
       });
     } catch (err) {
@@ -74,36 +73,31 @@ paymentsRouter.post(
   },
 );
 
-paymentsRouter.post(
-  '/:id/retry',
-  requireAuth,
-  requireFeature('reintentoPago'),
-  async (req, res, next) => {
-    try {
-      const payment = await prisma.payment.findUnique({
-        where: { id: req.params.id as string },
-        include: { service: { include: { client: true } } },
-      });
-      if (
-        !payment ||
-        payment.service.client.userId !== (req as AuthedRequest).user!.id
-      ) {
-        return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
-      }
-
-      if (
-        payment.status !== 'FAILED' ||
-        !(await reopenFailedPayment(payment.id))
-      ) {
-        throw new AlreadyProcessedError();
-      }
-
-      res.json({ id: payment.id, status: 'PENDING' });
-    } catch (err) {
-      next(err);
+paymentsRouter.post('/:id/retry', requireAuth, async (req, res, next) => {
+  try {
+    const payment = await prisma.payment.findUnique({
+      where: { id: req.params.id as string },
+      include: { service: { include: { client: true } } },
+    });
+    if (
+      !payment ||
+      payment.service.client.userId !== (req as AuthedRequest).user!.id
+    ) {
+      return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
     }
-  },
-);
+
+    if (
+      payment.status !== 'FAILED' ||
+      !(await reopenFailedPayment(payment.id))
+    ) {
+      throw new AlreadyProcessedError();
+    }
+
+    res.json({ id: payment.id, status: 'PENDING' });
+  } catch (err) {
+    next(err);
+  }
+});
 
 paymentsRouter.post('/webhook', async (req, res, next) => {
   try {

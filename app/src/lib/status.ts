@@ -9,6 +9,7 @@ export interface StatusStyle {
 export const SERVICE_STATUS = {
   PENDING: { label: 'Pendiente', variant: 'warning' },
   QUOTED: { label: 'Cotizado', variant: 'info' },
+  AWAITING_PAYMENT: { label: 'Por confirmar', variant: 'warning' },
   ACTIVE: { label: 'Activo', variant: 'success' },
   COMPLETED: { label: 'Completado', variant: 'neutral' },
   CANCELLED: { label: 'Cancelado', variant: 'danger' },

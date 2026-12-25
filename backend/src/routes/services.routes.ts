@@ -19,8 +19,11 @@ import {
   encodeListCursor,
 } from '../lib/listCursor';
 import { env } from '../lib/env';
-import { assertTransition, ConflictError } from '../services/serviceMachine';
-import { isFeatureEnabled } from '../lib/featureFlags';
+import {
+  assertTransition,
+  ConflictError,
+  moveService,
+} from '../services/serviceMachine';
 import { PaymentPendingError } from '../services/paymentGateway';
 import { lockActiveAccount } from '../services/accountDeletion';
 import { isOpenForQuotes, toOperatorPreview } from '../services/serviceAccess';
@@ -311,21 +314,11 @@ servicesRouter.patch(
       const fromStatus = service.status as ServiceStatusEnum;
       const isOwner = service.client.userId === user.id;
 
-      const isActiveCancel =
-        fromStatus === ServiceStatus.ACTIVE &&
-        targetStatus === ServiceStatus.CANCELLED;
-      const activeCancelEnabled =
-        isActiveCancel && (await isFeatureEnabled('reintentoPago', user));
-
       if (user.role === UserRole.CLIENT) {
         if (!isOwner) {
-          return res
-            .status(activeCancelEnabled ? 404 : 403)
-            .json(
-              activeCancelEnabled
-                ? { error: 'Not Found', code: 'NOT_FOUND' }
-                : { error: 'Forbidden', code: 'FORBIDDEN' },
-            );
+          return fromStatus === ServiceStatus.AWAITING_PAYMENT
+            ? res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' })
+            : res.status(403).json({ error: 'Forbidden', code: 'FORBIDDEN' });
         }
       } else if (user.role === UserRole.OPERATOR) {
         const operatorProfileId = await findOperatorProfileId(user.id);
@@ -337,7 +330,7 @@ servicesRouter.patch(
             .status(404)
             .json({ error: 'Not Found', code: 'NOT_FOUND' });
         }
-        if (targetStatus !== ServiceStatus.COMPLETED && !activeCancelEnabled) {
+        if (targetStatus !== ServiceStatus.COMPLETED) {
           return res
             .status(403)
             .json({ error: 'Forbidden', code: 'FORBIDDEN' });
@@ -347,35 +340,20 @@ servicesRouter.patch(
       }
 
       assertTransition(fromStatus, targetStatus, user.role);
-      if (isActiveCancel && !activeCancelEnabled) {
-        throw new ConflictError(
-          `Illegal transition: ${fromStatus} → ${targetStatus}`,
-        );
-      }
 
-      if (isActiveCancel) {
-        const payment = await prisma.payment.findUnique({
-          where: { serviceId },
-        });
-        if (payment?.status === 'CONFIRMED') {
-          throw new ConflictError(
-            'Cannot cancel a service with a confirmed payment',
-          );
-        }
+      if (fromStatus === ServiceStatus.AWAITING_PAYMENT) {
         await prisma.$transaction(async (tx) => {
           await tx.payment.updateMany({
-            where: { serviceId, status: 'PENDING' },
+            where: { serviceId, status: { in: ['PENDING', 'FAILED'] } },
             data: { status: 'FAILED' },
           });
-          const { count } = await tx.service.updateMany({
-            where: {
-              id: serviceId,
-              status: ServiceStatus.ACTIVE,
-              payment: { isNot: { status: 'CONFIRMED' } },
-            },
-            data: { status: ServiceStatus.CANCELLED },
+          const cancelled = await moveService(tx, {
+            id: serviceId,
+            from: fromStatus,
+            to: targetStatus,
+            actor: user.role,
           });
-          if (count !== 1) {
+          if (!cancelled) {
             throw new ConflictError('Service changed, try again');
           }
         });
@@ -384,10 +362,8 @@ servicesRouter.patch(
         );
       }
 
-      if (
-        fromStatus === ServiceStatus.ACTIVE &&
-        targetStatus === ServiceStatus.COMPLETED
-      ) {
+      const isCompletion = targetStatus === ServiceStatus.COMPLETED;
+      if (isCompletion) {
         const payment = await prisma.payment.findUnique({
           where: { serviceId },
         });
@@ -396,18 +372,16 @@ servicesRouter.patch(
         }
       }
 
-      const isCompletion = targetStatus === ServiceStatus.COMPLETED;
-      const { count } = await prisma.service.updateMany({
-        where: {
-          id: serviceId,
-          status: fromStatus,
-          ...(isCompletion
-            ? { payment: { is: { status: 'CONFIRMED' as const } } }
-            : {}),
-        },
-        data: { status: targetStatus },
+      const moved = await moveService(prisma, {
+        id: serviceId,
+        from: fromStatus,
+        to: targetStatus,
+        actor: user.role,
+        where: isCompletion
+          ? { payment: { is: { status: 'CONFIRMED' as const } } }
+          : undefined,
       });
-      if (count !== 1) {
+      if (!moved) {
         throw new ConflictError('Service changed, try again');
       }
 

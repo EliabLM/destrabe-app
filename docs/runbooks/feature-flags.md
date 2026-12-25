@@ -33,12 +33,12 @@ y los flags existentes (incluido `serviciosOperador`) se quedan.
 
 ## Flags en uso
 
-| Flag                | Qué protege                                                                                                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pagoSimulado`      | `POST /payments/:id/simulate` (#16): el cliente dueño aprueba o rechaza su pago en la demo. Además exige `PAYMENT_GATEWAY=stub`; si no, responde 404.                                                  |
-| `reintentoPago`     | `POST /payments/:id/retry` y cancelar un servicio `ACTIVE` sin pago confirmado (#81): salida tras un pago rechazado. Con el flag apagado, `retry` responde 404 y cancelar un `ACTIVE` sigue dando 409. |
-| `serviciosOperador` | `GET /api/operator/services` (#17): lista de servicios asignados al operador (pantalla "Activo"). Con el flag apagado responde 404. La app lo lee con `useFeature('serviciosOperador')` (DCC-12).      |
-| `ubicacionGps`      | Reservado para la ubicación por GPS de la app.                                                                                                                                                         |
+| Flag                | Qué protege                                                                                                                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pagoSimulado`      | `POST /payments/:id/simulate` (#16): el cliente dueño aprueba o rechaza su pago en la demo. Además exige `PAYMENT_GATEWAY=stub`; si no, responde 404.                                                                                                                       |
+| `reintentoPago`     | Sin uso desde #231: reintentar un pago rechazado y cancelar un servicio por confirmar ya no dependen del flag, y un servicio `ACTIVE` está pagado y no se cancela. Se conserva en el catálogo porque producción lo tiene en `FEATURE_FLAGS`; retirarlo es un cambio aparte. |
+| `serviciosOperador` | `GET /api/operator/services` (#17): lista de servicios asignados al operador (pantalla "Activo"). Con el flag apagado responde 404. La app lo lee con `useFeature('serviciosOperador')` (DCC-12).                                                                           |
+| `ubicacionGps`      | Reservado para la ubicación por GPS de la app.                                                                                                                                                                                                                              |
 
 ## 1. Crear un flag
 
