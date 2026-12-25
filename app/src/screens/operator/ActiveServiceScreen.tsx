@@ -29,6 +29,7 @@ import {
   type Active,
   type Ending,
 } from '../../lib/activeService';
+import { withdrawFromService } from '../../lib/apiOperatorServices';
 import { updateServiceStatus } from '../../lib/apiServices';
 import { formatDistance, formatTime } from '../../lib/format';
 import { canCompleteService } from '../../lib/paymentFlow';
@@ -239,7 +240,11 @@ export default function ActiveServiceScreen() {
   const [completing, setCompleting] = useState(false);
   const [completeFailure, setCompleteFailure] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  const [leave, setLeave] = useState<'idle' | 'asking' | 'sending'>('idle');
+  const [leaveFailure, setLeaveFailure] = useState<string | null>(null);
   const turn = useRef(0);
+  const sending = useRef(false);
+  const mayHaveLeft = useRef(false);
 
   const waiting =
     ending === null && active?.service.status === 'AWAITING_PAYMENT';
@@ -260,6 +265,8 @@ export default function ActiveServiceScreen() {
       if (mine !== turn.current) return;
       setActive(loaded);
       setEnding(null);
+      setLeaveFailure(null);
+      mayHaveLeft.current = false;
     } catch (err: unknown) {
       if (mine !== turn.current) return;
       setLoadFailure(toUserMessage(err));
@@ -273,19 +280,61 @@ export default function ActiveServiceScreen() {
     }, [fetchActive]),
   );
 
+  const goToNearby = () => {
+    mayHaveLeft.current = false;
+    setLeave('idle');
+    setLeaveFailure(null);
+    setLoading(true);
+    setActive(null);
+    nav.navigate('Cercanos', { withdrawn: true });
+  };
+
   const refreshWaiting = async () => {
     if (!active) return;
     const mine = ++turn.current;
     try {
       const result = await checkWaiting(active);
       if (mine !== turn.current) return;
-      if (typeof result === 'string') setEnding(result);
-      else setActive(result);
+      if (result === 'released' && mayHaveLeft.current) goToNearby();
+      else if (typeof result === 'string') {
+        setLeave('idle');
+        setEnding(result);
+      } else {
+        if (result?.service.status !== 'AWAITING_PAYMENT') setLeave('idle');
+        setActive(result);
+      }
     } catch (err: unknown) {
       if (mine === turn.current) throw err;
     }
   };
-  const pollFailure = usePolling(refreshWaiting, POLL_MS, waiting);
+  const pollFailure = usePolling(
+    refreshWaiting,
+    POLL_MS,
+    waiting && leave !== 'sending',
+  );
+
+  const handleWithdraw = async (id: string) => {
+    if (sending.current) return;
+    sending.current = true;
+    turn.current += 1;
+    setLeave('sending');
+    setLeaveFailure(null);
+    try {
+      await withdrawFromService(id);
+      goToNearby();
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } }).response
+        ?.status;
+      const changed = status === 404 || status === 409;
+      if (!changed) {
+        mayHaveLeft.current = status === undefined || status >= 500;
+        setLeaveFailure(nextStep(err));
+      }
+      setLeave('idle');
+    } finally {
+      sending.current = false;
+    }
+  };
 
   const handleComplete = async (id: string) => {
     setCompleting(true);
@@ -350,7 +399,35 @@ export default function ActiveServiceScreen() {
     }
 
     if (waiting) {
-      return <Waiting active={active} error={pollFailure?.error} />;
+      return (
+        <>
+          <Waiting active={active} error={pollFailure?.error} />
+          <View className="gap-2 p-4">
+            {leaveFailure && (
+              <Alert variant="danger" title="No pudimos confirmar su retiro.">
+                {leaveFailure}
+              </Alert>
+            )}
+            <Button
+              variant="destructive-outline"
+              onPress={() => setLeave('asking')}
+            >
+              <Text>Retirarme</Text>
+            </Button>
+          </View>
+          <AlertDialog
+            visible={leave !== 'idle'}
+            title="¿Retirarse de este servicio?"
+            description="No tiene costo. El cliente lo verá y su solicitud volverá a recibir cotizaciones. Usted podrá cotizar otros servicios."
+            confirmLabel="Sí, retirarme"
+            confirmVariant="destructive-outline"
+            cancelLabel="Seguir esperando"
+            loading={leave === 'sending'}
+            onConfirm={() => void handleWithdraw(active.service.id)}
+            onCancel={() => setLeave('idle')}
+          />
+        </>
+      );
     }
 
     const { service, payment } = active;

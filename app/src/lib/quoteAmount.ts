@@ -30,6 +30,11 @@ export function quoteSuccessMessage(replaced: boolean): {
   };
 }
 
+export const WITHDRAWN_MESSAGE = {
+  title: 'Se retiró del servicio.',
+  text: 'Ya puede cotizar otros.',
+};
+
 export function isOperatorNotAvailable(err: unknown): boolean {
   const response = (
     err as { response?: { status?: number; data?: { code?: unknown } } }

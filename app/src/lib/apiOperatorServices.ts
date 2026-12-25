@@ -10,3 +10,7 @@ export async function listOperatorServices(): Promise<OperatorServiceItem[]> {
   });
   return listOperatorServicesResponseSchema.parse(res.data).items;
 }
+
+export async function withdrawFromService(id: string): Promise<void> {
+  await api.post(`/services/${id}/withdraw`);
+}
