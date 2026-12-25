@@ -41,6 +41,8 @@ Una línea `payment_unknown_reference` es un aviso con una referencia que no exi
 
 Para volver al simulado: `PAYMENT_GATEWAY=stub` y `PAYMENT_WEBHOOK_TOKEN` definido. Un aviso con firma inválida responde 401; uno con una transacción que ya está en otro intento, 409 y una línea `payment_transaction_reused`.
 
+Al arrancar, la línea `payment_gateway` dice la pasarela y, con Wompi, `wompiEnvironment` (`sandbox` o `production`), según el prefijo de las llaves. Una línea `payment_voided_after_approval` es un rechazo o anulación de una transacción que ya había cobrado un intento: el servicio no cambió y hay que revisarla en el panel de Wompi.
+
 ## Errores
 
 - 4xx: igual que antes, `{ error, code }`.
