@@ -276,6 +276,8 @@ describe('Detalle · aceptar', () => {
             status: 'PENDING',
             amount: 95000,
             commission: 9500,
+            operatorAmount: 85500,
+            dueAt: new Date(Date.now() + 540_000).toISOString(),
           },
         }),
       ],
@@ -285,7 +287,7 @@ describe('Detalle · aceptar', () => {
 
     await accept();
 
-    expect(await screen.findByText('Pagar $9.500')).toBeOnTheScreen();
+    expect(await screen.findByText('Pagar reserva $9.500')).toBeOnTheScreen();
   });
 
   it('si al aceptar se pierde la red, Pago deja reintentar', async () => {
@@ -384,6 +386,7 @@ describe('Detalle · después de aceptar', () => {
             amount: 95000,
             commission: 9500,
             operatorAmount: 85500,
+            dueAt: new Date(Date.now() + 540_000).toISOString(),
           },
         }),
       ],
@@ -416,7 +419,7 @@ describe('Detalle · después de aceptar', () => {
     ).toBeTruthy();
     await userEvent.press(button('Ir a pagar $9.500'));
 
-    expect(await screen.findByText('Pagar $9.500')).toBeOnTheScreen();
+    expect(await screen.findByText('Pagar reserva $9.500')).toBeOnTheScreen();
   });
 
   it('pagado: muestra el operador y no pide pagar', async () => {
@@ -455,7 +458,7 @@ describe('Detalle · después de aceptar', () => {
     expect(screen.getByText('El pago fue rechazado.')).toBeOnTheScreen();
     await userEvent.press(button('Ver el pago'));
 
-    expect(await screen.findByText('El pago fue rechazado')).toBeOnTheScreen();
+    expect(await screen.findByText(/Wompi rechazó el pago/)).toBeOnTheScreen();
   });
 
   it('cancelado sin cotizaciones lo dice, sin botones', async () => {
