@@ -68,6 +68,7 @@ afterAll(async () => {
 });
 
 import { createApp } from '../../src/app';
+import { shownOriginWithin } from '../../src/services/nearbyFilter';
 import { expireOverdueServices } from '../../src/jobs/serviceExpiry.job';
 
 type Agent = ReturnType<typeof request.agent>;
@@ -233,11 +234,7 @@ describe('DCC-07 — /services/nearby con varias ofertas', () => {
       return tx.$queryRaw<Array<{ 'QUERY PLAN': string }>>`
         EXPLAIN
         SELECT s.id FROM "Service" s
-        WHERE ST_DWithin(
-            ST_MakePoint(s."originLng", s."originLat")::geography,
-            ST_MakePoint(${ORIGIN.lng}::float8, ${ORIGIN.lat}::float8)::geography,
-            ${5000}::float8
-          )
+        WHERE ${shownOriginWithin(ORIGIN, 5000)}
           AND s.status IN ('PENDING'::"ServiceStatus", 'QUOTED'::"ServiceStatus")
           AND s."expiresAt" > NOW()
       `;
