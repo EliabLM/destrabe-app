@@ -1,0 +1,23 @@
+GET /services/cmy3gb7ac0000jswgkvalak0c
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3gb7ac0000jswgkvalak0c",
+  "type": "BREAKDOWN",
+  "status": "AWAITING_PAYMENT",
+  "description": "Carro varado",
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "destLat": 4.7,
+  "destLng": -74.05,
+  "expiresAt": "2026-12-25T20:51:44.575Z",
+  "createdAt": "2026-12-25T20:36:44.580Z",
+  "updatedAt": "2026-12-25T20:36:44.960Z",
+  "payment": {
+    "id": "cmy3gb7l80002jswggp9v7a26",
+    "status": "PENDING",
+    "amount": 200000,
+    "commission": 20000,
+    "operatorAmount": 180000
+  }
+}
