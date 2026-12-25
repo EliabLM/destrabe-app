@@ -223,8 +223,8 @@ Para validar la app manualmente, necesitas **dos dispositivos o emuladores** (un
 
 7. **Pago**:
    - En pantalla de pago → "Pagar"
-   - Completar en sandbox de MercadoPago
-   - Polling 3s hasta confirmación
+   - En la demo, tocar "Simular pago aprobado" (no se cobra dinero)
+   - Con una pasarela real, la app consulta cada 3 s hasta la confirmación
 
 8. **Operador completa**:
    - En "Servicio Activo" → "Marcar completado"

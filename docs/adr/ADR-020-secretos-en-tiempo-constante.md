@@ -6,7 +6,7 @@
 
 ## Contexto
 
-El webhook de pagos es público. Con la pasarela stub se protege con un token; con MercadoPago, con una firma HMAC que valida su SDK. Comparar con `===` termina antes cuanto antes difieren los textos, y ese tiempo ayuda a adivinar el token.
+El webhook de pagos es público. Hoy la única pasarela es el stub y se protege con un token. Comparar con `===` termina antes cuanto antes difieren los textos, y ese tiempo ayuda a adivinar el token.
 
 ## Decisión
 

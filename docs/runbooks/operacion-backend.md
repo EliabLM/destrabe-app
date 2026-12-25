@@ -23,7 +23,7 @@ Las sondas que responden bien no se registran en el log; si una falla (por ejemp
 ## Errores
 
 - 4xx: igual que antes, `{ error, code }`.
-- 5xx: `{ error: "Internal Server Error", code, requestId }`. El mensaje y la traza solo van al log; con el `requestId` se encuentra la línea. Los errores de dominio 5xx (p. ej. `MERCADOPAGO_ERROR`) conservan su `code`.
+- 5xx: `{ error: "Internal Server Error", code, requestId }`. El mensaje y la traza solo van al log; con el `requestId` se encuentra la línea. Los errores de dominio 5xx (p. ej. `PAYMENT_GATEWAY_ERROR`) conservan su `code`.
 
 ## Cabeceras HTTP
 

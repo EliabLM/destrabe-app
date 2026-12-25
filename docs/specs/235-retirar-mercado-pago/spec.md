@@ -26,7 +26,7 @@ Escenario: el stub no pide credenciales
 
 ## REQ-MP-002: las columnas `mpPaymentId` y `mpAccountId` dejan de usarse
 
-Quedan en el esquema y en la base, sin migración. Ningún código las lee ni las escribe.
+Quedan en el esquema y en la base, sin migración. Ningún código las lee. `mpPaymentId` ya no se escribe; `mpAccountId` solo se pone en `null` al borrar la cuenta (ADR-026).
 
 ```gherkin
 Escenario: iniciar un pago no escribe la referencia

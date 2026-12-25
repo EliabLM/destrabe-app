@@ -22,5 +22,5 @@ Estas respuestas no pasan por `errorHandler`:
 ## Consecuencias
 
 - Una ruta nueva pasa sus errores a `next(err)` en vez de responder el 5xx ella misma.
-- Un error propio con `status` 5xx que pasa por `errorHandler` conserva su `code` en la respuesta (`MERCADOPAGO_ERROR`), pero no su mensaje.
+- Un error propio con `status` 5xx que pasa por `errorHandler` conserva su `code` en la respuesta (`PAYMENT_GATEWAY_ERROR`), pero no su mensaje.
 - El mensaje de un error 4xx lo ve el cliente: no debe llevar datos internos.
