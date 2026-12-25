@@ -1,60 +1,276 @@
-import { ServiceStatus } from '@destrabe/shared';
+import type {
+  PaymentAttempt,
+  PaymentAttemptStatus,
+  Prisma,
+  RefundReason,
+} from '@prisma/client';
+import { ServiceStatus, type PaymentNotice } from '@destrabe/shared';
 import { ConflictError } from '../lib/errors';
+import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
 import { lockQuoteAccounts } from './accountDeletion';
+import { reuseOrCreateAttempt } from './paymentAttempts';
+import { AlreadyProcessedError, PaymentExpiredError } from './paymentGateway';
 import { moveService } from './serviceMachine';
 import { isPastDeadline } from './serviceRelease';
 
-export async function settlePendingPayment(
-  paymentId: string,
-  status: 'CONFIRMED' | 'FAILED',
-): Promise<boolean> {
-  if (status === 'FAILED') {
-    const { count } = await prisma.payment.updateMany({
-      where: { id: paymentId, status: 'PENDING' },
-      data: { status },
-    });
-    return count === 1;
-  }
+const log = logger.child({ module: 'payments' });
 
-  return prisma.$transaction(async (tx) => {
-    const payment = await tx.payment.findUnique({
-      where: { id: paymentId },
-      select: {
-        serviceId: true,
-        service: {
-          select: {
-            assignedOperatorProfileId: true,
-            client: { select: { userId: true } },
-          },
+interface LockedPayment {
+  id: string;
+  serviceId: string;
+  status: string;
+  commission: number;
+  dueAt: Date | null;
+  awaitingPayment: boolean;
+}
+
+async function lockAccounts(
+  tx: Prisma.TransactionClient,
+  clientUserId: string,
+  operatorProfileId: string | null,
+): Promise<boolean> {
+  if (!operatorProfileId) return false;
+  try {
+    await lockQuoteAccounts(tx, clientUserId, operatorProfileId);
+    return true;
+  } catch (err) {
+    if (err instanceof ConflictError) return false;
+    throw err;
+  }
+}
+
+async function lockPayment(
+  tx: Prisma.TransactionClient,
+  paymentId: string,
+): Promise<LockedPayment | null> {
+  const found = await tx.payment.findUnique({
+    where: { id: paymentId },
+    select: {
+      service: {
+        select: {
+          assignedOperatorProfileId: true,
+          client: { select: { userId: true } },
         },
       },
-    });
-    if (!payment) return false;
-    const operatorProfileId = payment.service.assignedOperatorProfileId;
-    if (!operatorProfileId) {
-      throw new ConflictError('Service has no assigned operator');
+    },
+  });
+  if (!found) return null;
+  const operatorProfileId = found.service.assignedOperatorProfileId;
+  const accountsActive = await lockAccounts(
+    tx,
+    found.service.client.userId,
+    operatorProfileId,
+  );
+
+  const [payment] = await tx.$queryRaw<
+    Omit<LockedPayment, 'awaitingPayment'>[]
+  >`
+    SELECT id, "serviceId", status::text AS status, commission, "dueAt"
+    FROM "Payment" WHERE id = ${paymentId} FOR UPDATE`;
+  if (!payment) return null;
+  const service = await tx.service.findUnique({
+    where: { id: payment.serviceId },
+    select: { status: true, assignedOperatorProfileId: true },
+  });
+  return {
+    ...payment,
+    awaitingPayment:
+      accountsActive &&
+      service?.status === ServiceStatus.AWAITING_PAYMENT &&
+      service.assignedOperatorProfileId === operatorProfileId,
+  };
+}
+
+async function openAttempt(
+  tx: Prisma.TransactionClient,
+  payment: LockedPayment | null,
+): Promise<PaymentAttempt> {
+  if (payment?.status !== 'PENDING') throw new AlreadyProcessedError();
+  if (isPastDeadline(payment.dueAt)) throw new PaymentExpiredError();
+  if (!payment.awaitingPayment) {
+    throw new ConflictError('Service is not awaiting payment');
+  }
+  return reuseOrCreateAttempt(tx, payment);
+}
+
+export async function openPaymentAttempt(
+  paymentId: string,
+): Promise<PaymentAttempt> {
+  return prisma.$transaction(async (tx) =>
+    openAttempt(tx, await lockPayment(tx, paymentId)),
+  );
+}
+
+function refundReasonFor(
+  payment: LockedPayment,
+  attempt: PaymentAttempt,
+  notice: PaymentNotice,
+): RefundReason | null {
+  if (payment.status === 'CONFIRMED' || payment.status === 'REFUNDED') {
+    return 'DUPLICATE';
+  }
+  if (
+    notice.amount !== attempt.amount ||
+    notice.currency !== attempt.currency
+  ) {
+    return 'AMOUNT_MISMATCH';
+  }
+  if (!payment.awaitingPayment) return 'SERVICE_CHANGED';
+  if (
+    attempt.status !== 'PENDING' ||
+    payment.status !== 'PENDING' ||
+    isPastDeadline(payment.dueAt)
+  ) {
+    return 'LATE';
+  }
+  return attempt.amount === payment.commission ? null : 'AMOUNT_MISMATCH';
+}
+
+interface Settlement {
+  attempt: PaymentAttempt;
+  changed: boolean;
+}
+
+async function recordExtraCharge(
+  tx: Prisma.TransactionClient,
+  attempt: PaymentAttempt,
+  notice: PaymentNotice,
+): Promise<Settlement> {
+  const reference = `${attempt.reference}:${notice.transactionId}`;
+  const recorded = await tx.paymentAttempt.findUnique({ where: { reference } });
+  if (recorded) return { attempt: recorded, changed: false };
+  const extra = await tx.paymentAttempt.create({
+    data: {
+      paymentId: attempt.paymentId,
+      reference,
+      amount: notice.amount,
+      currency: notice.currency,
+      status: 'REFUND_PENDING',
+      transactionId: notice.transactionId,
+      receivedAmount: notice.amount,
+      receivedCurrency: notice.currency,
+      refundReason: 'DUPLICATE',
+    },
+  });
+  return { attempt: extra, changed: true };
+}
+
+async function applyNotice(
+  tx: Prisma.TransactionClient,
+  payment: LockedPayment,
+  attempt: PaymentAttempt,
+  notice: PaymentNotice,
+): Promise<Settlement> {
+  if (notice.status === 'FAILED') {
+    if (attempt.status !== 'PENDING') return { attempt, changed: false };
+    if (payment.status === 'PENDING') {
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: 'FAILED' },
+      });
     }
-    await lockQuoteAccounts(
-      tx,
-      payment.service.client.userId,
-      operatorProfileId,
-    );
-    const { count } = await tx.payment.updateMany({
-      where: { id: paymentId, status: 'PENDING', dueAt: { gt: new Date() } },
-      data: { status },
+    const declined = await tx.paymentAttempt.update({
+      where: { id: attempt.id },
+      data: { status: 'DECLINED', transactionId: notice.transactionId },
     });
-    if (count !== 1) return false;
+    return { attempt: declined, changed: true };
+  }
+
+  if (attempt.status === 'APPROVED' || attempt.status === 'REFUND_PENDING') {
+    return attempt.transactionId === notice.transactionId
+      ? { attempt, changed: false }
+      : recordExtraCharge(tx, attempt, notice);
+  }
+
+  let refundReason = refundReasonFor(payment, attempt, notice);
+  if (!refundReason) {
     const activated = await moveService(tx, {
       id: payment.serviceId,
       from: ServiceStatus.AWAITING_PAYMENT,
       to: ServiceStatus.ACTIVE,
       actor: 'system',
     });
-    if (!activated) {
-      throw new ConflictError('Service is not awaiting payment');
+    if (activated) {
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: 'CONFIRMED' },
+      });
+    } else {
+      refundReason = 'SERVICE_CHANGED';
     }
-    return true;
+  }
+  const charged = await tx.paymentAttempt.update({
+    where: { id: attempt.id },
+    data: {
+      status: refundReason ? 'REFUND_PENDING' : 'APPROVED',
+      refundReason,
+      transactionId: notice.transactionId,
+      receivedAmount: notice.amount,
+      receivedCurrency: notice.currency,
+    },
+  });
+  return { attempt: charged, changed: true };
+}
+
+export async function settleNotice(
+  notice: PaymentNotice,
+): Promise<PaymentAttemptStatus | null> {
+  const settled = await prisma.$transaction(async (tx) => {
+    const where = { reference: notice.reference };
+    const found = await tx.paymentAttempt.findUnique({ where });
+    const payment = found && (await lockPayment(tx, found.paymentId));
+    if (!payment) return null;
+    const attempt = await tx.paymentAttempt.findUniqueOrThrow({ where });
+    const settlement = await applyNotice(tx, payment, attempt, notice);
+    return { ...settlement, serviceId: payment.serviceId };
+  });
+
+  if (!settled) {
+    log.warn(
+      {
+        event: 'payment_unknown_reference',
+        reference: notice.reference,
+        transactionId: notice.transactionId,
+        status: notice.status,
+      },
+      'payment notice without attempt',
+    );
+    return null;
+  }
+
+  const { attempt, changed, serviceId } = settled;
+  if (changed && attempt.status === 'REFUND_PENDING') {
+    log.warn(
+      {
+        event: 'payment_refund_pending',
+        serviceId,
+        paymentId: attempt.paymentId,
+        attemptId: attempt.id,
+        amount: attempt.receivedAmount,
+        currency: attempt.receivedCurrency,
+        reason: attempt.refundReason,
+      },
+      'approved payment needs a refund',
+    );
+  }
+  return attempt.status;
+}
+
+export async function settleSimulatedPayment(
+  paymentId: string,
+  status: PaymentNotice['status'],
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const payment = await lockPayment(tx, paymentId);
+    const attempt = await openAttempt(tx, payment);
+    await applyNotice(tx, payment!, attempt, {
+      reference: attempt.reference,
+      transactionId: `stub-${attempt.reference}`,
+      amount: attempt.amount,
+      currency: attempt.currency,
+      status,
+    });
   });
 }
 

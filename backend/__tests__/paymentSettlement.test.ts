@@ -1,29 +1,39 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   reopenFailedPayment,
-  settlePendingPayment,
+  settleNotice,
+  settleSimulatedPayment,
 } from '../src/services/paymentSettlement';
-import { ConflictError } from '../src/lib/errors';
 
 const m = vi.hoisted(() => ({
-  updateMany: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
   serviceUpdateMany: vi.fn(),
   serviceFindUnique: vi.fn(),
+  attemptFindUnique: vi.fn(),
+  attemptFindFirst: vi.fn(),
+  attemptUpdate: vi.fn(),
+  attemptUpsert: vi.fn(),
   queryRaw: vi.fn(),
+  warn: vi.fn(),
 }));
 
+vi.mock('../src/lib/logger', () => ({
+  logger: { child: () => ({ warn: m.warn }) },
+}));
 vi.mock('../src/lib/prisma', () => {
   const tx = {
-    payment: {
-      updateMany: m.updateMany,
-      findUnique: m.findUnique,
-      update: m.update,
-    },
+    payment: { findUnique: m.findUnique, update: m.update },
     service: {
       updateMany: m.serviceUpdateMany,
       findUnique: m.serviceFindUnique,
+    },
+    paymentAttempt: {
+      findUnique: m.attemptFindUnique,
+      findUniqueOrThrow: m.attemptFindUnique,
+      findFirst: m.attemptFindFirst,
+      update: m.attemptUpdate,
+      upsert: m.attemptUpsert,
     },
     $queryRaw: m.queryRaw,
   };
@@ -35,111 +45,137 @@ vi.mock('../src/lib/prisma', () => {
   };
 });
 
-beforeEach(() => {
-  vi.resetAllMocks();
+const ATTEMPT = {
+  id: 'att-1',
+  paymentId: 'pay-1',
+  reference: 'reserva-1',
+  amount: 20000,
+  currency: 'COP',
+  status: 'PENDING',
+  transactionId: null,
+};
+const NOTICE = {
+  reference: 'reserva-1',
+  transactionId: 'tx-1',
+  amount: 20000,
+  currency: 'COP',
+  status: 'CONFIRMED' as const,
+};
+
+const isAccountLock = (sql: TemplateStringsArray) =>
+  sql.join('').includes('"User"');
+
+function given({
+  deletedAt = null as Date | null,
+  serviceStatus = 'AWAITING_PAYMENT',
+  operator = 'op-1' as string | null,
+} = {}) {
   m.findUnique.mockResolvedValue({
     serviceId: 'svc-1',
     service: {
-      assignedOperatorProfileId: 'op-1',
+      assignedOperatorProfileId: operator,
       client: { userId: 'client-user' },
     },
   });
-  m.queryRaw.mockResolvedValue([{ deletedAt: null }]);
+  m.serviceFindUnique.mockResolvedValue({
+    status: serviceStatus,
+    assignedOperatorProfileId: operator,
+  });
+  m.queryRaw.mockImplementation(async (sql: TemplateStringsArray) =>
+    isAccountLock(sql)
+      ? [{ deletedAt }]
+      : [
+          {
+            id: 'pay-1',
+            serviceId: 'svc-1',
+            status: 'PENDING',
+            commission: 20000,
+            dueAt: inTenMinutes(),
+          },
+        ],
+  );
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  given();
+  m.attemptFindUnique.mockResolvedValue(ATTEMPT);
   m.serviceUpdateMany.mockResolvedValue({ count: 1 });
+  m.attemptUpdate.mockImplementation(async ({ data }) => ({
+    ...ATTEMPT,
+    ...data,
+  }));
 });
 
-describe('settlePendingPayment', () => {
-  it('confirma un pago PENDING, activa el servicio por confirmar y devuelve true', async () => {
-    m.updateMany.mockResolvedValue({ count: 1 });
-
-    await expect(settlePendingPayment('pay-1', 'CONFIRMED')).resolves.toBe(
-      true,
-    );
-    expect(m.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'pay-1',
-        status: 'PENDING',
-        dueAt: { gt: expect.any(Date) },
-      },
-      data: { status: 'CONFIRMED' },
-    });
-    expect(m.serviceUpdateMany).toHaveBeenCalledWith({
-      where: { id: 'svc-1', status: 'AWAITING_PAYMENT' },
-      data: { status: 'ACTIVE' },
-    });
-  });
-
-  it('bloquea las cuentas del cliente y del operador antes del pago', async () => {
+describe('settleNotice (#234)', () => {
+  it('bloquea las cuentas, el pago y el servicio, en ese orden', async () => {
     const order: string[] = [];
-    m.queryRaw.mockImplementation(async () => {
-      order.push('cuentas');
-      return [{ deletedAt: null }];
-    });
-    m.updateMany.mockImplementation(async () => {
-      order.push('pago');
-      return { count: 1 };
+    const respond = m.queryRaw.getMockImplementation()!;
+    m.queryRaw.mockImplementation(async (sql: TemplateStringsArray) => {
+      order.push(isAccountLock(sql) ? 'cuentas' : 'pago');
+      return respond(sql);
     });
     m.serviceUpdateMany.mockImplementation(async () => {
       order.push('servicio');
       return { count: 1 };
     });
 
-    await settlePendingPayment('pay-1', 'CONFIRMED');
+    await expect(settleNotice(NOTICE)).resolves.toBe('APPROVED');
 
     expect(order).toEqual(['cuentas', 'pago', 'servicio']);
+    expect(m.serviceUpdateMany).toHaveBeenCalledWith({
+      where: { id: 'svc-1', status: 'AWAITING_PAYMENT' },
+      data: { status: 'ACTIVE' },
+    });
+    expect(m.warn).not.toHaveBeenCalled();
   });
 
-  it('si el servicio ya no está por confirmar lanza un conflicto', async () => {
-    m.updateMany.mockResolvedValue({ count: 1 });
-    m.serviceUpdateMany.mockResolvedValue({ count: 0 });
+  it.each([
+    ['la cuenta se eliminó', { deletedAt: new Date() }],
+    ['el servicio no tiene operador', { operator: null }],
+    ['el servicio está cancelado', { serviceStatus: 'CANCELLED' }],
+  ])('si %s, el cobro queda por devolver', async (_name, state) => {
+    given(state);
+
+    await expect(settleNotice(NOTICE)).resolves.toBe('REFUND_PENDING');
+
+    expect(m.serviceUpdateMany).not.toHaveBeenCalled();
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'payment_refund_pending',
+        reason: 'SERVICE_CHANGED',
+      }),
+      expect.any(String),
+    );
+  });
+
+  it('un error de la base al bloquear las cuentas no se toma por cuenta eliminada', async () => {
+    m.queryRaw.mockRejectedValue(new Error('db caída'));
+
+    await expect(settleNotice(NOTICE)).rejects.toThrow('db caída');
+    expect(m.attemptUpdate).not.toHaveBeenCalled();
+  });
+
+  it('devuelve null si la referencia no existe y lo registra', async () => {
+    m.attemptFindUnique.mockResolvedValue(null);
+
+    await expect(settleNotice(NOTICE)).resolves.toBeNull();
+    expect(m.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'payment_unknown_reference' }),
+      expect.any(String),
+    );
+  });
+});
+
+describe('settleSimulatedPayment (#234)', () => {
+  it('no paga un servicio sin operador', async () => {
+    given({ operator: null });
 
     await expect(
-      settlePendingPayment('pay-1', 'CONFIRMED'),
-    ).rejects.toBeInstanceOf(ConflictError);
-  });
-
-  it('un servicio sin operador no se confirma', async () => {
-    m.findUnique.mockResolvedValue({
-      serviceId: 'svc-1',
-      service: {
-        assignedOperatorProfileId: null,
-        client: { userId: 'client-user' },
-      },
-    });
-
-    await expect(
-      settlePendingPayment('pay-1', 'CONFIRMED'),
-    ).rejects.toBeInstanceOf(ConflictError);
-    expect(m.updateMany).not.toHaveBeenCalled();
-  });
-
-  it('al rechazar solo cambia el estado del pago', async () => {
-    m.updateMany.mockResolvedValue({ count: 1 });
-
-    await settlePendingPayment('pay-1', 'FAILED');
-
-    expect(m.updateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', status: 'PENDING' },
-      data: { status: 'FAILED' },
-    });
-    expect(m.serviceUpdateMany).not.toHaveBeenCalled();
-  });
-
-  it('devuelve false si el pago ya no estaba PENDING', async () => {
-    m.updateMany.mockResolvedValue({ count: 0 });
-
-    await expect(settlePendingPayment('pay-1', 'CONFIRMED')).resolves.toBe(
-      false,
-    );
-    expect(m.serviceUpdateMany).not.toHaveBeenCalled();
-  });
-
-  it('devuelve false si el pago no existe', async () => {
-    m.findUnique.mockResolvedValue(null);
-
-    await expect(settlePendingPayment('pay-1', 'CONFIRMED')).resolves.toBe(
-      false,
-    );
+      settleSimulatedPayment('pay-1', 'CONFIRMED'),
+    ).rejects.toMatchObject({ status: 409, code: 'INVALID_TRANSITION' });
+    expect(m.attemptUpdate).not.toHaveBeenCalled();
   });
 });
 

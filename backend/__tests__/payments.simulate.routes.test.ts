@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { env } from '../src/lib/env';
+import { AlreadyProcessedError } from '../src/services/paymentGateway';
 import { configFlagStore, setFeatureFlagStore } from '../src/lib/featureFlags';
 import { parseFeatureFlagsConfig } from '../src/lib/featureFlagsConfig';
 
 const m = vi.hoisted(() => ({
   session: vi.fn(),
   paymentFindUnique: vi.fn(),
-  paymentUpdateMany: vi.fn(),
-  paymentUpdate: vi.fn(),
   settle: vi.fn(),
+  openAttempt: vi.fn(),
 }));
 
 vi.mock('../src/lib/auth', () => ({
@@ -19,15 +19,12 @@ vi.mock('../src/lib/auth', () => ({
 }));
 vi.mock('../src/lib/prisma', () => ({
   prisma: {
-    payment: {
-      findUnique: m.paymentFindUnique,
-      updateMany: m.paymentUpdateMany,
-      update: m.paymentUpdate,
-    },
+    payment: { findUnique: m.paymentFindUnique },
   },
 }));
 vi.mock('../src/services/paymentSettlement', () => ({
-  settlePendingPayment: m.settle,
+  settleSimulatedPayment: m.settle,
+  openPaymentAttempt: m.openAttempt,
   reopenFailedPayment: vi.fn(),
 }));
 
@@ -37,11 +34,9 @@ function as(id: string, role = 'CLIENT') {
   m.session.mockResolvedValue({ user: { id, role } });
 }
 
-function payment(status = 'PENDING') {
+function payment() {
   return {
     id: 'pay-1',
-    status,
-    dueAt: new Date(Date.now() + 600_000),
     service: { id: 'svc-1', client: { id: 'cp-1', userId: OWNER } },
   };
 }
@@ -64,8 +59,7 @@ beforeEach(() => {
     ),
   );
   m.paymentFindUnique.mockResolvedValue(payment());
-  m.paymentUpdateMany.mockResolvedValue({ count: 1 });
-  m.settle.mockResolvedValue(true);
+  m.settle.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -103,13 +97,13 @@ describe('POST /payments/:id/simulate (#16)', () => {
 
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('NOT_FOUND');
-    expect(m.paymentUpdateMany).not.toHaveBeenCalled();
+    expect(m.settle).not.toHaveBeenCalled();
   });
 
   it('operador → 404', async () => {
     as('op-user', 'OPERATOR');
     expect((await simulate()).status).toBe(404);
-    expect(m.paymentUpdateMany).not.toHaveBeenCalled();
+    expect(m.settle).not.toHaveBeenCalled();
   });
 
   it('pago inexistente → 404', async () => {
@@ -138,23 +132,9 @@ describe('POST /payments/:id/simulate (#16)', () => {
     expect(m.paymentFindUnique).not.toHaveBeenCalled();
   });
 
-  it.each(['CONFIRMED', 'FAILED'])(
-    'pago ya %s → 409 ALREADY_PROCESSED',
-    async (status) => {
-      as(OWNER);
-      m.paymentFindUnique.mockResolvedValue(payment(status));
-
-      const res = await simulate();
-
-      expect(res.status).toBe(409);
-      expect(res.body.code).toBe('ALREADY_PROCESSED');
-      expect(m.paymentUpdateMany).not.toHaveBeenCalled();
-    },
-  );
-
-  it('409 si otro proceso lo cerró entre la lectura y la escritura', async () => {
+  it('409 si el pago ya se procesó', async () => {
     as(OWNER);
-    m.settle.mockResolvedValue(false);
+    m.settle.mockRejectedValue(new AlreadyProcessedError());
 
     const res = await simulate();
 
@@ -172,22 +152,22 @@ describe('POST /payments/:id/simulate (#16)', () => {
 });
 
 describe('POST /payments/:id/init con el stub (#16)', () => {
-  it('responde simulated: true, sin redirectUrl y con la reserva como valor', async () => {
+  it('responde simulated: true, sin redirectUrl y con el valor y la referencia del intento', async () => {
     as(OWNER);
-    m.paymentFindUnique.mockResolvedValue({
-      ...payment(),
-      amount: 50000,
-      commission: 5000,
-      operatorAmount: 45000,
+    m.openAttempt.mockResolvedValue({
+      reference: 'reserva-1',
+      amount: 5000,
+      currency: 'COP',
     });
     const res = await request(createApp()).post('/payments/pay-1/init');
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      gatewayPaymentId: 'stub-pay-1',
+      gatewayPaymentId: 'stub-reserva-1',
+      reference: 'reserva-1',
       amount: 5000,
       simulated: true,
     });
-    expect(m.paymentUpdate).not.toHaveBeenCalled();
+    expect(m.openAttempt).toHaveBeenCalledWith('pay-1');
   });
 });

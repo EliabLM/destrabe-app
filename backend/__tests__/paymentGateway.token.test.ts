@@ -8,7 +8,13 @@ vi.mock('node:crypto', async (importOriginal) => {
   return { ...actual, timingSafeEqual };
 });
 
-const BODY = { paymentId: 'pay-1', status: 'CONFIRMED' };
+const BODY = {
+  reference: 'reserva-1',
+  transactionId: 'tx-1',
+  amount: 20000,
+  currency: 'COP',
+  status: 'CONFIRMED',
+};
 const gateway = new StubPaymentGateway();
 
 beforeEach(() => {

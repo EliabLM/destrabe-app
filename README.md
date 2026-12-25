@@ -206,6 +206,7 @@ Flujo de cotizaciones que cierra el ciclo Demo core: el operador cotiza sobre un
 - **Múltiples operadores** pueden cotizar sobre un servicio `QUOTED` (la primera cotización transiciona `PENDING → QUOTED`; las siguientes no transicionan).
 - **Doble-accept protegido**: `acceptedQuoteId @unique` a DB-level + check `status === ACTIVE` → 409 `ALREADY_ACCEPTED`. Race condition en `prisma.$transaction` captura `P2002`.
 - **Payment y comisión (DCC-08)**: al aceptar se crea el `Payment` `PENDING` con `amount = quote.amount`, `commission = round(amount × PAYMENT_COMMISSION_RATE / 100)` y `operatorAmount = amount − commission` (`backend/src/services/commission.ts`, tasa 10 % por defecto). Es el único sitio donde se calcula: `init` y el webhook usan los importes guardados.
+- **Intentos de pago (#234)**: cada cobro es una fila de `PaymentAttempt` con referencia y valor propios. Un cobro aprobado que no puede confirmar el servicio queda `REFUND_PENDING` ([ADR-051](./docs/adr/ADR-051-intentos-de-pago.md)).
 - **Borrados**: `Service.client`, `Quote.operator` y `Payment.service` son `onDelete: Restrict`. Borrar un usuario con servicios, cotizaciones o pagos falla; el borrado de cuenta se hará anonimizando (DCC-14).
 - **Notificación**: `notifyClient(service, 'quote_received')` en **cada** quote (no solo la primera).
 

@@ -65,7 +65,7 @@ afterAll(async () => {
 });
 
 import { createApp } from '../../src/app';
-import { settlePendingPayment } from '../../src/services/paymentSettlement';
+import { settleSimulatedPayment } from '../../src/services/paymentSettlement';
 
 type Agent = ReturnType<typeof request.agent>;
 
@@ -175,7 +175,7 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
     const payment = await prisma.payment.findUniqueOrThrow({
       where: { serviceId },
     });
-    expect(await settlePendingPayment(payment.id, 'CONFIRMED')).toBe(true);
+    await settleSimulatedPayment(payment.id, 'CONFIRMED');
 
     expect((await b.agent.get(`/services/${serviceId}`)).status).toBe(404);
     const bPatch = await b.agent

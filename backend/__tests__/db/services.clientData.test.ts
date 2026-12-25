@@ -63,7 +63,7 @@ afterAll(async () => {
 });
 
 import { createApp } from '../../src/app';
-import { settlePendingPayment } from '../../src/services/paymentSettlement';
+import { settleSimulatedPayment } from '../../src/services/paymentSettlement';
 
 type Agent = ReturnType<typeof request.agent>;
 
@@ -210,7 +210,7 @@ describe('#232 — el operador creado por OTP antes del pago', () => {
 describe('#232 — con la reserva pagada', () => {
   it('el cliente recibe nombre, teléfono y placa del operador', async () => {
     const { client, serviceId, paymentId } = await acceptedService();
-    expect(await settlePendingPayment(paymentId, 'CONFIRMED')).toBe(true);
+    await settleSimulatedPayment(paymentId, 'CONFIRMED');
 
     const detail = await client.get(`/services/${serviceId}`);
     expect(detail.status).toBe(200);
@@ -224,7 +224,7 @@ describe('#232 — con la reserva pagada', () => {
 
   it('el operador recibe el detalle completo, sin datos de ids del cliente', async () => {
     const { operator, serviceId, paymentId } = await acceptedService();
-    expect(await settlePendingPayment(paymentId, 'CONFIRMED')).toBe(true);
+    await settleSimulatedPayment(paymentId, 'CONFIRMED');
 
     const res = await operator.agent.get(`/services/${serviceId}`);
     expect(res.status).toBe(200);

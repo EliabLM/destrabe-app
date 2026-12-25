@@ -8,6 +8,13 @@ import {
 import { getPaymentGateway } from '../src/services/paymentFactory';
 
 const VALID_TOKEN = 'test-webhook-token';
+const NOTICE = {
+  reference: 'reserva-1',
+  transactionId: 'tx-1',
+  amount: 20000,
+  currency: 'COP',
+  status: 'CONFIRMED',
+};
 const AUTH_HEADERS: WebhookHeaders = { 'x-webhook-token': VALID_TOKEN };
 
 describe('StubPaymentGateway (REQ-005)', () => {
@@ -15,10 +22,9 @@ describe('StubPaymentGateway (REQ-005)', () => {
 
   it('initPayment returns deterministic gatewayPaymentId', async () => {
     const result = await gateway.initPayment({
-      id: 'pay-123',
+      reference: 'pay-123',
       amount: 5000,
-      commission: 500,
-      operatorAmount: 4500,
+      currency: 'COP',
     });
 
     expect(result.gatewayPaymentId).toBe('stub-pay-123');
@@ -26,10 +32,9 @@ describe('StubPaymentGateway (REQ-005)', () => {
 
   it('initPayment marks the payment as simulated without redirectUrl', async () => {
     const result = await gateway.initPayment({
-      id: 'pay-123',
+      reference: 'pay-123',
       amount: 5000,
-      commission: 500,
-      operatorAmount: 4500,
+      currency: 'COP',
     });
 
     expect(result).toEqual({
@@ -40,61 +45,56 @@ describe('StubPaymentGateway (REQ-005)', () => {
 
   it('initPayment works with different id', async () => {
     const result = await gateway.initPayment({
-      id: 'pay-456',
+      reference: 'pay-456',
       amount: 3000,
-      commission: 0,
-      operatorAmount: 3000,
+      currency: 'COP',
     });
 
     expect(result.gatewayPaymentId).toBe('stub-pay-456');
   });
 
-  it('processWebhook returns CONFIRMED with paymentId from payload', async () => {
-    const result = await gateway.processWebhook(
-      { paymentId: 'pay-123', status: 'CONFIRMED' },
-      AUTH_HEADERS,
-    );
+  it.each(['CONFIRMED', 'FAILED'])(
+    'processWebhook devuelve el aviso %s completo (#234)',
+    async (status) => {
+      const notice = { ...NOTICE, status };
 
-    expect(result.paymentId).toBe('pay-123');
-    expect(result.status).toBe('CONFIRMED');
-  });
+      await expect(
+        gateway.processWebhook({ ...notice, otro: 'dato' }, AUTH_HEADERS),
+      ).resolves.toEqual(notice);
+    },
+  );
 
-  it('processWebhook returns FAILED when payload status is FAILED', async () => {
-    const result = await gateway.processWebhook(
-      { paymentId: 'pay-456', status: 'FAILED' },
-      AUTH_HEADERS,
-    );
-
-    expect(result.paymentId).toBe('pay-456');
-    expect(result.status).toBe('FAILED');
-  });
-
-  it('processWebhook returns no paymentId when payload is undefined', async () => {
-    const result = await gateway.processWebhook(undefined, AUTH_HEADERS);
-    expect(result.paymentId).toBeUndefined();
+  it.each([
+    undefined,
+    {},
+    { ...NOTICE, reference: '' },
+    { ...NOTICE, transactionId: undefined },
+    { ...NOTICE, amount: 200.5 },
+    { ...NOTICE, amount: -1 },
+    { ...NOTICE, amount: 3_000_000_000 },
+    { ...NOTICE, currency: 'pesos' },
+    { ...NOTICE, status: 'OTRO' },
+  ])('processWebhook rechaza el aviso %j con 400 (#234)', async (body) => {
+    await expect(
+      gateway.processWebhook(body, AUTH_HEADERS),
+    ).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' });
   });
 
   it('processWebhook throws 401 when X-Webhook-Token is missing', async () => {
-    await expect(
-      gateway.processWebhook({ paymentId: 'pay-123', status: 'CONFIRMED' }),
-    ).rejects.toThrow('Invalid webhook token');
+    await expect(gateway.processWebhook(NOTICE)).rejects.toThrow(
+      'Invalid webhook token',
+    );
   });
 
   it('processWebhook throws 401 when X-Webhook-Token is wrong', async () => {
     await expect(
-      gateway.processWebhook(
-        { paymentId: 'pay-123', status: 'CONFIRMED' },
-        { 'x-webhook-token': 'wrong-token' },
-      ),
+      gateway.processWebhook(NOTICE, { 'x-webhook-token': 'wrong-token' }),
     ).rejects.toThrow('Invalid webhook token');
   });
 
   it('processWebhook thrown error has status=401 and code=UNAUTHORIZED', async () => {
     await expect(
-      gateway.processWebhook(
-        { paymentId: 'pay-123', status: 'CONFIRMED' },
-        { 'x-webhook-token': 'wrong-token' },
-      ),
+      gateway.processWebhook(NOTICE, { 'x-webhook-token': 'wrong-token' }),
     ).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
   });
 });

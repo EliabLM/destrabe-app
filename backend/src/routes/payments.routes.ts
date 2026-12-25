@@ -11,15 +11,15 @@ import { env } from '../lib/env';
 import { prisma } from '../lib/prisma';
 import { getPaymentGateway } from '../services/paymentFactory';
 import {
+  openPaymentAttempt,
   reopenFailedPayment,
-  settlePendingPayment,
+  settleNotice,
+  settleSimulatedPayment,
 } from '../services/paymentSettlement';
 import {
   AlreadyProcessedError,
-  PaymentExpiredError,
   type WebhookHeaders,
 } from '../services/paymentGateway';
-import { isPastDeadline } from '../services/serviceRelease';
 
 type PaymentRequest = AuthedRequest & ValidatedRequest;
 
@@ -53,20 +53,21 @@ paymentsRouter.post(
         return res.status(403).json({ error: 'Forbidden', code: 'FORBIDDEN' });
       }
 
-      if (payment.status !== 'PENDING') {
-        throw new AlreadyProcessedError('Payment already processed');
-      }
-
+      const { reference, amount, currency } = await openPaymentAttempt(
+        payment.id,
+      );
       const gateway = getPaymentGateway();
       const gatewayResult = await gateway.initPayment({
-        id: payment.id,
-        amount: payment.commission,
+        reference,
+        amount,
+        currency,
       });
 
       res.json({
         gatewayPaymentId: gatewayResult.gatewayPaymentId,
         redirectUrl: gatewayResult.redirectUrl,
-        amount: payment.commission,
+        reference,
+        amount,
         ...(gatewayResult.simulated ? { simulated: true } : {}),
       });
     } catch (err) {
@@ -109,37 +110,16 @@ paymentsRouter.post('/webhook', async (req, res, next) => {
       req.headers as WebhookHeaders,
     );
 
-    if (!result.paymentId) {
-      return res
-        .status(400)
-        .json({ error: 'Validation error', code: 'VALIDATION_ERROR' });
-    }
-
-    const payment = await prisma.payment.findUnique({
-      where: { id: result.paymentId },
-    });
-    if (!payment) {
-      return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
-    }
-
-    if (payment.status !== 'PENDING') {
-      return res.json({ status: payment.status });
-    }
-
     if (result.status === 'ignored') {
       return res.json({ status: 'ignored' });
     }
 
-    const settled = await settlePendingPayment(payment.id, result.status);
-    if (!settled) {
-      const current = await prisma.payment.findUniqueOrThrow({
-        where: { id: payment.id },
-        select: { status: true },
-      });
-      return res.json({ status: current.status });
+    const status = await settleNotice(result);
+    if (!status) {
+      return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
     }
 
-    res.json({ status: result.status });
+    res.json({ status });
   } catch (err) {
     next(asUnauthorized(err));
   }
@@ -177,15 +157,8 @@ paymentsRouter.post(
         return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
       }
 
-      if (payment.status !== 'PENDING') {
-        throw new AlreadyProcessedError();
-      }
-
       const status = SIMULATED_STATUS[result];
-      if (!(await settlePendingPayment(payment.id, status))) {
-        if (isPastDeadline(payment.dueAt)) throw new PaymentExpiredError();
-        throw new AlreadyProcessedError();
-      }
+      await settleSimulatedPayment(payment.id, status);
 
       res.json({ id: payment.id, status });
     } catch (err) {

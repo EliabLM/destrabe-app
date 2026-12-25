@@ -33,6 +33,21 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum PaymentAttemptStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CLOSED
+  REFUND_PENDING
+}
+
+enum RefundReason {
+  DUPLICATE
+  AMOUNT_MISMATCH
+  SERVICE_CHANGED
+  LATE
+}
+
 model ClientProfile {
   id       String    @id @default(cuid())
   userId   String    @unique
@@ -140,6 +155,27 @@ model Payment {
   dueAt          DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+
+  attempts PaymentAttempt[]
+}
+
+model PaymentAttempt {
+  id        String  @id @default(cuid())
+  paymentId String
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  reference        String               @unique
+  amount           Int
+  currency         String               @default("COP")
+  status           PaymentAttemptStatus @default(PENDING)
+  transactionId    String?
+  receivedAmount   Int?
+  receivedCurrency String?
+  refundReason     RefundReason?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([paymentId])
 }
 
 model Message {

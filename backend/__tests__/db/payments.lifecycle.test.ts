@@ -10,6 +10,7 @@ import {
 } from 'vitest';
 import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
+import { paymentNotice } from './helpers';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
 
 process.env.DATABASE_URL =
@@ -179,7 +180,7 @@ describe('POST /payments/:id/init (REQ-001)', () => {
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'CONFIRMED' });
+      .send(await paymentNotice(paymentId));
 
     const payment = await prisma.payment.findUniqueOrThrow({
       where: { id: paymentId },
@@ -214,7 +215,7 @@ describe('POST /payments/:id/init (REQ-001)', () => {
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'CONFIRMED' });
+      .send(await paymentNotice(paymentId));
 
     const res = await client.post(`/payments/${paymentId}/init`);
     expect(res.status).toBe(409);
@@ -236,7 +237,7 @@ describe('POST /payments/:id/init (REQ-001)', () => {
 });
 
 describe('POST /payments/webhook (REQ-002/004)', () => {
-  it('webhook CONFIRMED sobre PENDING → 200 + status CONFIRMED con la comisión guardada', async () => {
+  it('webhook CONFIRMED sobre PENDING → intento APPROVED con la comisión guardada', async () => {
     const { client, paymentId } = await createAcceptedService(
       CLIENT_PHONE,
       OPERATOR_PHONE,
@@ -246,10 +247,10 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     const res = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'CONFIRMED' });
+      .send(await paymentNotice(paymentId));
 
     expect(res.status).toBe(200);
-    expect(res.body.status).toBe('CONFIRMED');
+    expect(res.body.status).toBe('APPROVED');
 
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
@@ -269,15 +270,15 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'CONFIRMED' });
+      .send(await paymentNotice(paymentId));
 
     const res2 = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'CONFIRMED' });
+      .send(await paymentNotice(paymentId));
 
     expect(res2.status).toBe(200);
-    expect(res2.body.status).toBe('CONFIRMED');
+    expect(res2.body.status).toBe('APPROVED');
 
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
@@ -289,7 +290,13 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     const res = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId: 'no-existe', status: 'CONFIRMED' });
+      .send({
+        reference: 'no-existe',
+        transactionId: 'tx-1',
+        amount: 5000,
+        currency: 'COP',
+        status: 'CONFIRMED',
+      });
 
     expect(res.status).toBe(404);
   });
@@ -305,9 +312,13 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
   });
 
   it('X-Webhook-Token faltante → 401', async () => {
-    const res = await request(createApp())
-      .post(WEBHOOK_URL)
-      .send({ paymentId: 'some-id', status: 'CONFIRMED' });
+    const res = await request(createApp()).post(WEBHOOK_URL).send({
+      reference: 'some-id',
+      transactionId: 'tx-1',
+      amount: 5000,
+      currency: 'COP',
+      status: 'CONFIRMED',
+    });
 
     expect(res.status).toBe(401);
   });
@@ -316,7 +327,13 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     const res = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'wrong-token')
-      .send({ paymentId: 'some-id', status: 'CONFIRMED' });
+      .send({
+        reference: 'some-id',
+        transactionId: 'tx-1',
+        amount: 5000,
+        currency: 'COP',
+        status: 'CONFIRMED',
+      });
 
     expect(res.status).toBe(401);
   });
@@ -331,10 +348,10 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     const res = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'FAILED' });
+      .send(await paymentNotice(paymentId, 'FAILED'));
 
     expect(res.status).toBe(200);
-    expect(res.body.status).toBe('FAILED');
+    expect(res.body.status).toBe('DECLINED');
 
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
@@ -342,7 +359,7 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     expect(payment!.status).toBe('FAILED');
   });
 
-  it('FAILED es terminal — webhook posterior idempotente', async () => {
+  it('una aprobación después del rechazo no reabre el pago (#234)', async () => {
     const { client, paymentId } = await createAcceptedService(
       CLIENT_PHONE,
       OPERATOR_PHONE,
@@ -352,15 +369,19 @@ describe('POST /payments/webhook (REQ-002/004)', () => {
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'FAILED' });
+      .send(await paymentNotice(paymentId, 'FAILED'));
 
     const res = await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'CONFIRMED' });
+      .send(await paymentNotice(paymentId));
 
     expect(res.status).toBe(200);
-    expect(res.body.status).toBe('FAILED');
+    expect(res.body.status).toBe('REFUND_PENDING');
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { id: paymentId },
+    });
+    expect(payment.status).toBe('FAILED');
   });
 });
 
@@ -373,7 +394,7 @@ describe('PATCH /services/:id/status — payment guard (service-lifecycle REQ-00
     await request(createApp())
       .post(WEBHOOK_URL)
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'CONFIRMED' });
+      .send(await paymentNotice(paymentId));
 
     const res = await operator
       .patch(`/services/${serviceId}/status`)
