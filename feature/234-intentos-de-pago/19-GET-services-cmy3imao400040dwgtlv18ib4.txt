@@ -1,0 +1,40 @@
+GET /services/cmy3imao400040dwgtlv18ib4
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3imao400040dwgtlv18ib4",
+  "clientProfileId": "cmy3imalk00010dwgpfpt35mt",
+  "type": "BREAKDOWN",
+  "status": "ACTIVE",
+  "description": "Solicitud de prueba",
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": "Bogotá, centro",
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3imikq00031twg3zsgd34g",
+  "assignedOperatorProfileId": "cmy3iman600030dwg0e4i60v3",
+  "expiresAt": "2026-12-25T21:56:31.567Z",
+  "createdAt": "2026-12-25T21:41:21.412Z",
+  "updatedAt": "2026-12-25T21:41:32.080Z",
+  "client": {
+    "id": "cmy3imalk00010dwgpfpt35mt",
+    "userId": "cmy3imakb00000dwg23w7j2jm"
+  },
+  "payment": {
+    "id": "cmy3imi9k00011twgntd2umm4",
+    "status": "CONFIRMED",
+    "amount": 300000,
+    "commission": 30000,
+    "operatorAmount": 270000,
+    "dueAt": "2026-12-25T21:51:31.819Z"
+  },
+  "operator": {
+    "name": "Operador de prueba",
+    "truckType": "plataforma",
+    "phoneNumber": "+573000000002",
+    "licensePlate": "ABC123"
+  }
+}
