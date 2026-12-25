@@ -198,7 +198,7 @@ describe('Hoja de cotizar', () => {
   it('si no se envió, lo dice y el aviso se quita al reintentar', async () => {
     api({ 'POST /services/s1/quotes': 'offline' });
     await openSheet();
-    await screen.findByText('Usted recibe');
+    await screen.findByText('$85.500');
 
     await press('Enviar cotización');
     expect(alert()).toHaveTextContent(`No se envió su cotización. ${NEXT}`);

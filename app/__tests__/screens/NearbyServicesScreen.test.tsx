@@ -46,7 +46,7 @@ const ESTIMATE: Reply = [
 const NO_GPS =
   'No tenemos la ubicación del teléfono. Toque el mapa para marcar dónde está.';
 const OFFLINE = 'Sin conexión. Revise su internet e inténtelo de nuevo.';
-const RANGE = 'El importe debe estar entre $50.000 y $2.000.000.';
+const MINIMUM = 'La cotización mínima es de $50.000.';
 const POST = 'POST /services/s1/quotes';
 
 const NEARBY = 'GET /services/nearby';
@@ -276,22 +276,37 @@ describe('Hoja de cotizar', () => {
     await typeAmount('95.000');
 
     expect(await screen.findByText('$85.500')).toBeVisible();
-    expect(screen.getByText('Usted recibe')).toBeVisible();
+    expect(screen.getByText('Recibe del cliente')).toBeVisible();
+    expect(screen.getByText('Comisión')).toBeVisible();
+    expect(screen.getByText('$9.500')).toBeVisible();
     expect(
-      screen.getByText('Total para el cliente $95.000 · Comisión $9.500'),
+      screen.getByText(
+        'La comisión (10 %) la paga el cliente por la app. Lo demás se lo paga a usted directo.',
+      ),
     ).toBeVisible();
     expect(calls.filter((c) => c === 'GET /quotes/estimate')).toHaveLength(1);
   });
 
-  it('fuera de rango avisa, no calcula y no deja enviar', async () => {
+  it('sin importe pide escribirlo', async () => {
+    const { calls } = api();
+    await openSheet();
+
+    expect(
+      screen.getByText('Escriba el importe para ver lo que recibe.'),
+    ).toBeVisible();
+    expect(screen.getAllByText('—')).toHaveLength(2);
+    expect(calls).not.toContain('GET /quotes/estimate');
+  });
+
+  it('con menos del mínimo avisa, no calcula y no deja enviar', async () => {
     const { calls } = api();
     await openSheet();
 
     await typeAmount('49999');
 
-    expect(screen.getByText(RANGE)).toBeVisible();
+    expect(screen.getByText(MINIMUM)).toBeVisible();
     expect(send()).toBeDisabled();
-    expect(screen.queryByText('Usted recibe')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Recibe del cliente')).not.toBeOnTheScreen();
     expect(calls).not.toContain('GET /quotes/estimate');
   });
 
