@@ -1,0 +1,6 @@
+select migration_name, finished_at is not null as aplicada from _prisma_migrations where migration_name like '%checked_at%';
+
+              migration_name               | aplicada 
+-------------------------------------------+----------
+ 20261227120000_payment_attempt_checked_at | t
+(1 row)
