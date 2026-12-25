@@ -1,0 +1,28 @@
+POST /payments/webhook
+Estado: 401
+Enviado: {
+  "event": "transaction.updated",
+  "data": {
+    "transaction": {
+      "id": "15113-1766762000-00001",
+      "amount_in_cents": 2000000,
+      "reference": "reserva-1114f74f-0bfd-4c1d-a759-02178c667848",
+      "currency": "COP",
+      "status": "APPROVED"
+    }
+  },
+  "environment": "test",
+  "signature": {
+    "properties": [
+      "transaction.id",
+      "transaction.status",
+      "transaction.amount_in_cents"
+    ],
+    "checksum": "C4992CDAD4EB57AD1027C321DCA25E1D8A750A1FE6C119BCAACD7681DCA1BF6F"
+  },
+  "timestamp": 1766762000
+}
+Recibido: {
+  "error": "Invalid event signature",
+  "code": "UNAUTHORIZED"
+}
