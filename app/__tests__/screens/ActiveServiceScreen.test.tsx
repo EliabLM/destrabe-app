@@ -526,3 +526,138 @@ describe('Activo por confirmar', () => {
     expect(screen.getByText(NOT_YET)).toBeVisible();
   });
 });
+
+describe('Retirarse', () => {
+  const WITHDRAW = 'POST /services/s2/withdraw';
+  const ASK = '¿Retirarse de este servicio?';
+  const LEFT = /Se retiró del servicio\. Ya puede cotizar otros\./;
+
+  const press = async (name: string) => {
+    await fireEvent.press(button(name));
+    await wait(0);
+  };
+  async function confirm(routes: Record<string, Reply>) {
+    waiting();
+    await openWaiting();
+    await press('Retirarme');
+    const net = waiting(routes);
+    await press('Sí, retirarme');
+    return net;
+  }
+
+  beforeEach(() => {
+    featuresStore.setState({ features: ['serviciosOperador'] });
+    jest.useFakeTimers({ now: new Date(2026, 11, 25, 15, 46) });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('pide confirmación y se puede seguir esperando', async () => {
+    const { calls } = waiting();
+    await openWaiting();
+
+    await press('Retirarme');
+    expect(screen.getByText(ASK)).toBeVisible();
+    await press('Seguir esperando');
+
+    expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+    expect(calls).not.toContain(WITHDRAW);
+  });
+
+  it('al retirarse abre Cercanos, lo dice y Activo queda libre', async () => {
+    await confirm({ [WITHDRAW]: [200, { id: 's2', status: 'PENDING' }] });
+
+    expect(screen.getByRole('tab', { name: 'Cercanos' })).toBeSelected();
+    expect(screen.getByText(LEFT)).toBeVisible();
+
+    await wait(5_000);
+    expect(screen.queryByText(LEFT)).not.toBeOnTheScreen();
+
+    waiting({ [LIST]: list() });
+    await goTo('Activo');
+    expect(screen.getByText('No tiene un servicio activo')).toBeVisible();
+  });
+
+  it('mientras se retira no se repite ni consulta', async () => {
+    const { calls } = await confirm({ [WITHDRAW]: 'pending' });
+
+    expect(button('Sí, retirarme')).toBeDisabled();
+    await wait(10_000);
+
+    expect(calls).toEqual([WITHDRAW]);
+  });
+
+  it('una consulta que salió antes del retiro no cambia la pantalla', async () => {
+    let answer!: (reply: [number, unknown]) => void;
+    const slow = new Promise<[number, unknown]>((resolve) => {
+      answer = resolve;
+    });
+    waiting();
+    await openWaiting();
+    waiting({ [WAITING_DETAIL]: slow, [WITHDRAW]: 'pending' });
+    await wait(5_000);
+    await press('Retirarme');
+    await press('Sí, retirarme');
+
+    await act(async () =>
+      answer(waitingDetail('PENDING') as [number, unknown]),
+    );
+
+    expect(screen.queryByText(PAID_LATE)).not.toBeOnTheScreen();
+  });
+
+  it('si ya pagaron, muestra el servicio activo', async () => {
+    await confirm({
+      [WITHDRAW]: [409, { code: 'CONFLICT' }],
+      [LIST]: list(paidItem),
+      [WAITING_DETAIL]: waitingDetail('ACTIVE'),
+    });
+
+    expect(screen.getByText('Laura Gómez')).toBeVisible();
+    expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+  });
+
+  it('si se confirma con la pregunta abierta, la cierra', async () => {
+    waiting();
+    await openWaiting();
+    await press('Retirarme');
+
+    waiting({
+      [LIST]: list(paidItem),
+      [WAITING_DETAIL]: waitingDetail('ACTIVE'),
+    });
+    await wait(5_000);
+    expect(screen.getByText('Laura Gómez')).toBeVisible();
+
+    await goTo('Cuenta');
+    waiting();
+    await goTo('Activo');
+    expect(screen.getByText(NOT_YET)).toBeVisible();
+    expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+  });
+
+  it('si el plazo ya había vencido, lo dice', async () => {
+    const gone: Reply = [404, { code: 'NOT_FOUND' }];
+    await confirm({ [WITHDRAW]: gone, [WAITING_DETAIL]: gone });
+
+    expect(screen.getByText(PAID_LATE)).toBeVisible();
+  });
+
+  it('sin conexión lo dice y deja intentar otra vez', async () => {
+    await confirm({ [WITHDRAW]: 'offline' });
+
+    expect(screen.getByText(/No pudimos confirmar su retiro\./)).toBeVisible();
+    expect(button('Retirarme')).toBeEnabled();
+  });
+
+  it('si el retiro llegó pero la respuesta no, lo trata como retiro', async () => {
+    await confirm({ [WITHDRAW]: 'offline' });
+
+    waiting({ [WAITING_DETAIL]: waitingDetail('PENDING') });
+    await wait(5_000);
+
+    expect(screen.getByRole('tab', { name: 'Cercanos' })).toBeSelected();
+    expect(screen.getByText(LEFT)).toBeVisible();
+  });
+});
