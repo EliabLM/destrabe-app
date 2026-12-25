@@ -220,6 +220,19 @@ describe('WompiPaymentGateway.findTransactions (#237)', () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it('cortar la consulta desde afuera corta la llamada a Wompi (#267)', async () => {
+    respond(200, { data: transaction() });
+    const outside = new AbortController();
+
+    await gateway.findTransactions(
+      { reference: 'reserva-1', transactionId: 'tx-1' },
+      outside.signal,
+    );
+    outside.abort();
+
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+  });
+
   it('con la llave de producción consulta en producción', async () => {
     respond(200, { data: transaction() });
     const production = new WompiPaymentGateway({

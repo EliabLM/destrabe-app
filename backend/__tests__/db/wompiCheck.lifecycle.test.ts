@@ -9,7 +9,12 @@ import {
   vi,
 } from 'vitest';
 import request from 'supertest';
-import { checkOpenAttempts } from '../../src/services/paymentCheck';
+import {
+  LATE_CHECK_WINDOW_MS,
+  PAYMENT_CHECK_CONCURRENCY,
+  checkOpenAttempts,
+  waitForBackgroundChecks,
+} from '../../src/services/paymentCheck';
 import { releaseOverdueServices } from '../../src/jobs/serviceExpiry.job';
 import { prisma, resetDb } from './helpers';
 import { createApp } from '../../src/app';
@@ -198,10 +203,58 @@ async function openReference(paymentId: string) {
   return url.searchParams.get('reference')!;
 }
 
-const comeBack = (reference: string, id?: string) =>
+const visit = (reference: string, id?: string) =>
   request(app)
     .get(`/payments/return/${encodeURIComponent(reference)}`)
     .query(id === undefined ? {} : { id });
+
+async function comeBack(reference: string, id?: string) {
+  const res = await visit(reference, id);
+  await waitForBackgroundChecks();
+  return res;
+}
+
+const at = (date: Date) => ({ clock: () => date });
+
+async function openAttempts(count: number) {
+  await prisma.user.create({
+    data: { id: 'client-n', phoneNumber: '+573000000799' },
+  });
+  const client = await prisma.clientProfile.create({
+    data: { userId: 'client-n' },
+  });
+  const references: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const service = await prisma.service.create({
+      data: {
+        clientProfileId: client.id,
+        type: 'BREAKDOWN',
+        status: 'AWAITING_PAYMENT',
+        originLat: 4.65,
+        originLng: -74.1,
+        expiresAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+    const payment = await prisma.payment.create({
+      data: {
+        serviceId: service.id,
+        amount: 200000,
+        commission: 20000,
+        operatorAmount: 180000,
+        dueAt: new Date(Date.now() + 600_000),
+      },
+    });
+    const attempt = await prisma.paymentAttempt.create({
+      data: {
+        paymentId: payment.id,
+        reference: `reserva-n-${i}`,
+        amount: 20000,
+      },
+    });
+    references.push(attempt.reference);
+  }
+  return references;
+}
 
 describe('volver del checkout de Wompi (#237)', () => {
   it('la dirección del checkout trae la página de regreso con la referencia', async () => {
@@ -388,13 +441,31 @@ describe('volver del checkout de Wompi (#237)', () => {
   });
 });
 
+describe('la página de vuelta no espera a Wompi (#267)', () => {
+  it('responde antes de que Wompi conteste y luego aplica el resultado', async () => {
+    const payment = await acceptedService();
+    const reference = await openReference(payment.id);
+    let answer: (res: Response) => void = () => {};
+    wompiAnswers(() => new Promise<Response>((resolve) => (answer = resolve)));
+
+    const res = await visit(reference, 'wompi-tx-1');
+
+    expect(res.status).toBe(200);
+    expect((await service()).status).toBe('AWAITING_PAYMENT');
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    answer(json(200, { data: wompiTransaction({ reference }) }));
+    await waitForBackgroundChecks();
+    expect((await service()).status).toBe('ACTIVE');
+  });
+});
+
 describe('consultar los intentos abiertos antes del plazo (#237)', () => {
   it('confirma un intento abierto buscándolo por referencia', async () => {
     const payment = await acceptedService();
     const reference = await openReference(payment.id);
     wompiAnswers(() => json(200, { data: [wompiTransaction({ reference })] }));
 
-    await checkOpenAttempts(new Date());
+    await checkOpenAttempts(at(new Date()));
 
     expect(fetchMock.mock.calls[0][0]).toBe(
       `https://sandbox.wompi.co/v1/transactions?reference=${reference}`,
@@ -411,22 +482,135 @@ describe('consultar los intentos abiertos antes del plazo (#237)', () => {
     wompiAnswers(() => json(200, { data: [] }));
     const now = new Date();
 
-    await checkOpenAttempts(now);
-    await checkOpenAttempts(new Date(now.getTime() + 29_000));
+    await checkOpenAttempts(at(now));
+    await checkOpenAttempts(at(new Date(now.getTime() + 29_000)));
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    await checkOpenAttempts(new Date(now.getTime() + 31_000));
+    await checkOpenAttempts(at(new Date(now.getTime() + 31_000)));
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('no consulta los intentos con el plazo vencido', async () => {
+  it('pasado el margen después del plazo ya no consulta', async () => {
     const payment = await acceptedService();
     await openReference(payment.id);
     wompiAnswers(() => json(200, { data: [] }));
 
-    await checkOpenAttempts(new Date(payment.dueAt!.getTime() + 1));
+    await checkOpenAttempts(
+      at(new Date(payment.dueAt!.getTime() + LATE_CHECK_WINDOW_MS + 1)),
+    );
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('después del plazo sigue consultando y un aprobado al final va a devolución', async () => {
+    const payment = await acceptedService();
+    const reference = await openReference(payment.id);
+    const afterDue = new Date(payment.dueAt!.getTime() + 1);
+    await releaseOverdueServices(afterDue);
+    wompiAnswers(() => json(200, { data: [wompiTransaction({ reference })] }));
+
+    await checkOpenAttempts(at(new Date(payment.dueAt!.getTime() + 60_000)));
+
+    const after = await service();
+    expect(after.status).toBe('PENDING');
+    expect(after.payment!.attempts).toEqual([
+      expect.objectContaining({
+        status: 'REFUND_PENDING',
+        transactionId: 'wompi-tx-1',
+      }),
+    ]);
+  });
+
+  it.each([
+    ['rechazo y luego aprobado', ['DECLINED', 'APPROVED']],
+    ['aprobado y luego rechazo', ['APPROVED', 'DECLINED']],
+  ])(
+    'con %s en la misma referencia aplica primero el aprobado',
+    async (_name, statuses) => {
+      const payment = await acceptedService();
+      const reference = await openReference(payment.id);
+      wompiAnswers(() =>
+        json(200, {
+          data: statuses.map((status, i) =>
+            wompiTransaction({
+              reference,
+              status,
+              id: `wompi-tx-${status}-${i}`,
+            }),
+          ),
+        }),
+      );
+
+      await checkOpenAttempts(at(new Date()));
+
+      const after = await service();
+      expect(after).toMatchObject({
+        status: 'ACTIVE',
+        payment: { status: 'CONFIRMED' },
+      });
+      expect(after.payment!.attempts).toEqual([
+        expect.objectContaining({
+          status: 'APPROVED',
+          transactionId: expect.stringContaining('APPROVED'),
+          refundReason: null,
+        }),
+      ]);
+    },
+  );
+
+  it('consulta con una concurrencia acotada', async () => {
+    const references = await openAttempts(PAYMENT_CHECK_CONCURRENCY + 3);
+    let running = 0;
+    let peak = 0;
+    wompiAnswers(async () => {
+      running += 1;
+      peak = Math.max(peak, running);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      running -= 1;
+      return json(200, { data: [] });
+    });
+
+    const checked = await checkOpenAttempts(at(new Date()));
+
+    expect(checked).toBe(references.length);
+    expect(fetchMock).toHaveBeenCalledTimes(references.length);
+    expect(peak).toBe(PAYMENT_CHECK_CONCURRENCY);
+  });
+
+  it('marca checkedAt con la hora de cada consulta, no la del inicio', async () => {
+    const payment = await acceptedService();
+    await openReference(payment.id);
+    wompiAnswers(() => json(200, { data: [] }));
+    const start = Date.now();
+    let tick = 0;
+
+    await checkOpenAttempts({
+      clock: () => new Date(start + 1_000 * tick++),
+    });
+
+    const attempt = await prisma.paymentAttempt.findFirstOrThrow({
+      where: { paymentId: payment.id },
+    });
+    expect(attempt.checkedAt!.getTime()).toBeGreaterThan(start);
+  });
+
+  it('al apagar se corta sin consultar más', async () => {
+    await openAttempts(PAYMENT_CHECK_CONCURRENCY + 3);
+    const shutdown = new AbortController();
+    wompiAnswers(() => {
+      shutdown.abort();
+      return json(200, { data: [] });
+    });
+
+    await checkOpenAttempts({ signal: shutdown.signal });
+
+    expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(
+      PAYMENT_CHECK_CONCURRENCY,
+    );
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init.signal.aborted).toBe(true);
+    }
   });
 
   it('si Wompi no responde, el operador queda libre a tiempo y el cobro tardío va a devolución', async () => {
@@ -434,7 +618,7 @@ describe('consultar los intentos abiertos antes del plazo (#237)', () => {
     const reference = await openReference(payment.id);
     wompiAnswers(() => Promise.reject(new TypeError('fetch failed')));
 
-    await expect(checkOpenAttempts(new Date())).resolves.toBe(0);
+    await expect(checkOpenAttempts(at(new Date()))).resolves.toBe(0);
     const released = await releaseOverdueServices(
       new Date(payment.dueAt!.getTime() + 1),
     );
