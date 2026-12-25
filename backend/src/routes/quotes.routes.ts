@@ -323,7 +323,6 @@ quotesAcceptRouter.post(
               commission,
               operatorAmount,
               status: 'PENDING',
-              mpPaymentId: null,
             },
           });
           return tx.service.findUniqueOrThrow({ where: { id: service.id } });

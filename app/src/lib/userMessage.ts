@@ -29,8 +29,8 @@ const CODE_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: 'Su sesión expiró. Inicie sesión de nuevo.',
   PAYMENT_PENDING: 'El pago debe confirmarse antes de completar el servicio.',
   ALREADY_PROCESSED: 'Este pago ya fue procesado.',
-  MERCADOPAGO_ERROR:
-    'No pudimos comunicarnos con MercadoPago. Inténtelo en unos minutos.',
+  PAYMENT_GATEWAY_ERROR:
+    'No pudimos comunicarnos con la pasarela de pagos. Inténtelo en unos minutos.',
   INTERNAL_ERROR: 'El servidor no respondió. Inténtelo más tarde.',
 };
 

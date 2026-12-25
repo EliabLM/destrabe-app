@@ -63,13 +63,8 @@ paymentsRouter.post(
         operatorAmount: payment.operatorAmount,
       });
 
-      const updated = await prisma.payment.update({
-        where: { id: payment.id },
-        data: { mpPaymentId: gatewayResult.gatewayPaymentId },
-      });
-
       res.json({
-        gatewayPaymentId: updated.mpPaymentId,
+        gatewayPaymentId: gatewayResult.gatewayPaymentId,
         redirectUrl: gatewayResult.redirectUrl,
         ...(gatewayResult.simulated ? { simulated: true } : {}),
       });
@@ -139,11 +134,7 @@ paymentsRouter.post('/webhook', async (req, res, next) => {
       return res.json({ status: 'ignored' });
     }
 
-    const settled = await settlePendingPayment(
-      payment.id,
-      result.status,
-      result.gatewayReference,
-    );
+    const settled = await settlePendingPayment(payment.id, result.status);
     if (!settled) {
       const current = await prisma.payment.findUniqueOrThrow({
         where: { id: payment.id },

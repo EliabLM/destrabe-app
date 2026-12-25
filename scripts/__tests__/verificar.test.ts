@@ -79,7 +79,6 @@ describe('armarEntorno', () => {
       HOME: '/home/x',
       DATABASE_URL: 'postgresql://prod@db.prod/x',
       BETTER_AUTH_SECRET: 'secreto-de-produccion',
-      MP_ACCESS_TOKEN: 'token',
       PLIVO_AUTH_TOKEN: 'token',
       OTP_LOG_NUMBERS: '+573111111111',
       NODE_ENV: 'production',
@@ -89,7 +88,6 @@ describe('armarEntorno', () => {
     expect(env.DATABASE_URL).toBe(base.databaseUrl);
     expect(env.NODE_ENV).toBe('development');
     expect(env.BETTER_AUTH_SECRET).not.toContain('produccion');
-    expect(env.MP_ACCESS_TOKEN).toBeUndefined();
     expect(env.PLIVO_AUTH_TOKEN).toBeUndefined();
     expect(env.OTP_LOG_NUMBERS).toBeUndefined();
   });

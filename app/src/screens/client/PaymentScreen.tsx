@@ -275,7 +275,7 @@ export default function PaymentScreen() {
     return (
       <Screen>
         <Waiting title="Verificando el pago…">
-          Si ya pagó en MercadoPago, espere unos segundos. Revisamos cada 3
+          Si ya pagó en la pasarela, espere unos segundos. Revisamos cada 3
           segundos.
         </Waiting>
       </Screen>
@@ -289,7 +289,7 @@ export default function PaymentScreen() {
           icon={Hourglass}
           tone="warning"
           title="El pago sigue pendiente"
-          description="Aún no recibimos la confirmación de MercadoPago. Consulte de nuevo antes de volver a pagar, para no pagar dos veces."
+          description="Aún no recibimos la confirmación de la pasarela de pagos. Consulte de nuevo antes de volver a pagar, para no pagar dos veces."
         />
         <Footer>
           {problem && <Alert variant="danger">{problem.text}</Alert>}
@@ -402,8 +402,8 @@ export default function PaymentScreen() {
           <View className="flex-row gap-2">
             <Icon as={Lock} size={18} className="text-muted-foreground" />
             <Text className="flex-1 text-body-sm text-muted-foreground">
-              Al tocar Pagar se abre MercadoPago en el navegador. Cuando
-              termine, vuelva a Destrabe y verificamos el pago.
+              Al tocar Pagar se abre la pasarela de pagos en el navegador.
+              Cuando termine, vuelva a Destrabe y verificamos el pago.
             </Text>
           </View>
         )}
@@ -428,7 +428,7 @@ export default function PaymentScreen() {
           </>
         ) : (
           <Button size="lg" loading={opening} onPress={handlePay}>
-            <Text>{opening ? 'Abriendo MercadoPago…' : `Pagar ${total}`}</Text>
+            <Text>{opening ? 'Abriendo la pasarela…' : `Pagar ${total}`}</Text>
             {!opening && (
               <Icon
                 as={ExternalLink}
