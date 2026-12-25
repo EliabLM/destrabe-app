@@ -67,6 +67,7 @@ export default function ServiceDetailScreen() {
   const live =
     service?.status === 'PENDING' ||
     service?.status === 'QUOTED' ||
+    service?.status === 'AWAITING_PAYMENT' ||
     service?.status === 'ACTIVE';
   const offline =
     !service &&
@@ -217,8 +218,10 @@ export default function ServiceDetailScreen() {
     : service.acceptedQuoteId;
   const accepted = quotes.find((q) => q.id === acceptedId);
   const listed = accepted ? [accepted] : quotes;
-  const unpaid = status === 'ACTIVE' && payment?.status === 'PENDING';
-  const rejected = status === 'ACTIVE' && payment?.status === 'FAILED';
+  const reserving = status === 'AWAITING_PAYMENT';
+  const cancellable = (open && !awaitingPayment) || reserving;
+  const unpaid = reserving && payment?.status === 'PENDING';
+  const rejected = reserving && payment?.status === 'FAILED';
   const goToPayment = () => {
     if (payment) {
       nav.navigate('Payment', { serviceId, paymentId: payment.id });
@@ -298,8 +301,8 @@ export default function ServiceDetailScreen() {
           </Alert>
         )}
         {unpaid && (
-          <Alert variant="warning" title="Falta el pago.">
-            El operador completa el servicio cuando el pago esté confirmado.
+          <Alert variant="warning" title="Falta pagar la reserva.">
+            El servicio se confirma cuando pague la reserva.
           </Alert>
         )}
         {status === 'ACTIVE' && payment?.status === 'CONFIRMED' && (
@@ -320,13 +323,13 @@ export default function ServiceDetailScreen() {
           <Button size="lg" onPress={goToPayment}>
             <Text>
               {unpaid
-                ? `Ir a pagar ${formatCop(payment.amount)}`
+                ? `Ir a pagar ${formatCop(payment.commission)}`
                 : 'Ver el pago'}
             </Text>
           </Button>
         </Footer>
       )}
-      {open && !awaitingPayment && (
+      {cancellable && (
         <Footer>
           <Button
             variant="destructive-outline"
@@ -338,7 +341,7 @@ export default function ServiceDetailScreen() {
         </Footer>
       )}
       <AlertDialog
-        visible={open && !awaitingPayment && cancel !== 'idle'}
+        visible={cancellable && cancel !== 'idle'}
         title="¿Cancelar la solicitud?"
         description="Los operadores dejarán de verla y no podrá recuperarla."
         confirmLabel="Sí, cancelar la solicitud"

@@ -261,7 +261,7 @@ export default function PaymentScreen() {
     );
   }
 
-  const total = formatCop(payment.amount);
+  const total = formatCop(payment.commission);
 
   if (step === 'processing') {
     return (
@@ -305,7 +305,8 @@ export default function PaymentScreen() {
   }
 
   const cancelled = service.status === 'CANCELLED';
-  const rejected = service.status === 'ACTIVE' && payment.status === 'FAILED';
+  const rejected =
+    service.status === 'AWAITING_PAYMENT' && payment.status === 'FAILED';
   if (payment.status !== 'PENDING' || cancelled) {
     return (
       <Screen>
@@ -314,7 +315,7 @@ export default function PaymentScreen() {
             icon={CircleCheck}
             tone="success"
             title="Pago confirmado"
-            description={`Pagó ${total}. El operador ya puede completar el servicio.`}
+            description={`Pagó la reserva de ${total}. El operador ya puede atender el servicio.`}
           />
         ) : cancelled ? (
           <EmptyState
@@ -380,7 +381,7 @@ export default function PaymentScreen() {
       <ScrollView contentContainerClassName="gap-3.5 p-4">
         <Card className="gap-3.5">
           <Text className="font-semibold text-body-sm text-muted-foreground">
-            Total a pagar
+            Reserva
           </Text>
           <Text className="font-heading text-[40px] leading-[44px]">
             {total}
