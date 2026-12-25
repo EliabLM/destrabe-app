@@ -246,6 +246,91 @@ describe('WompiPaymentGateway.processWebhook (#236)', () => {
     },
   );
 
+  it('mover valores entre propiedades sin cambiar la cadena responde 401', async () => {
+    const event = signed({ id: '15113-1766762000-00001' });
+    const forged = {
+      ...event,
+      data: {
+        p: '15113-',
+        transaction: { ...event.data.transaction, id: '1766762000-00001' },
+      },
+      signature: {
+        properties: ['p', ...event.signature.properties],
+        checksum: event.signature.checksum,
+      },
+    };
+
+    expect(await rejection(forged)).toEqual({
+      status: 401,
+      code: 'INVALID_SIGNATURE',
+    });
+  });
+
+  it.each([
+    [
+      'en otro orden',
+      ['transaction.status', 'transaction.id', 'transaction.amount_in_cents'],
+    ],
+    [
+      'con una repetida',
+      [
+        'transaction.id',
+        'transaction.id',
+        'transaction.status',
+        'transaction.amount_in_cents',
+      ],
+    ],
+    [
+      'con una de más',
+      [
+        'transaction.id',
+        'transaction.status',
+        'transaction.amount_in_cents',
+        'transaction.reference',
+      ],
+    ],
+  ])(
+    'las propiedades firmadas %s responden 401, aunque cuadre',
+    async (_caso, properties) => {
+      const event = signed();
+      event.signature.properties = properties;
+      event.signature.checksum = eventChecksum(event, CONFIG.eventsSecret)!;
+
+      expect(await rejection(event)).toEqual({
+        status: 401,
+        code: 'INVALID_SIGNATURE',
+      });
+    },
+  );
+
+  it('una lista enorme de propiedades se rechaza sin armar la cadena', async () => {
+    const event = signed();
+    const huge = 'x'.repeat(50_000);
+    const forged = {
+      ...event,
+      data: { ...event.data, p: huge },
+      signature: {
+        properties: [
+          ...Array.from({ length: 9_000 }, () => 'p'),
+          ...event.signature.properties,
+        ],
+        checksum: event.signature.checksum,
+      },
+    };
+
+    expect(await rejection(forged)).toEqual({
+      status: 401,
+      code: 'INVALID_SIGNATURE',
+    });
+  });
+
+  it('un valor firmado demasiado largo responde 400', async () => {
+    expect(await rejection(signed({ id: 'x'.repeat(256) }))).toEqual({
+      status: 400,
+      code: 'VALIDATION_ERROR',
+    });
+  });
+
   it('un cuerpo que no es un evento responde 400', async () => {
     expect(await rejection({ hola: 'mundo' })).toEqual({
       status: 400,

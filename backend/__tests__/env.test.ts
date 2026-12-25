@@ -400,6 +400,31 @@ describe('parseEnv — Wompi (#236)', () => {
     },
   );
 
+  it('usa las llaves recortadas y dice el ambiente', () => {
+    const env = parseEnv({
+      ...base,
+      WOMPI_PUBLIC_KEY: ' pub_test_marcador\n',
+      WOMPI_INTEGRITY_SECRET: 'test_integrity_marcador ',
+      WOMPI_EVENTS_SECRET: '\ttest_events_marcador\n',
+    });
+
+    expect(env.WOMPI_PUBLIC_KEY).toBe('pub_test_marcador');
+    expect(env.WOMPI_INTEGRITY_SECRET).toBe('test_integrity_marcador');
+    expect(env.WOMPI_EVENTS_SECRET).toBe('test_events_marcador');
+    expect(env.WOMPI_ENVIRONMENT).toBe('sandbox');
+  });
+
+  it('con llaves de producción el ambiente es production', () => {
+    const env = parseEnv({
+      ...base,
+      WOMPI_PUBLIC_KEY: 'pub_prod_marcador',
+      WOMPI_INTEGRITY_SECRET: 'prod_integrity_marcador',
+      WOMPI_EVENTS_SECRET: 'prod_events_marcador',
+    });
+
+    expect(env.WOMPI_ENVIRONMENT).toBe('production');
+  });
+
   it('mezclar llaves de sandbox y producción impide arrancar', () => {
     const input = { ...base, ...SANDBOX, WOMPI_EVENTS_SECRET: 'prod_events_x' };
 
