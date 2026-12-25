@@ -159,13 +159,13 @@ Flujo de solicitud de grúa con máquina de estados finita (FSM) y expiración p
 
 ### Endpoints
 
-| Método | Ruta                   | Rol      | Efecto                                                                                                                                            |
-| ------ | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/services`            | CLIENT   | Crea `Service` `PENDING` + `ClientProfile` (lazy upsert); `expiresAt = ahora + SERVICE_TIMEOUT_MINUTES`                                           |
-| GET    | `/services`            | CLIENT   | Solicitudes propias paginadas (`limit` 1–100, default 20; cursor opaco); `{items,nextCursor}`. Sin perfil: página vacía.                          |
-| GET    | `/services/nearby`     | OPERATOR | PostGIS `ST_DWithin` sobre el origen redondeado (ADR-021): `PENDING`/`QUOTED` sin expirar, sin los ya cotizados por el operador, con `quoteCount` |
-| GET    | `/services/:id`        | auth     | Dueño: completo · Operador: público · Ajeno: 404                                                                                                  |
-| PATCH  | `/services/:id/status` | auth     | Transición FSM (`assertTransition`); ilegal → 409 `INVALID_TRANSITION`                                                                            |
+| Método | Ruta                   | Rol      | Efecto                                                                                                                                                                       |
+| ------ | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/services`            | CLIENT   | Crea `Service` `PENDING` + `ClientProfile` (lazy upsert); `expiresAt = ahora + SERVICE_TIMEOUT_MINUTES`                                                                      |
+| GET    | `/services`            | CLIENT   | Solicitudes propias paginadas (`limit` 1–100, default 20; cursor opaco); `{items,nextCursor}`. `paymentDueAt` solo en las que están por confirmar. Sin perfil: página vacía. |
+| GET    | `/services/nearby`     | OPERATOR | PostGIS `ST_DWithin` sobre el origen redondeado (ADR-021): `PENDING`/`QUOTED` sin expirar, sin los ya cotizados por el operador, con `quoteCount`                            |
+| GET    | `/services/:id`        | auth     | Dueño: completo, con `refund` si hay un cobro por devolver · Operador: público · Ajeno: 404                                                                                  |
+| PATCH  | `/services/:id/status` | auth     | Transición FSM (`assertTransition`); ilegal → 409 `INVALID_TRANSITION`                                                                                                       |
 
 ### Máquina de estados (`serviceMachine`)
 
@@ -189,12 +189,12 @@ Flujo de cotizaciones que cierra el ciclo Demo core: el operador cotiza sobre un
 
 ### Endpoints
 
-| Método | Ruta                   | Rol      | Efecto                                                                       |
-| ------ | ---------------------- | -------- | ---------------------------------------------------------------------------- |
-| POST   | `/services/:id/quotes` | OPERATOR | Crea `Quote` (201) o reemplaza la suya (200); `PENDING` → `QUOTED`; notifica |
-| GET    | `/services/:id/quotes` | auth     | Dueño/admin: todas + datos operador · Operador: solo las suyas · Ajeno: 404  |
-| POST   | `/quotes/:id/accept`   | CLIENT   | `QUOTED → ACTIVE` (CLIENT); setea `acceptedQuoteId`; crea `Payment` stub     |
-| GET    | `/quotes/estimate`     | OPERATOR | Comisión y neto de un `amount`, con el mismo cálculo que el `Payment`        |
+| Método | Ruta                   | Rol      | Efecto                                                                                                     |
+| ------ | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| POST   | `/services/:id/quotes` | OPERATOR | Crea `Quote` (201) o reemplaza la suya (200); `PENDING` → `QUOTED`; notifica                               |
+| GET    | `/services/:id/quotes` | auth     | Dueño/admin: todas + tipo de grúa, `commission` y `operatorAmount` · Operador: solo las suyas · Ajeno: 404 |
+| POST   | `/quotes/:id/accept`   | CLIENT   | `QUOTED → ACTIVE` (CLIENT); setea `acceptedQuoteId`; crea `Payment` stub                                   |
+| GET    | `/quotes/estimate`     | OPERATOR | Comisión y neto de un `amount`, con el mismo cálculo que el `Payment`                                      |
 
 ### Reglas clave
 

@@ -27,7 +27,7 @@
 ## D5 — Detalle y lista
 
 - `QuoteCard` recibe `reserve` y `direct` y muestra las dos filas.
-- `ReservePaid` es la vista del servicio activo y pagado.
+- `OperatorOnTheWay` es la vista del servicio activo y pagado.
 - Mis servicios usa el `Footer` común para "Nuevo servicio", como en C74.
 
 ## Pruebas
