@@ -1,0 +1,33 @@
+GET /services/cmy3dyoj10002ygwg8sjn9hwu
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3dyoj10002ygwg8sjn9hwu",
+  "clientProfileId": "cmy3dyk870001w7wg2rjscwb4",
+  "type": "BREAKDOWN",
+  "status": "AWAITING_PAYMENT",
+  "description": null,
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3dyoom0003ygwgbw2rncup",
+  "assignedOperatorProfileId": "cmy3dyk990003w7wgfjha2vja",
+  "expiresAt": "2026-12-25T19:46:01.160Z",
+  "createdAt": "2026-12-25T19:31:01.165Z",
+  "updatedAt": "2026-12-25T19:31:01.534Z",
+  "client": {
+    "id": "cmy3dyk870001w7wg2rjscwb4",
+    "userId": "cmy3dyk780000w7wg9ccjlu9v"
+  },
+  "payment": {
+    "id": "cmy3dyotf0004ygwgy75tfzy9",
+    "status": "PENDING",
+    "amount": 200000,
+    "commission": 20000,
+    "operatorAmount": 180000
+  }
+}
