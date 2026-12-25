@@ -1,0 +1,21 @@
+GET /services
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3dykan0004w7wga90hy4if",
+      "type": "BREAKDOWN",
+      "status": "PENDING",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": null,
+      "destLng": null,
+      "description": "Solicitud de prueba",
+      "photoUrl": null,
+      "expiresAt": "2026-12-26T19:30:55.673Z",
+      "createdAt": "2026-12-25T19:30:55.679Z"
+    }
+  ],
+  "nextCursor": null
+}
