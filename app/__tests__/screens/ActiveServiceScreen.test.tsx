@@ -1,8 +1,16 @@
 import React from 'react';
-import { render, screen, userEvent } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+} from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { OperatorTabs } from '../../src/navigation/OperatorTabs';
 import { featuresStore } from '../../src/stores/featuresStore';
+import { syncServerClock } from '../../src/lib/serverClock';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
 jest.mock('expo-location', () => ({
@@ -50,6 +58,22 @@ const detail = (status: string): Reply => [
   },
 ];
 
+const waitingItem = {
+  id: 's2',
+  type: 'BREAKDOWN',
+  status: 'AWAITING_PAYMENT',
+  originLat: 10.424,
+  originLng: -75.548,
+  originAddress: null,
+  destLat: null,
+  destLng: null,
+  destAddress: null,
+  description: 'Carro varado',
+  createdAt: '2026-12-25T20:40:00.000Z',
+  client: { name: null, phoneNumber: null },
+  payment: { status: 'PENDING', amount: 95000 },
+};
+
 const api = (status = 'CONFIRMED', routes: Record<string, Reply> = {}) =>
   fakeApi({
     'GET /api/me': [200, { operatorProfile: { available: true } }],
@@ -67,8 +91,9 @@ async function open() {
   await userEvent.press(screen.getByRole('tab', { name: 'Activo' }));
 }
 
-const complete = () =>
-  screen.getByRole('button', { name: 'Marcar completado' });
+const button = (name: string) => screen.getByRole('button', { name });
+const complete = () => button('Marcar completado');
+const READY = 'Pago confirmado. Ya puede salir.';
 const HINT = 'Podrá completarlo cuando el pago esté confirmado.';
 
 describe('Servicio activo', () => {
@@ -81,16 +106,19 @@ describe('Servicio activo', () => {
     await open();
 
     expect(await screen.findByText('Ana Ruiz')).toBeVisible();
-    expect(screen.getByText('+573001112233')).toBeVisible();
+    expect(screen.getByText('300 111 2233')).toBeVisible();
     expect(screen.getByText('Traslado')).toBeVisible();
+    expect(screen.getByText('Ubicación exacta')).toBeVisible();
     expect(screen.getByText('10.4236, -75.5478')).toBeVisible();
     expect(screen.getByText('Taller El Bosque')).toBeVisible();
-    expect(screen.getByText('Pago confirmado')).toBeVisible();
-    expect(screen.getByText('Usted recibe')).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent(READY);
+    expect(screen.getByText('Reserva pagada')).toBeVisible();
+    expect(screen.getByText('Recibe del cliente')).toBeVisible();
     expect(screen.getByText('$85.500')).toBeVisible();
-    expect(
-      screen.getByText('Total para el cliente $95.000 · Comisión $9.500'),
-    ).toBeVisible();
+    expect(screen.getByText('Precio')).toBeVisible();
+    expect(screen.getByText('$95.000')).toBeVisible();
+    expect(screen.getByText('Comisión')).toBeVisible();
+    expect(screen.getByText('$9.500')).toBeVisible();
     expect(screen.getAllByText('Servicio activo')).toHaveLength(1);
     expect(complete()).toBeEnabled();
     expect(screen.queryByText(HINT)).not.toBeOnTheScreen();
@@ -113,7 +141,43 @@ describe('Servicio activo', () => {
     expect(screen.queryByText('Ana Ruiz')).not.toBeOnTheScreen();
     expect(screen.queryByText('Taller El Bosque')).not.toBeOnTheScreen();
     expect(screen.getByText('Cliente')).toBeVisible();
-    expect(screen.getByText('Pago confirmado')).toBeVisible();
+    expect(screen.getByText('Reserva pagada')).toBeVisible();
+    expect(button('Llamar')).toBeDisabled();
+  });
+
+  it('llama al cliente y abre la ruta', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    api();
+    await open();
+    await screen.findByText('Ana Ruiz');
+
+    await userEvent.press(button('Llamar'));
+    await userEvent.press(button('Cómo llegar'));
+
+    expect(openURL.mock.calls).toEqual([
+      ['tel:+573001112233'],
+      ['https://www.google.com/maps/dir/?api=1&destination=10.4236%2C-75.5478'],
+    ]);
+    openURL.mockRestore();
+  });
+
+  it('con uno activo y otro por confirmar muestra el activo', async () => {
+    api('CONFIRMED', {
+      [LIST]: [
+        200,
+        {
+          items: [
+            waitingItem,
+            ...(active('CONFIRMED') as [number, { items: object[] }])[1].items,
+          ],
+          nextCursor: null,
+        },
+      ],
+    });
+    await open();
+
+    expect(await screen.findByText('Ana Ruiz')).toBeVisible();
+    expect(screen.queryByText('Por confirmar')).not.toBeOnTheScreen();
   });
 
   it('con el pago pendiente no deja completar', async () => {
@@ -197,5 +261,268 @@ describe('Servicio activo', () => {
 
     expect(await screen.findByText(/El pago debe confirmarse/)).toBeVisible();
     expect(complete()).toBeEnabled();
+  });
+});
+
+const WAITING_DETAIL = 'GET /services/s2';
+const NOT_YET = /Todavía no salga\./;
+const PAID_LATE = 'El cliente no pagó a tiempo';
+const MINUTE = 60_000;
+
+const waitingDetail = (
+  status = 'AWAITING_PAYMENT',
+  msLeft = 8 * MINUTE + 14_000,
+): Reply => [
+  200,
+  {
+    ...waitingItem,
+    status,
+    ...(status === 'PENDING' || status === 'QUOTED'
+      ? { payment: undefined }
+      : {
+          payment: {
+            id: 'p2',
+            status: status === 'ACTIVE' ? 'CONFIRMED' : 'PENDING',
+            amount: 95000,
+            commission: 9500,
+            operatorAmount: 85500,
+            dueAt: new Date(Date.now() + msLeft).toISOString(),
+          },
+        }),
+  },
+];
+
+const list = (...items: object[]): Reply => [200, { items, nextCursor: null }];
+const paidItem = {
+  ...waitingItem,
+  status: 'ACTIVE',
+  client: { name: 'Laura Gómez', phoneNumber: '+573015550198' },
+  payment: { status: 'CONFIRMED', amount: 95000 },
+};
+
+const waiting = (routes: Record<string, Reply> = {}) =>
+  fakeApi({
+    'GET /api/me': [200, { operatorProfile: { available: true } }],
+    [LIST]: list(waitingItem),
+    [WAITING_DETAIL]: waitingDetail(),
+    ...routes,
+  });
+
+const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+const asked = (calls: string[], call: string) =>
+  calls.filter((c) => c === call).length;
+const goTo = async (name: string) => {
+  await fireEvent.press(screen.getByRole('tab', { name }));
+  await wait(0);
+};
+
+async function openWaiting() {
+  await render(
+    <NavigationContainer>
+      <OperatorTabs />
+    </NavigationContainer>,
+  );
+  await goTo('Activo');
+  await screen.findByText(NOT_YET);
+}
+
+describe('Activo por confirmar', () => {
+  beforeEach(() => {
+    featuresStore.setState({ features: ['serviciosOperador'] });
+    jest.useFakeTimers({ now: new Date(2026, 11, 25, 15, 46) });
+  });
+  afterEach(() => {
+    syncServerClock(new Date().toISOString());
+    jest.useRealTimers();
+  });
+
+  it('dice que no salga, cuánto falta y los importes', async () => {
+    waiting({
+      'GET /api/me': [
+        200,
+        {
+          operatorProfile: {
+            available: true,
+            lastLatitude: 10.424,
+            lastLongitude: -75.526,
+          },
+        },
+      ],
+    });
+    await openWaiting();
+
+    expect(screen.getByText('Por confirmar')).toBeVisible();
+    expect(screen.getByText('8:14')).toBeVisible();
+    expect(screen.getByText('Vence a las 3:54 p. m.')).toBeVisible();
+    expect(screen.getByText('Avería')).toBeVisible();
+    expect(screen.getByText('Carro varado')).toBeVisible();
+    expect(screen.getByText('10.424, -75.548 · a 2,4 km')).toBeVisible();
+    expect(screen.getByText('Recibe del cliente')).toBeVisible();
+    expect(screen.getByText('$85.500')).toBeVisible();
+    expect(screen.getByText('$95.000')).toBeVisible();
+    expect(screen.getByText('$9.500')).toBeVisible();
+    expect(screen.queryByText('Cliente')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Marcar completado')).not.toBeOnTheScreen();
+
+    await wait(1_000);
+    expect(screen.getByText('8:13')).toBeVisible();
+  });
+
+  it('si no se sabe dónde está el operador, no muestra la distancia', async () => {
+    waiting({ 'GET /api/me': 'offline' });
+    await openWaiting();
+
+    expect(screen.getByText('10.424, -75.548')).toBeVisible();
+  });
+
+  it('con poco tiempo dice que queda libre', async () => {
+    waiting({ [WAITING_DETAIL]: waitingDetail('AWAITING_PAYMENT', 80_000) });
+    await openWaiting();
+
+    expect(screen.getByText('1:20')).toBeVisible();
+    expect(
+      screen.getByText('Si no paga a las 3:47 p. m., usted queda libre.'),
+    ).toBeVisible();
+  });
+
+  it('con el reloj del teléfono adelantado usa la hora del servidor', async () => {
+    const server = Date.now() - 7 * MINUTE;
+    const [status, body] = waitingDetail('AWAITING_PAYMENT', MINUTE) as [
+      number,
+      object,
+    ];
+    waiting({
+      [WAITING_DETAIL]: [
+        status,
+        body,
+        { date: new Date(server).toUTCString() },
+      ],
+    });
+    await openWaiting();
+
+    expect(screen.getByText('8:00')).toBeVisible();
+  });
+
+  it('al llegar a cero espera lo que diga el servidor', async () => {
+    waiting({ [WAITING_DETAIL]: waitingDetail('AWAITING_PAYMENT', 2_000) });
+    await openWaiting();
+
+    await wait(3_000);
+
+    expect(screen.getByText('0:00')).toBeVisible();
+    expect(
+      screen.getByText('Se acabó el plazo. Estamos revisando el pago.'),
+    ).toBeVisible();
+    expect(screen.queryByText(PAID_LATE)).not.toBeOnTheScreen();
+  });
+
+  it('consulta cada 5 segundos solo con la pestaña a la vista', async () => {
+    const { calls } = waiting();
+    await openWaiting();
+    await wait(0);
+    const before = asked(calls, WAITING_DETAIL);
+
+    await wait(10_000);
+    expect(asked(calls, WAITING_DETAIL)).toBe(before + 2);
+    expect(asked(calls, LIST)).toBe(1);
+
+    await goTo('Cuenta');
+    await wait(20_000);
+    expect(asked(calls, WAITING_DETAIL)).toBe(before + 2);
+
+    await goTo('Activo');
+    expect(asked(calls, WAITING_DETAIL)).toBe(before + 3);
+    expect(screen.getByText(NOT_YET)).toBeVisible();
+  });
+
+  it('al confirmarse el pago muestra al cliente y deja de consultar', async () => {
+    waiting();
+    await openWaiting();
+
+    const { calls } = waiting({
+      [LIST]: list(paidItem),
+      [WAITING_DETAIL]: waitingDetail('ACTIVE'),
+    });
+    await wait(5_000);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(READY);
+    expect(screen.getByText('Laura Gómez')).toBeVisible();
+    expect(screen.getByText('301 555 0198')).toBeVisible();
+    const after = calls.length;
+    await wait(20_000);
+    expect(calls).toHaveLength(after);
+  });
+
+  it('si se confirmó pero no cargan los datos, lo intenta otra vez', async () => {
+    waiting();
+    await openWaiting();
+    waiting({ [LIST]: 'offline', [WAITING_DETAIL]: waitingDetail('ACTIVE') });
+    await wait(5_000);
+    expect(screen.getByText(/No pudimos actualizar\./)).toBeVisible();
+
+    waiting({
+      [LIST]: list(paidItem),
+      [WAITING_DETAIL]: waitingDetail('ACTIVE'),
+    });
+    await wait(5_000);
+
+    expect(screen.getByText('Laura Gómez')).toBeVisible();
+  });
+
+  it.each([
+    ['vuelve a recibir cotizaciones', waitingDetail('PENDING')],
+    ['tiene otras cotizaciones', waitingDetail('QUOTED')],
+    ['ya es de otro operador', [404, { code: 'NOT_FOUND' }] as Reply],
+  ])('si vence y la solicitud %s, lo dice', async (_case, reply) => {
+    waiting();
+    await openWaiting();
+
+    const { calls } = waiting({ [WAITING_DETAIL]: reply });
+    await wait(5_000);
+
+    expect(screen.getByText(PAID_LATE)).toBeVisible();
+    await wait(20_000);
+    expect(asked(calls, WAITING_DETAIL)).toBe(1);
+
+    await fireEvent.press(button('Ver servicios cercanos'));
+    expect(screen.getByRole('tab', { name: 'Cercanos' })).toBeSelected();
+  });
+
+  it('si venció con la pestaña oculta, lo dice al volver', async () => {
+    waiting();
+    await openWaiting();
+    await goTo('Cuenta');
+
+    waiting({ [WAITING_DETAIL]: waitingDetail('PENDING') });
+    await goTo('Activo');
+
+    expect(screen.getByText(PAID_LATE)).toBeVisible();
+  });
+
+  it('si el cliente cancela, lo dice', async () => {
+    waiting();
+    await openWaiting();
+
+    waiting({ [WAITING_DETAIL]: waitingDetail('CANCELLED') });
+    await wait(5_000);
+
+    expect(screen.getByText('El cliente canceló la solicitud')).toBeVisible();
+  });
+
+  it('si no se pudo actualizar, avisa, conserva los datos y se recupera', async () => {
+    waiting();
+    await openWaiting();
+
+    waiting({ [WAITING_DETAIL]: 'offline' });
+    await wait(5_000);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No pudimos actualizar. Revise su internet. Lo intentamos otra vez en 5 segundos.',
+    );
+    expect(screen.getByText('Carro varado')).toBeVisible();
+
+    waiting();
+    await wait(5_000);
+    expect(screen.getByText(NOT_YET)).toBeVisible();
   });
 });
