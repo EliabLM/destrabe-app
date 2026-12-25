@@ -1,0 +1,24 @@
+POST /quotes/cmy3bp8sm0000n7wg30c308q4/accept
+Estado: 200
+Enviado: {
+  "expectedAmount": 80000
+}
+Recibido: {
+  "id": "cmy3bp4vt0004mawg97g2htci",
+  "clientProfileId": "cmy3bp4t20001mawg056o5dco",
+  "type": "BREAKDOWN",
+  "status": "ACTIVE",
+  "description": "Solicitud de prueba",
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": "Bogotá, centro",
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3bp8sm0000n7wg30c308q4",
+  "assignedOperatorProfileId": "cmy3bp4u90003mawg50ekgl1a",
+  "expiresAt": "2026-12-26T18:27:36.564Z",
+  "createdAt": "2026-12-25T18:27:36.569Z",
+  "updatedAt": "2026-12-25T18:27:41.845Z"
+}
