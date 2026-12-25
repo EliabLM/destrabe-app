@@ -55,6 +55,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Cotizaciones y cercanos         | [ADR-025](./ADR-025-una-cotizacion-por-operador.md)     | Varias ofertas por servicio, una por operador                       |
 | Cotizaciones                    | [ADR-011](./ADR-011-aceptar-con-importe-visto.md)       | Se acepta con el importe que el cliente vio                         |
 | Cotizaciones                    | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Aceptar y eliminar la cuenta no corren a la vez                     |
+| Pagos: confirmar                | [ADR-026](./ADR-026-borrar-cuenta-anonimiza.md)         | Confirmar el pago y eliminar la cuenta no corren a la vez           |
 | Cotizaciones y pagos            | [ADR-012](./ADR-012-comision-solo-en-backend.md)        | La comisión se calcula solo en el backend y se fija al aceptar      |
 | Pagos                           | [ADR-048](./ADR-048-solo-la-reserva-por-la-app.md)      | Por la app se paga solo la reserva, con Wompi; reemplaza al ADR-006 |
 | Pagos: pasarela                 | [ADR-049](./ADR-049-mercado-pago-retirado.md)           | Mercado Pago retirado; las columnas `mp*` quedan sin uso            |
