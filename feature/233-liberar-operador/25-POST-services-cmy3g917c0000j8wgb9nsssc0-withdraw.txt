@@ -1,0 +1,7 @@
+POST /services/cmy3g917c0000j8wgb9nsssc0/withdraw
+Estado: 403
+Enviado: (sin cuerpo)
+Recibido: {
+  "error": "Forbidden",
+  "code": "FORBIDDEN"
+}
