@@ -25,7 +25,7 @@ Cualquier operador podía leer la ubicación exacta, la foto y los datos de un c
 - El radio mínimo sigue en 1 km. Uno menor no daría más precisión que las coordenadas que ya se muestran.
 - `GET /services/nearby` ordena por fecha de creación. Ordenar por la distancia exacta abriría la misma fuga.
 - `GET /api/operator/services` también elige sus campos uno por uno.
-- La app valida la respuesta de esa lista con un esquema estricto (`listOperatorServicesResponseSchema`). Un campo nuevo haría fallar las versiones ya instaladas. Por eso la pestaña Activo toma la comisión y el neto de `GET /services/:id`.
+- La app valida la respuesta de esa lista con un esquema estricto (`listOperatorServicesResponseSchema`). Un campo nuevo haría fallar las versiones ya instaladas. Por eso la pestaña Activo toma la comisión, el neto y la hora límite de `GET /services/:id`.
 - En la lista del operador los datos ocultos viajan en `null` (`client.name`, `client.phoneNumber`, `originAddress`, `destAddress`) y las coordenadas se redondean. La forma no cambia, así que el esquema estricto sigue valiendo.
 - La lista de cotizaciones del cliente (`GET /services/:id/quotes`) trae `truckType` y `rating` de cada operador que cotizó, sin la placa. La placa llega solo en el `operator` del detalle, con el pago confirmado. Por eso la app no la muestra al elegir cotización, aunque el Design de #238 la dibuja.
 - Si el `name` del operador trae 7 dígitos seguidos o más, la app lo toma por un teléfono y muestra "Operador de grúa" (#238).

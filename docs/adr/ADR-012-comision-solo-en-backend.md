@@ -10,7 +10,7 @@ El operador necesita ver cuánto recibe antes de enviar la cotización. Si la ap
 
 ## Decisión
 
-La tasa y el cálculo viven solo en el backend. La app del operador pide el estimado a `GET /quotes/estimate` y muestra la respuesta. El cliente recibe la reserva y el pago directo de cada cotización en `GET /services/:id/quotes`, como `commission` y `operatorAmount` (#238). El estimado, esa lista y el pago usan la misma función.
+La tasa y el cálculo viven solo en el backend. La app del operador pide el estimado a `GET /quotes/estimate` y muestra la respuesta. El porcentaje que lee el operador al cotizar sale de dividir la comisión entre el importe de esa respuesta (#239). El cliente recibe la reserva y el pago directo de cada cotización en `GET /services/:id/quotes`, como `commission` y `operatorAmount` (#238). El estimado, esa lista y el pago usan la misma función.
 
 El importe, la comisión y el neto se fijan al aceptar la cotización y no se recalculan después (#15). Iniciar o reintentar el pago usa los valores guardados.
 
