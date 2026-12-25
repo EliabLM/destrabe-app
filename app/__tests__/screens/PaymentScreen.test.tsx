@@ -13,7 +13,7 @@ jest.mock('expo-web-browser', () => ({
 const SERVICE = 'GET /services/s1';
 const QUOTES = 'GET /services/s1/quotes';
 
-const service = (payment = 'PENDING', status = 'ACTIVE'): Reply => [
+const service = (payment = 'PENDING', status = 'AWAITING_PAYMENT'): Reply => [
   200,
   {
     id: 's1',
@@ -65,7 +65,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 
 const expectNoCommission = () =>
   expect(
-    screen.queryByText(/comisión|para el operador|9\.500|85\.500/i),
+    screen.queryByText(/comisión|para el operador|85\.500/i),
   ).not.toBeOnTheScreen();
 
 const demo = () => featuresStore.setState({ features: ['pagoSimulado'] });
@@ -88,7 +88,7 @@ describe('Pago · carga y resumen', () => {
     api();
     await userEvent.press(button('Reintentar'));
 
-    expect(await screen.findByText('Total a pagar')).toBeOnTheScreen();
+    expect(await screen.findByText('Reserva')).toBeOnTheScreen();
   });
 
   it('si el servidor falla lo dice', async () => {
@@ -101,12 +101,12 @@ describe('Pago · carga y resumen', () => {
     expect(button('Reintentar')).toBeOnTheScreen();
   });
 
-  it('muestra el total y el servicio, sin la comisión', async () => {
+  it('muestra la reserva y el servicio, sin la palabra comisión ni el neto', async () => {
     api();
     await open();
 
-    expect(await screen.findByText('Total a pagar')).toBeOnTheScreen();
-    expect(screen.getByText('$95.000')).toBeOnTheScreen();
+    expect(await screen.findByText('Reserva')).toBeOnTheScreen();
+    expect(screen.getByText('$9.500')).toBeOnTheScreen();
     expect(
       await screen.findByText('Avería · Grúa de plataforma'),
     ).toBeOnTheScreen();
@@ -125,7 +125,7 @@ describe('Pago · carga y resumen', () => {
     expect(button('Simular rechazo')).toBeEnabled();
   });
 
-  it('con la pasarela explica a dónde va y ofrece pagar el total', async () => {
+  it('con la pasarela explica a dónde va y ofrece pagar la reserva', async () => {
     api();
     await open();
 
@@ -134,7 +134,7 @@ describe('Pago · carga y resumen', () => {
         exact: false,
       }),
     ).toBeOnTheScreen();
-    expect(button('Pagar $95.000')).toBeEnabled();
+    expect(button('Pagar $9.500')).toBeEnabled();
     expect(screen.queryByText(/Simular/)).not.toBeOnTheScreen();
   });
 });
@@ -146,7 +146,7 @@ describe('Pago · demostración y resultado', () => {
     demo();
     const sent = api(service(), { [SIMULATE]: reply });
     await open();
-    await screen.findByText('Total a pagar');
+    await screen.findByText('Reserva');
     await userEvent.press(button(choice));
     return sent;
   };
@@ -168,7 +168,7 @@ describe('Pago · demostración y resultado', () => {
     expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Pagó $95.000. El operador ya puede completar el servicio.',
+        'Pagó la reserva de $9.500. El operador ya puede atender el servicio.',
       ),
     ).toBeOnTheScreen();
     expect(bodies[calls.indexOf(SIMULATE)]).toEqual({ result: 'approved' });
@@ -197,7 +197,7 @@ describe('Pago · demostración y resultado', () => {
     demo();
     api(service(), { [SIMULATE]: [409, { code: 'ALREADY_PROCESSED' }] });
     await open();
-    await screen.findByText('Total a pagar');
+    await screen.findByText('Reserva');
     api(service('CONFIRMED'), {
       [SIMULATE]: [409, { code: 'ALREADY_PROCESSED' }],
     });
@@ -239,8 +239,8 @@ describe('Pago · pasarela', () => {
   const pay = async (reply: Reply = STARTED) => {
     api(service(), { [INIT]: reply });
     await open();
-    await screen.findByText('Total a pagar');
-    await userEvent.press(button('Pagar $95.000'));
+    await screen.findByText('Reserva');
+    await userEvent.press(button('Pagar $9.500'));
   };
 
   const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
@@ -337,7 +337,7 @@ describe('Pago · pasarela', () => {
       }),
     ).toBeOnTheScreen();
     expect(screen.getByText(message, { exact: false })).toBeOnTheScreen();
-    expect(button('Pagar $95.000')).toBeEnabled();
+    expect(button('Pagar $9.500')).toBeEnabled();
     expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
   });
 });
@@ -364,7 +364,7 @@ describe('Pago · rechazado: reintentar o cancelar', () => {
     });
 
     await userEvent.press(button('Reintentar el pago'));
-    expect(await screen.findByText('Total a pagar')).toBeOnTheScreen();
+    expect(await screen.findByText('Reserva')).toBeOnTheScreen();
     await userEvent.press(button('Simular pago aprobado'));
 
     expect(await screen.findByText('Pago confirmado')).toBeOnTheScreen();
@@ -377,7 +377,7 @@ describe('Pago · rechazado: reintentar o cancelar', () => {
     await userEvent.press(button('Reintentar el pago'));
 
     expect(
-      await screen.findByRole('button', { name: 'Pagar $95.000' }),
+      await screen.findByRole('button', { name: 'Pagar $9.500' }),
     ).toBeEnabled();
   });
 

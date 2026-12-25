@@ -234,9 +234,14 @@ describe('Detalle · aceptar', () => {
       [
         200,
         service({
-          status: 'ACTIVE',
+          status: 'AWAITING_PAYMENT',
           acceptedQuoteId: 'q1',
-          payment: { id: 'p1', status: 'PENDING', amount: 95000 },
+          payment: {
+            id: 'p1',
+            status: 'PENDING',
+            amount: 95000,
+            commission: 9500,
+          },
         }),
       ],
       [200, [quote('q1', 95000)]],
@@ -245,7 +250,7 @@ describe('Detalle · aceptar', () => {
 
     await accept();
 
-    expect(await screen.findByText('Pagar $95.000')).toBeOnTheScreen();
+    expect(await screen.findByText('Pagar $9.500')).toBeOnTheScreen();
   });
 
   it('si no puede leer el pago, confirma la aceptación y deja pagar al volver la red', async () => {
@@ -277,9 +282,14 @@ describe('Detalle · aceptar', () => {
       [
         200,
         service({
-          status: 'ACTIVE',
+          status: 'AWAITING_PAYMENT',
           acceptedQuoteId: 'q1',
-          payment: { id: 'p1', status: 'PENDING', amount: 95000 },
+          payment: {
+            id: 'p1',
+            status: 'PENDING',
+            amount: 95000,
+            commission: 9500,
+          },
         }),
       ],
       [200, [quote('q1', 95000)]],
@@ -289,9 +299,9 @@ describe('Detalle · aceptar', () => {
     expect(
       screen.queryByText('podrá pagar en cuanto', { exact: false }),
     ).not.toBeOnTheScreen();
-    await user.press(button('Ir a pagar $95.000'));
+    await user.press(button('Ir a pagar $9.500'));
 
-    expect(await screen.findByText('Pagar $95.000')).toBeOnTheScreen();
+    expect(await screen.findByText('Pagar $9.500')).toBeOnTheScreen();
   });
 
   it('si el precio cambió, muestra el nuevo antes de decidir', async () => {
@@ -393,26 +403,26 @@ describe('Detalle · después de aceptar', () => {
     expect(
       screen.queryByRole('button', { name: 'Aceptar' }),
     ).not.toBeOnTheScreen();
-    expect(
-      screen.queryByText(/comisión|9\.500|85\.500/i),
-    ).not.toBeOnTheScreen();
+    expect(screen.queryByText(/comisión|85\.500/i)).not.toBeOnTheScreen();
   };
 
-  it('por pagar: lo dice y lleva a pagar', async () => {
-    accepted('ACTIVE', 'PENDING');
+  it('por confirmar: lo dice y lleva a pagar la reserva', async () => {
+    accepted('AWAITING_PAYMENT', 'PENDING');
     await open();
 
     await expectAcceptedQuote();
+    expect(screen.getByText('Por confirmar')).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        'El operador completa el servicio cuando el pago esté confirmado.',
-        { exact: false },
-      ),
+      screen.getByText('El servicio se confirma cuando pague la reserva.', {
+        exact: false,
+      }),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Falta el pago.', { exact: false })).toBeTruthy();
-    await userEvent.press(button('Ir a pagar $95.000'));
+    expect(
+      screen.getByText('Falta pagar la reserva.', { exact: false }),
+    ).toBeTruthy();
+    await userEvent.press(button('Ir a pagar $9.500'));
 
-    expect(await screen.findByText('Pagar $95.000')).toBeOnTheScreen();
+    expect(await screen.findByText('Pagar $9.500')).toBeOnTheScreen();
   });
 
   it('pagado: muestra el operador y no pide pagar', async () => {
@@ -444,7 +454,7 @@ describe('Detalle · después de aceptar', () => {
   });
 
   it('con el pago rechazado lo dice y deja ver el pago', async () => {
-    accepted('ACTIVE', 'FAILED');
+    accepted('AWAITING_PAYMENT', 'FAILED');
     await open();
 
     await expectAcceptedQuote();
@@ -489,15 +499,18 @@ describe('Detalle · cancelar la solicitud', () => {
     );
   };
 
-  it.each(['PENDING', 'QUOTED'])('se ofrece en %s', async (status) => {
-    detail([200, service({ status })]);
+  it.each(['PENDING', 'QUOTED', 'AWAITING_PAYMENT'])(
+    'se ofrece en %s',
+    async (status) => {
+      detail([200, service({ status })]);
 
-    await open();
+      await open();
 
-    expect(
-      await screen.findByRole('button', { name: 'Cancelar solicitud' }),
-    ).toBeOnTheScreen();
-  });
+      expect(
+        await screen.findByRole('button', { name: 'Cancelar solicitud' }),
+      ).toBeOnTheScreen();
+    },
+  );
 
   it.each(['ACTIVE', 'COMPLETED', 'CANCELLED'])(
     'no se ofrece en %s',
@@ -546,6 +559,35 @@ describe('Detalle · cancelar la solicitud', () => {
     expect(screen.getByText('Solicitud cancelada.')).toBeOnTheScreen();
     expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
     expect(bodies[calls.indexOf(CANCEL)]).toEqual({ status: 'CANCELLED' });
+  });
+
+  it('por confirmar cancela sin costo antes de pagar', async () => {
+    detail([
+      200,
+      service({
+        status: 'AWAITING_PAYMENT',
+        acceptedQuoteId: 'q1',
+        payment: {
+          id: 'p1',
+          status: 'PENDING',
+          amount: 95000,
+          commission: 9500,
+        },
+      }),
+    ]);
+    await open();
+    await ask();
+    const { calls, bodies } = detail(
+      [200, service({ status: 'CANCELLED' })],
+      [200, []],
+      { [CANCEL]: [200, {}] },
+    );
+
+    await userEvent.press(button(CONFIRM));
+
+    expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
+    expect(bodies[calls.indexOf(CANCEL)]).toEqual({ status: 'CANCELLED' });
+    expect(screen.queryByText(/Ir a pagar/)).not.toBeOnTheScreen();
   });
 
   it('mientras cancela no deja repetir', async () => {
