@@ -1,0 +1,8 @@
+select s.description, s.status, q.amount, q."estimatedMinutes" from "Quote" q join "Service" s on s.id=q."serviceId" where s.id in (…) order by s."createdAt"
+
+                         description                         |      status      | amount | estimatedMinutes 
+-------------------------------------------------------------+------------------+--------+------------------
+ Carro varado, no enciende. Junto a la estación de gasolina. | QUOTED           |  95000 |               25
+ Cotización anterior, sin tiempo.                            | AWAITING_PAYMENT |  95000 |                 
+(2 rows)
+
