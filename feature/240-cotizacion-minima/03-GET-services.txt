@@ -1,0 +1,34 @@
+GET /services
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3bq51s000142wgqpchvfc5",
+      "type": "BREAKDOWN",
+      "status": "PENDING",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": null,
+      "destLng": null,
+      "description": "Solicitud de prueba",
+      "photoUrl": null,
+      "expiresAt": "2026-12-26T18:28:23.437Z",
+      "createdAt": "2026-12-25T18:28:23.440Z"
+    },
+    {
+      "id": "cmy3bp4vt0004mawg97g2htci",
+      "type": "BREAKDOWN",
+      "status": "ACTIVE",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": null,
+      "destLng": null,
+      "description": "Solicitud de prueba",
+      "photoUrl": null,
+      "expiresAt": "2026-12-26T18:27:36.564Z",
+      "createdAt": "2026-12-25T18:27:36.569Z"
+    }
+  ],
+  "nextCursor": null
+}
