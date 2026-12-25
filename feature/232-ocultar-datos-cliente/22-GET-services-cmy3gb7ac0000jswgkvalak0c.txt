@@ -1,0 +1,28 @@
+GET /services/cmy3gb7ac0000jswgkvalak0c
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3gb7ac0000jswgkvalak0c",
+  "type": "BREAKDOWN",
+  "status": "ACTIVE",
+  "description": "Carro varado",
+  "photoUrl": "https://example.com/foto.jpg",
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": 4.7,
+  "destLng": -74.05,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3gb7f80001jswgo8s39kr3",
+  "assignedOperatorProfileId": "cmy3g8erz00037cwgu8knrckh",
+  "expiresAt": "2026-12-25T20:51:44.575Z",
+  "createdAt": "2026-12-25T20:36:44.580Z",
+  "updatedAt": "2026-12-25T20:36:45.361Z",
+  "payment": {
+    "id": "cmy3gb7l80002jswggp9v7a26",
+    "status": "CONFIRMED",
+    "amount": 200000,
+    "commission": 20000,
+    "operatorAmount": 180000
+  }
+}
