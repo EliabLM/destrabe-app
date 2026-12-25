@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { ServiceStatus } from '@destrabe/shared';
 import { ConflictError } from '../lib/errors';
 
@@ -14,8 +15,13 @@ const TRANSITIONS: Record<
     [ServiceStatus.CANCELLED]: ['CLIENT', 'system'],
   },
   [ServiceStatus.QUOTED]: {
+    [ServiceStatus.AWAITING_PAYMENT]: ['system'],
     [ServiceStatus.ACTIVE]: ['system'],
     [ServiceStatus.CANCELLED]: ['CLIENT', 'system'],
+  },
+  [ServiceStatus.AWAITING_PAYMENT]: {
+    [ServiceStatus.ACTIVE]: ['system'],
+    [ServiceStatus.CANCELLED]: ['CLIENT'],
   },
   [ServiceStatus.ACTIVE]: {
     [ServiceStatus.COMPLETED]: ['OPERATOR'],
@@ -45,4 +51,23 @@ export function assertTransition(
       `Cannot transition from ${from} to ${to} as ${actor}`,
     );
   }
+}
+
+export async function moveService(
+  db: { service: Pick<Prisma.TransactionClient['service'], 'updateMany'> },
+  move: {
+    id: string;
+    from: ServiceStatus;
+    to: ServiceStatus;
+    actor: Actor;
+    where?: Prisma.ServiceWhereInput;
+    data?: Prisma.ServiceUncheckedUpdateManyInput;
+  },
+): Promise<boolean> {
+  assertTransition(move.from, move.to, move.actor);
+  const { count } = await db.service.updateMany({
+    where: { ...move.where, id: move.id, status: move.from },
+    data: { ...move.data, status: move.to },
+  });
+  return count === 1;
 }
