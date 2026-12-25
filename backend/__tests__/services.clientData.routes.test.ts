@@ -1,0 +1,243 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../src/app';
+import { configFlagStore, setFeatureFlagStore } from '../src/lib/featureFlags';
+
+const m = vi.hoisted(() => ({
+  session: vi.fn(),
+  serviceFindUnique: vi.fn(),
+  serviceFindMany: vi.fn(),
+  operatorFindUnique: vi.fn(),
+}));
+
+vi.mock('../src/lib/auth', () => ({
+  auth: { api: { getSession: m.session } },
+  authHandler: vi.fn((_req, _res, next) => next()),
+}));
+vi.mock('../src/lib/prisma', () => ({
+  prisma: {
+    service: { findUnique: m.serviceFindUnique, findMany: m.serviceFindMany },
+    operatorProfile: { findUnique: m.operatorFindUnique },
+  },
+}));
+
+const HIDDEN_FROM_OPERATOR = [
+  'client',
+  'clientProfileId',
+  'photoUrl',
+  'originAddress',
+  'destAddress',
+  'acceptedQuoteId',
+  'assignedOperatorProfileId',
+];
+
+function payment(status: string) {
+  return {
+    id: 'pay-1',
+    status,
+    amount: 200000,
+    commission: 20000,
+    operatorAmount: 180000,
+  };
+}
+
+function svc(status: string, paymentStatus: string | null) {
+  return {
+    id: 'svc-1',
+    clientProfileId: 'cp-1',
+    client: { id: 'cp-1', userId: 'client-user' },
+    type: 'BREAKDOWN',
+    status,
+    description: 'Llanta pinchada',
+    photoUrl: 'https://example.com/foto.jpg',
+    originLat: 10.391049,
+    originLng: -75.479426,
+    originAddress: 'Calle 1 # 2-3',
+    destLat: 10.423456,
+    destLng: -75.548765,
+    destAddress: 'Calle 2 # 3-4',
+    acceptedQuoteId: 'q-1',
+    assignedOperatorProfileId: 'op-a',
+    expiresAt: new Date(Date.now() + 600_000),
+    createdAt: new Date('2026-12-25T10:00:00Z'),
+    updatedAt: new Date('2026-12-25T10:00:00Z'),
+    payment: paymentStatus ? payment(paymentStatus) : null,
+    assignedOperator: {
+      truckType: 'Plataforma',
+      licensePlate: 'ABC123',
+      user: { name: 'Luis Mora', phoneNumber: '+573001230000' },
+    },
+  };
+}
+
+const as = (id: string, role: string) =>
+  m.session.mockResolvedValue({ user: { id, role } });
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.operatorFindUnique.mockResolvedValue({ id: 'op-a' });
+});
+
+describe('GET /services/:id del operador asignado (#232)', () => {
+  it.each([
+    ['AWAITING_PAYMENT', 'PENDING'],
+    ['AWAITING_PAYMENT', 'FAILED'],
+    ['AWAITING_PAYMENT', null],
+    ['CANCELLED', 'FAILED'],
+  ])(
+    'con el servicio %s y el pago %s ve la vista aproximada y los importes',
+    async (status, paymentStatus) => {
+      m.serviceFindUnique.mockResolvedValue(svc(status, paymentStatus));
+      as('op-user-a', 'OPERATOR');
+
+      const res = await request(createApp()).get('/services/svc-1');
+
+      expect(res.status).toBe(200);
+      expect(res.body.originLat).toBe(10.391);
+      expect(res.body.originLng).toBe(-75.479);
+      expect(res.body.destLat).toBe(10.423);
+      expect(res.body.destLng).toBe(-75.549);
+      expect(res.body.payment).toEqual(
+        paymentStatus ? payment(paymentStatus) : null,
+      );
+      for (const field of HIDDEN_FROM_OPERATOR) {
+        expect(res.body).not.toHaveProperty(field);
+      }
+      expect(JSON.stringify(res.body)).not.toMatch(
+        /Calle|foto\.jpg|Luis|3001230000|ABC123/,
+      );
+    },
+  );
+
+  it.each([['ACTIVE'], ['COMPLETED'], ['CANCELLED']])(
+    'con el pago confirmado y el servicio %s ve el detalle completo',
+    async (status) => {
+      m.serviceFindUnique.mockResolvedValue(svc(status, 'CONFIRMED'));
+      as('op-user-a', 'OPERATOR');
+
+      const res = await request(createApp()).get('/services/svc-1');
+
+      expect(res.status).toBe(200);
+      expect(res.body.originLat).toBe(10.391049);
+      expect(res.body.originAddress).toBe('Calle 1 # 2-3');
+      expect(res.body.destAddress).toBe('Calle 2 # 3-4');
+      expect(res.body.photoUrl).toBe('https://example.com/foto.jpg');
+      expect(res.body.payment.status).toBe('CONFIRMED');
+      expect(res.body).not.toHaveProperty('client');
+      expect(res.body).not.toHaveProperty('clientProfileId');
+    },
+  );
+});
+
+describe('GET /services/:id del cliente (#232)', () => {
+  it('sin operador asignado trae operator null', async () => {
+    m.serviceFindUnique.mockResolvedValue({
+      ...svc('QUOTED', null),
+      assignedOperatorProfileId: null,
+      assignedOperator: null,
+    });
+    as('client-user', 'CLIENT');
+
+    const res = await request(createApp()).get('/services/svc-1');
+
+    expect(res.status).toBe(200);
+    expect(res.body.operator).toBeNull();
+    expect(res.body).not.toHaveProperty('assignedOperator');
+  });
+
+  it('antes del pago ve el nombre y el tipo de grúa, no el teléfono ni la placa', async () => {
+    m.serviceFindUnique.mockResolvedValue(svc('AWAITING_PAYMENT', 'PENDING'));
+    as('client-user', 'CLIENT');
+
+    const res = await request(createApp()).get('/services/svc-1');
+
+    expect(res.status).toBe(200);
+    expect(res.body.operator).toEqual({
+      name: 'Luis Mora',
+      truckType: 'Plataforma',
+    });
+    expect(res.body).not.toHaveProperty('assignedOperator');
+    expect(JSON.stringify(res.body)).not.toMatch(/3001230000|ABC123/);
+  });
+
+  it('con el pago confirmado ve también el teléfono y la placa', async () => {
+    m.serviceFindUnique.mockResolvedValue(svc('ACTIVE', 'CONFIRMED'));
+    as('client-user', 'CLIENT');
+
+    const res = await request(createApp()).get('/services/svc-1');
+
+    expect(res.status).toBe(200);
+    expect(res.body.operator).toEqual({
+      name: 'Luis Mora',
+      truckType: 'Plataforma',
+      phoneNumber: '+573001230000',
+      licensePlate: 'ABC123',
+    });
+    expect(res.body).not.toHaveProperty('assignedOperator');
+  });
+});
+
+describe('GET /api/operator/services (#232)', () => {
+  const row = (paymentStatus: string | null) => ({
+    id: 'svc-1',
+    type: 'BREAKDOWN',
+    status: 'AWAITING_PAYMENT',
+    originLat: 10.391049,
+    originLng: -75.479426,
+    originAddress: 'Calle 1 # 2-3',
+    destLat: 10.423456,
+    destLng: -75.548765,
+    destAddress: 'Calle 2 # 3-4',
+    description: 'Llanta pinchada',
+    createdAt: new Date('2026-12-25T10:00:00Z'),
+    client: { user: { name: 'Ana Ruiz', phoneNumber: '+573009998877' } },
+    payment: paymentStatus ? { status: paymentStatus, amount: 20000 } : null,
+  });
+
+  beforeEach(() => {
+    setFeatureFlagStore(
+      configFlagStore({ serviciosOperador: { mode: 'all' } }),
+    );
+  });
+
+  it.each(['PENDING', 'FAILED', null])(
+    'con el pago %s oculta nombre, teléfono, direcciones y ubicación exacta',
+    async (paymentStatus) => {
+      m.serviceFindMany.mockResolvedValue([row(paymentStatus)]);
+      as('op-user-a', 'OPERATOR');
+
+      const res = await request(createApp()).get('/api/operator/services');
+
+      expect(res.status).toBe(200);
+      const [item] = res.body.items;
+      expect(item.client).toEqual({ name: null, phoneNumber: null });
+      expect(item.originAddress).toBeNull();
+      expect(item.destAddress).toBeNull();
+      expect(item.originLat).toBe(10.391);
+      expect(item.originLng).toBe(-75.479);
+      expect(item.destLat).toBe(10.423);
+      expect(item.destLng).toBe(-75.549);
+      expect(JSON.stringify(res.body)).not.toMatch(
+        /Ana|9998877|Calle|10\.391049|75\.479426/,
+      );
+    },
+  );
+
+  it('con el pago confirmado entrega los datos reales', async () => {
+    m.serviceFindMany.mockResolvedValue([
+      { ...row('CONFIRMED'), status: 'ACTIVE' },
+    ]);
+    as('op-user-a', 'OPERATOR');
+
+    const res = await request(createApp()).get('/api/operator/services');
+
+    const [item] = res.body.items;
+    expect(item.client).toEqual({
+      name: 'Ana Ruiz',
+      phoneNumber: '+573009998877',
+    });
+    expect(item.originAddress).toBe('Calle 1 # 2-3');
+    expect(item.originLat).toBe(10.391049);
+    expect(item.destAddress).toBe('Calle 2 # 3-4');
+  });
+});
