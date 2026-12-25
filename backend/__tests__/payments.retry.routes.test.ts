@@ -1,13 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app';
-import { configFlagStore, setFeatureFlagStore } from '../src/lib/featureFlags';
-import { parseFeatureFlagsConfig } from '../src/lib/featureFlagsConfig';
 
 const m = vi.hoisted(() => ({
   session: vi.fn(),
   paymentFindUnique: vi.fn(),
-  paymentUpdateMany: vi.fn(),
+  reopen: vi.fn(),
 }));
 
 vi.mock('../src/lib/auth', () => ({
@@ -15,12 +13,11 @@ vi.mock('../src/lib/auth', () => ({
   authHandler: vi.fn((_req, _res, next) => next()),
 }));
 vi.mock('../src/lib/prisma', () => ({
-  prisma: {
-    payment: {
-      findUnique: m.paymentFindUnique,
-      updateMany: m.paymentUpdateMany,
-    },
-  },
+  prisma: { payment: { findUnique: m.paymentFindUnique } },
+}));
+vi.mock('../src/services/paymentSettlement', () => ({
+  reopenFailedPayment: m.reopen,
+  settlePendingPayment: vi.fn(),
 }));
 
 const OWNER = 'client-user';
@@ -41,39 +38,23 @@ const retry = () => request(createApp()).post('/payments/pay-1/retry');
 
 beforeEach(() => {
   vi.resetAllMocks();
-  setFeatureFlagStore(
-    configFlagStore(
-      parseFeatureFlagsConfig(
-        `{"reintentoPago":{"mode":"allowlist","users":["${OWNER}","other-client","op-user"]}}`,
-      ),
-    ),
-  );
   m.paymentFindUnique.mockResolvedValue(payment());
-  m.paymentUpdateMany.mockResolvedValue({ count: 1 });
+  m.reopen.mockResolvedValue(true);
 });
 
-afterEach(() => setFeatureFlagStore(configFlagStore({})));
-
-describe('POST /payments/:id/retry (#81)', () => {
+describe('POST /payments/:id/retry (#81, #231)', () => {
   it('401 sin sesión', async () => {
     m.session.mockResolvedValue(null);
     expect((await retry()).status).toBe(401);
   });
 
-  it('el dueño reabre el pago FAILED → PENDING', async () => {
+  it('el dueño reabre el pago FAILED → PENDING sin el flag reintentoPago', async () => {
     as(OWNER);
     const res = await retry();
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ id: 'pay-1', status: 'PENDING' });
-    expect(m.paymentUpdateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'pay-1',
-        status: 'FAILED',
-        service: { status: 'ACTIVE' },
-      },
-      data: { status: 'PENDING' },
-    });
+    expect(m.reopen).toHaveBeenCalledWith('pay-1');
   });
 
   it.each(['PENDING', 'CONFIRMED'])(
@@ -86,25 +67,13 @@ describe('POST /payments/:id/retry (#81)', () => {
 
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('ALREADY_PROCESSED');
-      expect(m.paymentUpdateMany).not.toHaveBeenCalled();
+      expect(m.reopen).not.toHaveBeenCalled();
     },
   );
 
-  it('409 si otro proceso lo cambió entre la lectura y la escritura', async () => {
+  it('409 si no se pudo reabrir: el servicio ya no está por confirmar o el pago cambió', async () => {
     as(OWNER);
-    m.paymentUpdateMany.mockResolvedValue({ count: 0 });
-
-    const res = await retry();
-
-    expect(res.status).toBe(409);
-    expect(res.body.code).toBe('ALREADY_PROCESSED');
-  });
-
-  it('409 si el servicio se canceló (la escritura exige ACTIVE)', async () => {
-    as(OWNER);
-    m.paymentUpdateMany.mockImplementation(async ({ where }) => ({
-      count: where.service?.status === 'ACTIVE' ? 0 : 1,
-    }));
+    m.reopen.mockResolvedValue(false);
 
     const res = await retry();
 
@@ -117,28 +86,18 @@ describe('POST /payments/:id/retry (#81)', () => {
     const res = await retry();
 
     expect(res.status).toBe(404);
-    expect(m.paymentUpdateMany).not.toHaveBeenCalled();
+    expect(m.reopen).not.toHaveBeenCalled();
   });
 
   it('operador → 404', async () => {
     as('op-user', 'OPERATOR');
     expect((await retry()).status).toBe(404);
-    expect(m.paymentUpdateMany).not.toHaveBeenCalled();
+    expect(m.reopen).not.toHaveBeenCalled();
   });
 
   it('pago inexistente → 404', async () => {
     as(OWNER);
     m.paymentFindUnique.mockResolvedValue(null);
     expect((await retry()).status).toBe(404);
-  });
-
-  it('flag apagado → 404 sin consultar el pago', async () => {
-    as(OWNER);
-    setFeatureFlagStore(configFlagStore({}));
-
-    const res = await retry();
-
-    expect(res.status).toBe(404);
-    expect(m.paymentFindUnique).not.toHaveBeenCalled();
   });
 });

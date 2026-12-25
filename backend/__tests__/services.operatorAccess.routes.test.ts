@@ -465,7 +465,7 @@ describe('GET /services/nearby — vista previa', () => {
 });
 
 describe('POST /quotes/:id/accept — fija el operador asignado', () => {
-  it('guarda assignedOperatorProfileId de la cotización en la transacción', async () => {
+  it('deja el servicio por confirmar con assignedOperatorProfileId de la cotización', async () => {
     as('client-user', 'CLIENT');
     m.quoteFindUnique.mockResolvedValue({
       id: 'q-a',
@@ -481,7 +481,7 @@ describe('POST /quotes/:id/accept — fija el operador asignado', () => {
           updateMany,
           findUniqueOrThrow: vi.fn().mockResolvedValue(
             svc({
-              status: 'ACTIVE',
+              status: 'AWAITING_PAYMENT',
               acceptedQuoteId: 'q-a',
               assignedOperatorProfileId: 'op-a',
             }),
@@ -504,7 +504,7 @@ describe('POST /quotes/:id/accept — fija el operador asignado', () => {
         expiresAt: { gt: expect.any(Date) },
       },
       data: {
-        status: 'ACTIVE',
+        status: 'AWAITING_PAYMENT',
         acceptedQuoteId: 'q-a',
         assignedOperatorProfileId: 'op-a',
       },

@@ -383,7 +383,7 @@ describe('PATCH /services/:id/status — payment guard (service-lifecycle REQ-00
     expect(res.body.status).toBe(ServiceStatus.COMPLETED);
   });
 
-  it('ACTIVE→COMPLETED con Payment PENDING → 409 PAYMENT_PENDING', async () => {
+  it('por confirmar con Payment PENDING no se completa → 409 (#231)', async () => {
     const { operator, serviceId } = await createAcceptedService(
       CLIENT_PHONE,
       OPERATOR_PHONE,
@@ -394,7 +394,11 @@ describe('PATCH /services/:id/status — payment guard (service-lifecycle REQ-00
       .send({ status: ServiceStatus.COMPLETED });
 
     expect(res.status).toBe(409);
-    expect(res.body.code).toBe('PAYMENT_PENDING');
+    expect(res.body.code).toBe('INVALID_TRANSITION');
+    expect(
+      (await prisma.service.findUniqueOrThrow({ where: { id: serviceId } }))
+        .status,
+    ).toBe(ServiceStatus.AWAITING_PAYMENT);
   });
 
   it('CLIENT cancela PENDING sin payment guard (no afectado)', async () => {
@@ -480,7 +484,7 @@ describe('POST /payments/:id/simulate (#16)', () => {
     expect(done.body.status).toBe(ServiceStatus.COMPLETED);
   });
 
-  it('rechazo → FAILED, el servicio sigue ACTIVE y no se puede completar', async () => {
+  it('rechazo → FAILED, el servicio sigue por confirmar y no se puede completar', async () => {
     const { client, operator, serviceId, paymentId } =
       await createAcceptedService(CLIENT_PHONE, OPERATOR_PHONE);
 
@@ -493,13 +497,13 @@ describe('POST /payments/:id/simulate (#16)', () => {
     const service = await prisma.service.findUniqueOrThrow({
       where: { id: serviceId },
     });
-    expect(service.status).toBe(ServiceStatus.ACTIVE);
+    expect(service.status).toBe(ServiceStatus.AWAITING_PAYMENT);
 
     const done = await operator
       .patch(`/services/${serviceId}/status`)
       .send({ status: ServiceStatus.COMPLETED });
     expect(done.status).toBe(409);
-    expect(done.body.code).toBe('PAYMENT_PENDING');
+    expect(done.body.code).toBe('INVALID_TRANSITION');
   });
 
   it('otro cliente → 404 y el pago sigue PENDING', async () => {

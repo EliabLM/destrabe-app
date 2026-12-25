@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   paymentFindUnique: vi.fn(),
   paymentUpdateMany: vi.fn(),
   paymentUpdate: vi.fn(),
+  settle: vi.fn(),
 }));
 
 vi.mock('../src/lib/auth', () => ({
@@ -24,6 +25,10 @@ vi.mock('../src/lib/prisma', () => ({
       update: m.paymentUpdate,
     },
   },
+}));
+vi.mock('../src/services/paymentSettlement', () => ({
+  settlePendingPayment: m.settle,
+  reopenFailedPayment: vi.fn(),
 }));
 
 const OWNER = 'client-user';
@@ -59,6 +64,7 @@ beforeEach(() => {
   );
   m.paymentFindUnique.mockResolvedValue(payment());
   m.paymentUpdateMany.mockResolvedValue({ count: 1 });
+  m.settle.mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -78,10 +84,7 @@ describe('POST /payments/:id/simulate (#16)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ id: 'pay-1', status: 'CONFIRMED' });
-    expect(m.paymentUpdateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', status: 'PENDING' },
-      data: { status: 'CONFIRMED' },
-    });
+    expect(m.settle).toHaveBeenCalledWith('pay-1', 'CONFIRMED');
   });
 
   it('el dueño rechaza → FAILED', async () => {
@@ -90,10 +93,7 @@ describe('POST /payments/:id/simulate (#16)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ id: 'pay-1', status: 'FAILED' });
-    expect(m.paymentUpdateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', status: 'PENDING' },
-      data: { status: 'FAILED' },
-    });
+    expect(m.settle).toHaveBeenCalledWith('pay-1', 'FAILED');
   });
 
   it('otro cliente → 404 sin tocar el pago', async () => {
@@ -153,7 +153,7 @@ describe('POST /payments/:id/simulate (#16)', () => {
 
   it('409 si otro proceso lo cerró entre la lectura y la escritura', async () => {
     as(OWNER);
-    m.paymentUpdateMany.mockResolvedValue({ count: 0 });
+    m.settle.mockResolvedValue(false);
 
     const res = await simulate();
 
@@ -171,7 +171,7 @@ describe('POST /payments/:id/simulate (#16)', () => {
 });
 
 describe('POST /payments/:id/init con el stub (#16)', () => {
-  it('responde simulated: true y sin redirectUrl', async () => {
+  it('responde simulated: true, sin redirectUrl y con la reserva como valor', async () => {
     as(OWNER);
     m.paymentFindUnique.mockResolvedValue({
       ...payment(),
@@ -184,6 +184,7 @@ describe('POST /payments/:id/init con el stub (#16)', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       gatewayPaymentId: 'stub-pay-1',
+      amount: 5000,
       simulated: true,
     });
     expect(m.paymentUpdate).not.toHaveBeenCalled();

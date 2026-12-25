@@ -73,24 +73,6 @@ const LEGAL: TransitionCase[] = [
     actor: 'OPERATOR',
     expected: true,
   },
-  {
-    from: ServiceStatus.QUOTED,
-    to: ServiceStatus.ACTIVE,
-    actor: 'system',
-    expected: true,
-  },
-  {
-    from: ServiceStatus.ACTIVE,
-    to: ServiceStatus.CANCELLED,
-    actor: 'CLIENT',
-    expected: true,
-  },
-  {
-    from: ServiceStatus.ACTIVE,
-    to: ServiceStatus.CANCELLED,
-    actor: 'OPERATOR',
-    expected: true,
-  },
 ];
 
 describe('canTransition (REQ-001)', () => {
@@ -141,6 +123,21 @@ describe('assertTransition (REQ-001)', () => {
       to: ServiceStatus;
       actor: Actor;
     }[] = [
+      {
+        from: ServiceStatus.ACTIVE,
+        to: ServiceStatus.CANCELLED,
+        actor: 'CLIENT',
+      },
+      {
+        from: ServiceStatus.ACTIVE,
+        to: ServiceStatus.CANCELLED,
+        actor: 'OPERATOR',
+      },
+      {
+        from: ServiceStatus.QUOTED,
+        to: ServiceStatus.ACTIVE,
+        actor: 'system',
+      },
       {
         from: ServiceStatus.ACTIVE,
         to: ServiceStatus.CANCELLED,

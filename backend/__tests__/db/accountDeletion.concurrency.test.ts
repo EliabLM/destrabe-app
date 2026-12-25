@@ -114,7 +114,7 @@ describe('#190: eliminar la cuenta a la vez que se acepta una cotización', () =
     if (deletion.status === 409) {
       expect(await deletedAt('client-1')).toBeNull();
       expect(acceptance.status).toBe(200);
-      expect(service.status).toBe('ACTIVE');
+      expect(service.status).toBe('AWAITING_PAYMENT');
     } else {
       expect(deletion.status).toBe(204);
       expect(acceptance.status).toBe(409);
@@ -146,7 +146,7 @@ describe('#190: eliminar la cuenta a la vez que se acepta una cotización', () =
     if (deletion.status === 409) {
       expect(await deletedAt('op-a')).toBeNull();
       expect(acceptance.status).toBe(200);
-      expect(service.status).toBe('ACTIVE');
+      expect(service.status).toBe('AWAITING_PAYMENT');
     } else {
       expect(deletion.status).toBe(204);
       expect(acceptance.status).toBe(409);
