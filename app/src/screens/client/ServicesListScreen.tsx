@@ -3,7 +3,15 @@ import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CircleAlert, Inbox, Plus, WifiOff } from 'lucide-react-native';
+import {
+  ChevronRight,
+  CircleAlert,
+  Clock,
+  Inbox,
+  Plus,
+  WifiOff,
+} from 'lucide-react-native';
+import { Footer } from '../../components/Footer';
 import { ServiceCard } from '../../components/ServiceCard';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
@@ -14,6 +22,7 @@ import { Text } from '../../components/ui/text';
 import { listMyServices } from '../../lib/apiServices';
 import { createServicesPager } from '../../lib/servicesPager';
 import type { PagerState } from '../../lib/servicesPager';
+import { formatCountdown, useCountdown } from '../../lib/useCountdown';
 import { usePolling } from '../../lib/usePolling';
 import { OFFLINE_MESSAGE } from '../../lib/userMessage';
 import { authStore } from '../../stores/authStore';
@@ -94,11 +103,18 @@ export default function ServicesListScreen() {
           <ServiceCard
             service={item}
             onPress={() =>
-              nav.navigate('ServiceDetail', { serviceId: item.id })
+              nav.navigate(
+                item.status === 'AWAITING_PAYMENT'
+                  ? 'Payment'
+                  : 'ServiceDetail',
+                { serviceId: item.id },
+              )
             }
-          />
+          >
+            {item.paymentDueAt && <PayReserve dueAt={item.paymentDueAt} />}
+          </ServiceCard>
         )}
-        contentContainerClassName="grow gap-3 p-4 pb-24"
+        contentContainerClassName="grow gap-3 p-4"
         onEndReached={() => {
           if (nextCursor && !loading && !error) void pager.loadMore();
         }}
@@ -138,15 +154,28 @@ export default function ServicesListScreen() {
     >
       {content()}
       {services.length > 0 && !error && (
-        <Button
-          size="lg"
-          className="absolute bottom-7 right-5 shadow-dialog"
-          onPress={newService}
-        >
-          <Icon as={Plus} />
-          <Text>Nuevo servicio</Text>
-        </Button>
+        <Footer>
+          <Button size="lg" onPress={newService}>
+            <Icon as={Plus} />
+            <Text>Nuevo servicio</Text>
+          </Button>
+        </Footer>
       )}
     </SafeAreaView>
+  );
+}
+
+function PayReserve({ dueAt }: { dueAt: string }) {
+  const remaining = useCountdown(dueAt);
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <Icon as={Clock} size={16} className="text-warning-foreground" />
+      <Text className="flex-1 font-semibold text-caption text-warning-foreground">
+        {remaining
+          ? `Pague la reserva: quedan ${formatCountdown(remaining)}`
+          : 'Se cumplió el plazo para pagar la reserva'}
+      </Text>
+      <Icon as={ChevronRight} />
+    </View>
   );
 }

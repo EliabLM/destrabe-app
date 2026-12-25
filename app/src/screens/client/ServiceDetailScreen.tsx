@@ -13,6 +13,7 @@ import { PAYMENT_DEADLINE_MINUTES } from '@destrabe/shared';
 import { EmptyState } from '../../components/ui/empty-state';
 import { Skeleton, SkeletonCard } from '../../components/ui/skeleton';
 import { Footer } from '../../components/Footer';
+import { OperatorOnTheWay } from '../../components/OperatorOnTheWay';
 import { QuoteCard } from '../../components/QuoteCard';
 import { ServiceCard } from '../../components/ServiceCard';
 import { Alert } from '../../components/ui/alert';
@@ -202,7 +203,11 @@ export default function ServiceDetailScreen() {
     );
   }
 
-  const { status, payment } = service;
+  const { status, payment, operator, refund } = service;
+  const onTheWay =
+    status === 'ACTIVE' && payment?.status === 'CONFIRMED' && operator
+      ? { operator, payment }
+      : null;
   const open = status === 'PENDING' || status === 'QUOTED';
   const accepted = quotes.find((q) => q.id === service.acceptedQuoteId);
   const listed = accepted ? [accepted] : quotes;
@@ -218,11 +223,44 @@ export default function ServiceDetailScreen() {
       className="flex-1 bg-background"
     >
       <ScrollView contentContainerClassName="gap-3.5 p-4">
-        <ServiceCard service={service} full />
+        {onTheWay ? (
+          <OperatorOnTheWay
+            service={service}
+            operator={onTheWay.operator}
+            payment={onTheWay.payment}
+            estimatedMinutes={accepted?.estimatedMinutes}
+          />
+        ) : (
+          <ServiceCard service={service} full />
+        )}
+
+        {refund && (
+          <Alert
+            variant="warning"
+            title={
+              refund.late
+                ? `Su pago de ${formatCop(refund.amount)} llegó después del plazo.`
+                : `Recibimos ${formatCop(refund.amount)} que no se usaron para este servicio.`
+            }
+          >
+            {refund.late
+              ? 'No se usó para este servicio: lo marcamos para devolución.'
+              : 'Los marcamos para devolución.'}
+            {open && ' Su solicitud sigue recibiendo cotizaciones.'}
+          </Alert>
+        )}
+        {open && payment && !refund && (
+          <Alert
+            variant="info"
+            title="Su solicitud volvió a recibir cotizaciones."
+          >
+            El operador anterior quedó libre. No tiene que pedir otra grúa.
+          </Alert>
+        )}
 
         {actionError && <Alert variant="danger">{actionError}</Alert>}
 
-        {listed.length > 0 ? (
+        {onTheWay ? null : listed.length > 0 ? (
           <>
             <SectionTitle>
               {accepted
@@ -296,11 +334,6 @@ export default function ServiceDetailScreen() {
         {unpaid && (
           <Alert variant="warning" title="Falta pagar la reserva.">
             El servicio se confirma cuando pague la reserva.
-          </Alert>
-        )}
-        {status === 'ACTIVE' && payment?.status === 'CONFIRMED' && (
-          <Alert variant="success" title="Pago confirmado.">
-            El operador está a cargo del servicio.
           </Alert>
         )}
         {rejected && <Alert variant="danger">El pago fue rechazado.</Alert>}
@@ -390,7 +423,10 @@ function Strong({ children }: { children: React.ReactNode }) {
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <Text role="heading" className="font-semibold text-body-sm">
+    <Text
+      role="heading"
+      className="font-semibold text-overline uppercase text-muted-foreground"
+    >
       {children}
     </Text>
   );
