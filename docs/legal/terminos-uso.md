@@ -2,7 +2,7 @@
 
 # Términos de uso
 
-Versión 2026-12-06 · Vigente desde el 6 de diciembre de 2026
+Versión 2026-12-25 · Vigente desde el 25 de diciembre de 2026
 
 > Borrador para revisión de Eliab. Los textos entre corchetes son marcadores que se deben completar.
 
@@ -19,8 +19,12 @@ Destrabe es una aplicación de Eliab López Murillo que conecta a personas que n
 ## 3. Cómo funciona
 
 - El cliente publica una solicitud con su ubicación. Los operadores cercanos envían cotizaciones y el cliente acepta una.
-- El pago se hace por la app. Destrabe retiene una comisión y transfiere el resto al operador.
-- Un servicio puede cancelarse en los casos y con las consecuencias que muestre la app.
+- Al aceptar, el servicio queda por confirmar. El cliente paga por la app la reserva, que es la parte del precio que corresponde a Destrabe. La reserva la recibe Destrabe y no es un cobro adicional al precio cotizado.
+- El resto del precio se paga directamente al operador. Destrabe no lo recibe ni lo maneja, y no garantiza que se pague. Por ejemplo, en una grúa de $200.000 con una reserva del 10 %, el cliente paga $20.000 por la app y $180.000 al operador.
+- El cliente tiene 10 minutos para pagar la reserva. Si no la paga en ese plazo, el operador queda libre y la solicitud vuelve a recibir cotizaciones.
+- Antes de pagar la reserva, el operador no ve el nombre, el teléfono ni las direcciones del cliente. Cuando se confirma el pago de la reserva, el cliente ve el nombre, el teléfono y la placa del operador, y el operador ve los datos del cliente y la ubicación exacta.
+- El cliente puede cancelar sin costo antes de pagar la reserva. Después, el servicio puede cancelarse en los casos y con las consecuencias que muestre la app.
+- Mientras la app esté en pruebas, los pagos pueden ser simulados y no mover dinero real.
 
 ## 4. Uso aceptable
 
@@ -36,7 +40,7 @@ Tratamos sus datos según el [Aviso de privacidad](/legal/privacidad). Al crear 
 
 ## 7. Eliminar la cuenta
 
-Puede eliminar su cuenta desde la app. No puede hacerlo mientras tenga un servicio activo.
+Puede eliminar su cuenta desde la app. No puede hacerlo mientras tenga un servicio por confirmar o activo.
 
 ## 8. Cambios y ley aplicable
 
