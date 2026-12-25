@@ -29,3 +29,21 @@ export async function seedUser(
   await prisma.user.create({ data: { id, phoneNumber } });
   return id;
 }
+
+export async function paymentNotice(
+  paymentId: string,
+  status: 'CONFIRMED' | 'FAILED' = 'CONFIRMED',
+) {
+  const { reference, amount, currency } =
+    await prisma.paymentAttempt.findFirstOrThrow({
+      where: { paymentId },
+      orderBy: { createdAt: 'desc' },
+    });
+  return {
+    reference,
+    transactionId: `tx-${reference}`,
+    amount,
+    currency,
+    status,
+  };
+}

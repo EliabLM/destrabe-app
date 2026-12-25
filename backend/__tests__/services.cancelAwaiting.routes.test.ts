@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   operatorFindUnique: vi.fn(),
   paymentFindUnique: vi.fn(),
   paymentUpdateMany: vi.fn(),
+  attemptUpdateMany: vi.fn(),
   transaction: vi.fn(),
 }));
 
@@ -57,6 +58,7 @@ beforeEach(() => {
     fn({
       service: { updateMany: m.serviceUpdateMany },
       payment: { updateMany: m.paymentUpdateMany },
+      paymentAttempt: { updateMany: m.attemptUpdateMany },
     }),
   );
   m.serviceFindUniqueOrThrow.mockResolvedValue({
@@ -80,6 +82,10 @@ describe('cancelar un servicio por confirmar (#231)', () => {
     expect(m.paymentUpdateMany).toHaveBeenCalledWith({
       where: { serviceId: 'svc-1', status: { in: ['PENDING', 'FAILED'] } },
       data: { status: 'FAILED' },
+    });
+    expect(m.attemptUpdateMany).toHaveBeenCalledWith({
+      where: { payment: { serviceId: 'svc-1' }, status: 'PENDING' },
+      data: { status: 'CLOSED' },
     });
     expect(m.serviceUpdateMany).toHaveBeenCalledWith({
       where: { id: 'svc-1', status: 'AWAITING_PAYMENT' },

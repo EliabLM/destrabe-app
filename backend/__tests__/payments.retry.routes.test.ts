@@ -17,7 +17,6 @@ vi.mock('../src/lib/prisma', () => ({
 }));
 vi.mock('../src/services/paymentSettlement', () => ({
   reopenFailedPayment: m.reopen,
-  settlePendingPayment: vi.fn(),
 }));
 
 const OWNER = 'client-user';

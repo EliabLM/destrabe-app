@@ -8,7 +8,7 @@ import {
   vi,
 } from 'vitest';
 import request from 'supertest';
-import { prisma, resetDb } from './helpers';
+import { paymentNotice, prisma, resetDb } from './helpers';
 import { holdRow, race } from './race';
 import { createApp } from '../../src/app';
 import { env } from '../../src/lib/env';
@@ -204,11 +204,12 @@ describe('solo un pago confirmado activa el servicio (#231)', () => {
 
   it('el webhook confirmado activa el servicio', async () => {
     const paymentId = await acceptedService();
+    await request(app).post(`/payments/${paymentId}/init`).set(as('client-1'));
 
     const res = await request(app)
       .post('/payments/webhook')
       .set('x-webhook-token', 'test-webhook-token')
-      .send({ paymentId, status: 'CONFIRMED' });
+      .send(await paymentNotice(paymentId));
 
     expect(res.status).toBe(200);
     expect(await service()).toMatchObject({

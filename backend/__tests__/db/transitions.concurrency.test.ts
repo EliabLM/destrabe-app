@@ -9,6 +9,7 @@ import {
 } from 'vitest';
 import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
+import { paymentNotice } from './helpers';
 import {
   ServiceStatus,
   ServiceType,
@@ -428,18 +429,19 @@ describe('#23: confirmaciones de pago simultáneas', () => {
       expect((await a.client.post(`/payments/${paymentId}/init`)).status).toBe(
         200,
       );
+      const notice = await paymentNotice(paymentId);
       const webhook = () =>
         request(createApp())
           .post('/payments/webhook')
           .set('x-webhook-token', 'test-webhook-token')
-          .send({ paymentId, status: 'CONFIRMED' });
+          .send(notice);
 
       const results = await Promise.all([webhook(), webhook()]);
 
       expect(results.map((r) => r.status)).toEqual([200, 200]);
       expect(results.map((r) => r.body.status)).toEqual([
-        'CONFIRMED',
-        'CONFIRMED',
+        'APPROVED',
+        'APPROVED',
       ]);
       const payment = await prisma.payment.findUniqueOrThrow({
         where: { id: paymentId },
