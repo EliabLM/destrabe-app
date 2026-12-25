@@ -1,0 +1,36 @@
+GET /services
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3m1ime000058wg2baf2c8c",
+      "type": "BREAKDOWN",
+      "status": "AWAITING_PAYMENT",
+      "originLat": 4.711,
+      "originLng": -74.0721,
+      "destLat": null,
+      "destLng": null,
+      "description": "No prende, parece la batería.",
+      "photoUrl": null,
+      "expiresAt": "2026-12-25T23:32:10.393Z",
+      "createdAt": "2026-12-25T23:17:10.406Z",
+      "paymentDueAt": "2026-12-25T23:27:11.270Z"
+    },
+    {
+      "id": "cmy3m17hk000432wg85k3chzo",
+      "type": "BREAKDOWN",
+      "status": "PENDING",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": null,
+      "destLng": null,
+      "description": "Solicitud de prueba",
+      "photoUrl": null,
+      "expiresAt": "2026-12-26T23:16:55.972Z",
+      "createdAt": "2026-12-25T23:16:55.976Z",
+      "paymentDueAt": null
+    }
+  ],
+  "nextCursor": null
+}
