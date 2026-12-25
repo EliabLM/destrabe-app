@@ -18,8 +18,15 @@ export interface PaymentCharge {
   expiresAt: Date;
 }
 
+export interface TransactionQuery {
+  reference: string;
+  transactionId?: string;
+}
+
 export interface PaymentGateway {
   initPayment(charge: PaymentCharge): Promise<InitPaymentResult>;
+
+  findTransactions(query: TransactionQuery): Promise<PaymentNotice[]>;
 
   processWebhook(
     payload: unknown,
@@ -30,6 +37,10 @@ export interface PaymentGateway {
 export class StubPaymentGateway implements PaymentGateway {
   async initPayment({ reference }: PaymentCharge): Promise<InitPaymentResult> {
     return { gatewayPaymentId: `stub-${reference}`, simulated: true };
+  }
+
+  async findTransactions(): Promise<PaymentNotice[]> {
+    return [];
   }
 
   async processWebhook(

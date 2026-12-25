@@ -2,19 +2,30 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { webhookEventSchema, type PaymentNotice } from '@destrabe/shared';
 import { sameSecret } from '../lib/secrets';
-import type {
-  InitPaymentResult,
-  PaymentCharge,
-  PaymentGateway,
+import {
+  PaymentGatewayError,
+  type InitPaymentResult,
+  type PaymentCharge,
+  type PaymentGateway,
+  type TransactionQuery,
 } from './paymentGateway';
 
 export interface WompiConfig {
   publicKey: string;
   integritySecret: string;
   eventsSecret: string;
+  privateKey: string;
+  returnUrl: string;
 }
 
 export const WOMPI_CHECKOUT_URL = 'https://checkout.wompi.co/p/';
+
+export const WOMPI_API_URL = {
+  sandbox: 'https://sandbox.wompi.co/v1',
+  production: 'https://production.wompi.co/v1',
+} as const;
+
+export const WOMPI_TIMEOUT_MS = 5_000;
 
 const SIGNED_PROPERTIES = [
   'transaction.id',
@@ -42,15 +53,20 @@ const signatureSchema = z.object({
   checksum: z.string().min(1),
 });
 
-const transactionSchema = z.object({
-  transaction: z.object({
-    id: z.string().min(1),
-    reference: z.string().min(1),
-    amount_in_cents: z.number().int().nonnegative(),
-    currency: z.string(),
-    status: z.string(),
-  }),
+const wompiTransactionSchema = z.object({
+  id: z.string().min(1),
+  reference: z.string().min(1),
+  amount_in_cents: z.number().int().nonnegative(),
+  currency: z.string(),
+  status: z.string(),
 });
+
+type WompiTransaction = z.infer<typeof wompiTransactionSchema>;
+
+const transactionSchema = z.object({ transaction: wompiTransactionSchema });
+
+const singleResponseSchema = z.object({ data: wompiTransactionSchema });
+const listResponseSchema = z.object({ data: z.array(wompiTransactionSchema) });
 
 const sha256 = (text: string) =>
   createHash('sha256').update(text).digest('hex');
@@ -100,6 +116,22 @@ export function eventChecksum(
   return sha256(`${chain}${event.timestamp}${secret}`);
 }
 
+function toNotice(
+  transaction: WompiTransaction,
+): PaymentNotice | 'ignored' | 'invalid' {
+  const status = NOTICE_STATUS[transaction.status];
+  if (!status) return 'ignored';
+  if (transaction.amount_in_cents % 100 !== 0) return 'invalid';
+  const notice = webhookEventSchema.safeParse({
+    reference: transaction.reference,
+    transactionId: transaction.id,
+    amount: transaction.amount_in_cents / 100,
+    currency: transaction.currency,
+    status,
+  });
+  return notice.success ? notice.data : 'invalid';
+}
+
 function failure(status: 400 | 401) {
   const [message, code] =
     status === 401
@@ -129,6 +161,7 @@ export class WompiPaymentGateway implements PaymentGateway {
         },
         this.config.integritySecret,
       ),
+      'redirect-url': `${this.config.returnUrl}/${encodeURIComponent(charge.reference)}`,
     });
     return {
       gatewayPaymentId: charge.reference,
@@ -172,19 +205,78 @@ export class WompiPaymentGateway implements PaymentGateway {
     }
     const parsed = transactionSchema.safeParse(event.data.data);
     if (!parsed.success) throw failure(400);
-    const { transaction } = parsed.data;
-    const status = NOTICE_STATUS[transaction.status];
-    if (!status) return { status: 'ignored' };
-    if (transaction.amount_in_cents % 100 !== 0) throw failure(400);
+    const notice = toNotice(parsed.data.transaction);
+    if (notice === 'ignored') return { status: 'ignored' };
+    if (notice === 'invalid') throw failure(400);
+    return notice;
+  }
 
-    const notice = webhookEventSchema.safeParse({
-      reference: transaction.reference,
-      transactionId: transaction.id,
-      amount: transaction.amount_in_cents / 100,
-      currency: transaction.currency,
-      status,
-    });
-    if (!notice.success) throw failure(400);
-    return notice.data;
+  async findTransactions({
+    reference,
+    transactionId,
+  }: TransactionQuery): Promise<PaymentNotice[]> {
+    const path = transactionId
+      ? `/transactions/${encodeURIComponent(transactionId)}`
+      : `/transactions?${new URLSearchParams({ reference })}`;
+    const body = await this.get(path);
+    if (body === null) return [];
+
+    const parsed = transactionId
+      ? singleResponseSchema.safeParse(body)
+      : listResponseSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new PaymentGatewayError('Unexpected Wompi transaction response');
+    }
+    const transactions = Array.isArray(parsed.data.data)
+      ? parsed.data.data
+      : [parsed.data.data];
+
+    const notices: PaymentNotice[] = [];
+    for (const transaction of transactions) {
+      if (transaction.reference !== reference) continue;
+      const notice = toNotice(transaction);
+      if (notice === 'invalid') {
+        throw new PaymentGatewayError('Unexpected Wompi transaction amount');
+      }
+      if (notice !== 'ignored') notices.push(notice);
+    }
+    return notices;
+  }
+
+  private apiUrl(): string {
+    return this.config.privateKey.startsWith('prv_prod_')
+      ? WOMPI_API_URL.production
+      : WOMPI_API_URL.sandbox;
+  }
+
+  private async get(path: string): Promise<unknown> {
+    let res: Response;
+    try {
+      res = await fetch(`${this.apiUrl()}${path}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${this.config.privateKey}`,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(WOMPI_TIMEOUT_MS),
+      });
+    } catch (err) {
+      throw new PaymentGatewayError('Wompi request failed', { cause: err });
+    }
+    if (res.status === 404) {
+      await res.body?.cancel().catch(() => {});
+      return null;
+    }
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      throw new PaymentGatewayError(`Wompi responded with HTTP ${res.status}`);
+    }
+    try {
+      return await res.json();
+    } catch (err) {
+      throw new PaymentGatewayError('Unexpected Wompi transaction response', {
+        cause: err,
+      });
+    }
   }
 }

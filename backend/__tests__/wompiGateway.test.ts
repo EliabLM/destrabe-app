@@ -276,7 +276,7 @@ describe('WompiPaymentGateway.findTransactions (#237)', () => {
   });
 
   it('el id se codifica en la dirección', async () => {
-    respond(200, { data: [] });
+    respond(404, {});
 
     await gateway.findTransactions({
       reference: 'reserva-1',
