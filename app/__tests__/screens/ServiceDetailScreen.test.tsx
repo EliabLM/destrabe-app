@@ -224,6 +224,19 @@ describe('Detalle · aceptar', () => {
     await userEvent.press(button(CONFIRM));
   };
 
+  it('una cotización anterior sin tiempo de llegada se puede aceptar (#244)', async () => {
+    detail(
+      [200, service({ status: 'QUOTED' })],
+      [200, [quote('q1', 95000, { estimatedMinutes: null })]],
+    );
+    await open();
+
+    expect(
+      await screen.findByRole('button', { name: 'Aceptar' }),
+    ).toBeEnabled();
+    expect(screen.queryByText(/~/)).not.toBeOnTheScreen();
+  });
+
   it('antes de aceptar muestra el desglose y «Volver» no envía nada', async () => {
     const { calls } = quoted();
     await open();

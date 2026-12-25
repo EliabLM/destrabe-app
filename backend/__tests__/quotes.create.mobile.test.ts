@@ -7,6 +7,7 @@ import { createQuote } from '../../app/src/lib/apiQuotes';
 import {
   amountRangeMessage,
   digitsOnly,
+  minutesRangeMessage,
   parseAmount,
   isOperatorNotAvailable,
   quoteSuccessMessage,
@@ -42,18 +43,33 @@ describe('rango del importe (#60)', () => {
   });
 });
 
+describe('rango del tiempo de llegada (#244)', () => {
+  it('acepta los límites', () => {
+    expect(minutesRangeMessage(5)).toBeNull();
+    expect(minutesRangeMessage(120)).toBeNull();
+  });
+
+  it('fuera de rango dice el límite que se pasó', () => {
+    expect(minutesRangeMessage(4)).toBe('El tiempo mínimo es de 5 minutos.');
+    expect(minutesRangeMessage(121)).toBe(
+      'El tiempo máximo es de 120 minutos.',
+    );
+  });
+});
+
 describe('createQuote (#60)', () => {
   beforeEach(() => api.post.mockReset());
-  const body = { id: 'q1', amount: 50000, estimatedMinutes: null, note: null };
+  const body = { id: 'q1', amount: 50000, estimatedMinutes: 25, note: null };
+  const input = { amount: 50000, estimatedMinutes: 25 };
 
   it('201 es una cotización nueva', async () => {
     api.post.mockResolvedValue({ status: 201, data: body });
-    expect((await createQuote('s1', { amount: 50000 })).replaced).toBe(false);
+    expect((await createQuote('s1', input)).replaced).toBe(false);
   });
 
   it('200 es un reemplazo', async () => {
     api.post.mockResolvedValue({ status: 200, data: body });
-    expect((await createQuote('s1', { amount: 50000 })).replaced).toBe(true);
+    expect((await createQuote('s1', input)).replaced).toBe(true);
   });
 });
 
