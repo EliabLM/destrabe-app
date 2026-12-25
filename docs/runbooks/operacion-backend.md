@@ -20,6 +20,17 @@ Las sondas que responden bien no se registran en el log; si una falla (por ejemp
 - Por petición se registra método, ruta (sin query), estado y duración. No se registran cabeceras ni cuerpo.
 - Se ocultan (`[REDACTED]`) los campos `authorization`, `cookie`, `set-cookie`, `x-webhook-token`, `password`, `token`, `accessToken`, `refreshToken`, `secret`, `otp`, `otpCode`, `phone` y `phoneNumber`. Los números de teléfono dentro del texto de un error se enmascaran (`+57******4567`).
 
+## Cobros por devolver
+
+Un cobro aprobado que no confirmó el servicio deja una línea `warn` con `event: "payment_refund_pending"` y su fila en la base (ADR-051). Para listarlos:
+
+```sql
+SELECT id, "paymentId", reference, "transactionId", "receivedAmount", "receivedCurrency", "refundReason", "updatedAt"
+FROM "PaymentAttempt" WHERE status = 'REFUND_PENDING' ORDER BY "updatedAt";
+```
+
+Una línea `payment_unknown_reference` es un aviso con una referencia que no existe: no tiene fila y hay que buscar la transacción en la pasarela.
+
 ## Errores
 
 - 4xx: igual que antes, `{ error, code }`.

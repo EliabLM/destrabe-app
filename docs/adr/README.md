@@ -54,6 +54,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Servicios: vencimiento          | [ADR-024](./ADR-024-expiracion-por-barrido.md)          | Los servicios vencen con un barrido en Postgres                     |
 | Servicios: por confirmar        | [ADR-050](./ADR-050-liberar-al-operador-sin-pago.md)    | Sin la reserva pagada a tiempo, el operador queda libre             |
 | Pagos: hora límite              | [ADR-050](./ADR-050-liberar-al-operador-sin-pago.md)    | No se confirma un pago después de `Payment.dueAt`                   |
+| Pagos: intentos                 | [ADR-051](./ADR-051-intentos-de-pago.md)                | Cada cobro es un intento; el que no confirma queda por devolver     |
 | Servicios, cotizaciones y pagos | [ADR-023](./ADR-023-cambios-de-estado-condicionados.md) | Cada cambio de estado exige el estado de origen                     |
 | Cotizaciones y cercanos         | [ADR-025](./ADR-025-una-cotizacion-por-operador.md)     | Varias ofertas por servicio, una por operador                       |
 | Cotizaciones                    | [ADR-011](./ADR-011-aceptar-con-importe-visto.md)       | Se acepta con el importe que el cliente vio                         |
@@ -62,6 +63,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Cotizaciones y pagos            | [ADR-012](./ADR-012-comision-solo-en-backend.md)        | La comisión se calcula solo en el backend y se fija al aceptar      |
 | Pagos                           | [ADR-048](./ADR-048-solo-la-reserva-por-la-app.md)      | Por la app se paga solo la reserva, con Wompi; reemplaza al ADR-006 |
 | Pagos: pasarela                 | [ADR-049](./ADR-049-mercado-pago-retirado.md)           | Mercado Pago retirado; las columnas `mp*` quedan sin uso            |
+| Pagos: avisos de la pasarela    | [ADR-051](./ADR-051-intentos-de-pago.md)                | El aviso nombra el intento por referencia, no el pago               |
 | Cotizaciones y pagos            | [ADR-048](./ADR-048-solo-la-reserva-por-la-app.md)      | El pago de la reserva confirma el servicio                          |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado del pago sale del backend, no del navegador               |
 
