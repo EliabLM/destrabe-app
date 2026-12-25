@@ -743,7 +743,7 @@ Usar Mapbox con el SDK oficial de React Native (`@rnmapbox/maps`).
 ### ADR-006: Mercado Pago Marketplace como pasarela de pagos
 
 **Fecha:** Junio 2026  
-**Estado:** Aceptado
+**Estado:** Reemplazado por el [ADR-048](../adr/ADR-048-solo-la-reserva-por-la-app.md)
 
 **Contexto:**  
 La plataforma retiene una comisión y transfiere el resto al operador. Se requiere split automático de pagos. El mercado objetivo es Colombia.
