@@ -16,8 +16,10 @@ import {
 } from '../services/paymentSettlement';
 import {
   AlreadyProcessedError,
+  PaymentExpiredError,
   type WebhookHeaders,
 } from '../services/paymentGateway';
+import { isPastDeadline } from '../services/serviceRelease';
 
 type PaymentRequest = AuthedRequest & ValidatedRequest;
 
@@ -181,6 +183,7 @@ paymentsRouter.post(
 
       const status = SIMULATED_STATUS[result];
       if (!(await settlePendingPayment(payment.id, status))) {
+        if (isPastDeadline(payment.dueAt)) throw new PaymentExpiredError();
         throw new AlreadyProcessedError();
       }
 

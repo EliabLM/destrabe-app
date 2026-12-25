@@ -41,6 +41,7 @@ function payment(status = 'PENDING') {
   return {
     id: 'pay-1',
     status,
+    dueAt: new Date(Date.now() + 600_000),
     service: { id: 'svc-1', client: { id: 'cp-1', userId: OWNER } },
   };
 }

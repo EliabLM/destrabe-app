@@ -79,6 +79,13 @@ export class PaymentPendingError extends ConflictError {
   }
 }
 
+export class PaymentExpiredError extends ConflictError {
+  constructor(message = 'Payment deadline passed') {
+    super(message, 'PAYMENT_EXPIRED');
+    this.name = 'PaymentExpiredError';
+  }
+}
+
 export class PaymentGatewayError extends Error {
   status = 502;
   code = 'PAYMENT_GATEWAY_ERROR' as const;

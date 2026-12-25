@@ -429,6 +429,7 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
       amount: 50000,
       commission: 5000,
       operatorAmount: 45000,
+      dueAt: expect.any(String),
     };
 
     const owner = await client.get(`/services/${serviceId}`);

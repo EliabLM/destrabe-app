@@ -24,6 +24,7 @@ import {
 import { notifyClient } from '../lib/notifications';
 import { env } from '../lib/env';
 import { calculateCommission } from '../services/commission';
+import { paymentDeadline } from '../services/serviceRelease';
 import {
   lockActiveAccount,
   lockQuoteAccounts,
@@ -325,14 +326,17 @@ quotesAcceptRouter.post(
             current.amount,
             env.PAYMENT_COMMISSION_RATE,
           );
-          await tx.payment.create({
-            data: {
-              serviceId: service.id,
-              amount: current.amount,
-              commission,
-              operatorAmount,
-              status: 'PENDING',
-            },
+          const reserve = {
+            amount: current.amount,
+            commission,
+            operatorAmount,
+            status: 'PENDING' as const,
+            dueAt: paymentDeadline(),
+          };
+          await tx.payment.upsert({
+            where: { serviceId: service.id },
+            create: { serviceId: service.id, ...reserve },
+            update: reserve,
           });
           return tx.service.findUniqueOrThrow({ where: { id: service.id } });
         });

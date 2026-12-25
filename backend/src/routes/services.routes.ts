@@ -33,6 +33,8 @@ import {
   toClientOperatorView,
   toOperatorPreview,
 } from '../services/serviceAccess';
+import { releaseUnpaidService } from '../services/serviceRelease';
+import { notifyClient } from '../lib/notifications';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
@@ -259,6 +261,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
             amount: true,
             commission: true,
             operatorAmount: true,
+            dueAt: true,
           },
         },
       },
@@ -309,6 +312,42 @@ servicesRouter.get('/:id', async (req, res, next) => {
     next(err);
   }
 });
+
+servicesRouter.post(
+  '/:id/withdraw',
+  requireRole(UserRole.OPERATOR),
+  async (req, res, next) => {
+    try {
+      const serviceId = req.params.id as string;
+      const operatorProfileId = await findOperatorProfileId(
+        (req as AuthedRequest).user!.id,
+      );
+      const service = await prisma.service.findUnique({
+        where: { id: serviceId },
+        select: { status: true, assignedOperatorProfileId: true },
+      });
+      if (
+        !service ||
+        operatorProfileId === null ||
+        service.assignedOperatorProfileId !== operatorProfileId
+      ) {
+        return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
+      }
+
+      const released = await releaseUnpaidService(serviceId, {
+        actor: 'OPERATOR',
+        operatorProfileId,
+      });
+      if (!released) {
+        throw new ConflictError('Service is not awaiting payment');
+      }
+      notifyClient(released, 'operator_withdrew');
+      res.json({ id: released.id, status: released.status });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 servicesRouter.patch(
   '/:id/status',

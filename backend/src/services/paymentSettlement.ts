@@ -3,6 +3,7 @@ import { ConflictError } from '../lib/errors';
 import { prisma } from '../lib/prisma';
 import { lockQuoteAccounts } from './accountDeletion';
 import { moveService } from './serviceMachine';
+import { isPastDeadline } from './serviceRelease';
 
 export async function settlePendingPayment(
   paymentId: string,
@@ -40,7 +41,7 @@ export async function settlePendingPayment(
       operatorProfileId,
     );
     const { count } = await tx.payment.updateMany({
-      where: { id: paymentId, status: 'PENDING' },
+      where: { id: paymentId, status: 'PENDING', dueAt: { gt: new Date() } },
       data: { status },
     });
     if (count !== 1) return false;
@@ -60,11 +61,12 @@ export async function settlePendingPayment(
 export async function reopenFailedPayment(paymentId: string): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const [payment] = await tx.$queryRaw<
-      { status: string; serviceId: string }[]
+      { status: string; serviceId: string; dueAt: Date | null }[]
     >`
-      SELECT status::text AS status, "serviceId" FROM "Payment"
+      SELECT status::text AS status, "serviceId", "dueAt" FROM "Payment"
       WHERE id = ${paymentId} FOR UPDATE`;
     if (payment?.status !== 'FAILED') return false;
+    if (isPastDeadline(payment.dueAt)) return false;
     const service = await tx.service.findUnique({
       where: { id: payment.serviceId },
       select: { status: true },

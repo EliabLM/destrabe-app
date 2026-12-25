@@ -26,6 +26,10 @@ _Avoid_: Oferta, puja
 Servicio con una cotización aceptada y la reserva sin pagar. El operador todavía no sale ni ve los datos del cliente.
 _Avoid_: Servicio reservado, servicio activo
 
+**Hora límite**:
+Momento en que vence el plazo para pagar la reserva: 10 minutos después de aceptar. Si pasa sin pago, el operador queda libre y la solicitud vuelve a recibir cotizaciones.
+_Avoid_: Vencimiento (es el de la solicitud), expiración del pago
+
 **Servicio activo**:
 Servicio con la reserva pagada, que el operador va a atender o está atendiendo.
 

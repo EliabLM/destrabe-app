@@ -1,6 +1,6 @@
 # ADR-024: los servicios vencen con un barrido en Postgres
 
-**Fecha:** 18 de noviembre de 2026 (#14, #26)
+**Fecha:** 18 de noviembre de 2026 (#14, #26); ampliado el 26 de diciembre de 2026 (#233)
 **Estado:** Aceptado
 **Aplica a:** `backend/src/jobs/serviceExpiry.job.ts`, `backend/src/bootstrap.ts` y `SERVICE_EXPIRY_SWEEP_SECONDS`
 
@@ -15,6 +15,7 @@ El proceso de la API ejecuta un `UPDATE` periódico que cancela los servicios `P
 - La misma `expiresAt` vale para los dos estados: un servicio con cotizaciones también se cancela si el cliente no acepta ninguna a tiempo.
 - `pg_try_advisory_xact_lock` deja que barra una sola réplica a la vez.
 - El cliente se notifica después de guardar el cambio, para no avisar de algo que se revirtió.
+- Desde #233, cada pasada primero libera los servicios por confirmar con la hora límite vencida (ADR-050) y después vence las solicitudes. Así una solicitud recién liberada no se cancela con su `expiresAt` anterior.
 
 ## Consecuencias
 

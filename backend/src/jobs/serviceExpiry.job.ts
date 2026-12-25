@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
 import { notifyClient } from '../lib/notifications';
 import { canTransition } from '../services/serviceMachine';
+import { releaseUnpaidService } from '../services/serviceRelease';
 import { startPeriodicJob, type PeriodicJob } from './periodic';
 
 const log = logger.child({ module: 'serviceExpiry' });
@@ -41,11 +42,41 @@ export async function expireOverdueServices(): Promise<number> {
   return expired.length;
 }
 
+export async function releaseOverdueServices(
+  now: Date = new Date(),
+): Promise<number> {
+  const due = await prisma.$queryRaw<{ serviceId: string }[]>`
+    SELECT p."serviceId" FROM "Payment" AS p
+    JOIN "Service" AS s ON s.id = p."serviceId"
+    WHERE s.status = 'AWAITING_PAYMENT'::"ServiceStatus"
+      AND p.status IN ('PENDING'::"PaymentStatus", 'FAILED'::"PaymentStatus")
+      AND (p."dueAt" IS NULL OR p."dueAt" <= ${now})
+  `;
+
+  let released = 0;
+  for (const { serviceId } of due) {
+    const service = await releaseUnpaidService(serviceId, {
+      actor: 'system',
+      now,
+      dueOnly: true,
+    });
+    if (!service) continue;
+    released += 1;
+    notifyClient(service, 'payment_expired');
+  }
+  return released;
+}
+
+export async function sweepServices(): Promise<void> {
+  await releaseOverdueServices();
+  await expireOverdueServices();
+}
+
 export type ServiceExpirySweeper = PeriodicJob;
 
 export function startServiceExpirySweeper(
   intervalMs: number,
-  run: () => Promise<unknown> = expireOverdueServices,
+  run: () => Promise<unknown> = sweepServices,
 ): ServiceExpirySweeper {
   return startPeriodicJob(
     intervalMs,

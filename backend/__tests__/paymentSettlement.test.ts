@@ -56,7 +56,11 @@ describe('settlePendingPayment', () => {
       true,
     );
     expect(m.updateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', status: 'PENDING' },
+      where: {
+        id: 'pay-1',
+        status: 'PENDING',
+        dueAt: { gt: expect.any(Date) },
+      },
       data: { status: 'CONFIRMED' },
     });
     expect(m.serviceUpdateMany).toHaveBeenCalledWith({
@@ -139,9 +143,23 @@ describe('settlePendingPayment', () => {
   });
 });
 
+const inTenMinutes = () => new Date(Date.now() + 600_000);
+
 describe('reopenFailedPayment (#81, #231)', () => {
+  it('devuelve false si la hora límite ya pasó (#233)', async () => {
+    m.queryRaw.mockResolvedValue([
+      { status: 'FAILED', serviceId: 'svc-1', dueAt: new Date(Date.now() - 1) },
+    ]);
+    m.serviceFindUnique.mockResolvedValue({ status: 'AWAITING_PAYMENT' });
+
+    await expect(reopenFailedPayment('pay-1')).resolves.toBe(false);
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
   it('reabre un pago FAILED de un servicio por confirmar, sin tocar importes', async () => {
-    m.queryRaw.mockResolvedValue([{ status: 'FAILED', serviceId: 'svc-1' }]);
+    m.queryRaw.mockResolvedValue([
+      { status: 'FAILED', serviceId: 'svc-1', dueAt: inTenMinutes() },
+    ]);
     m.serviceFindUnique.mockResolvedValue({ status: 'AWAITING_PAYMENT' });
 
     await expect(reopenFailedPayment('pay-1')).resolves.toBe(true);
@@ -161,7 +179,9 @@ describe('reopenFailedPayment (#81, #231)', () => {
   it.each(['CANCELLED', 'ACTIVE'])(
     'devuelve false si el servicio está %s',
     async (status) => {
-      m.queryRaw.mockResolvedValue([{ status: 'FAILED', serviceId: 'svc-1' }]);
+      m.queryRaw.mockResolvedValue([
+        { status: 'FAILED', serviceId: 'svc-1', dueAt: inTenMinutes() },
+      ]);
       m.serviceFindUnique.mockResolvedValue({ status });
 
       await expect(reopenFailedPayment('pay-1')).resolves.toBe(false);
