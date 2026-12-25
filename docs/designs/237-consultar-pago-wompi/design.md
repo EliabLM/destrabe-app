@@ -22,11 +22,14 @@
 
 - `claimCheck(reference, minIntervalMs, now)`: en una transacción busca el intento, bloquea su pago (`FOR UPDATE`, ADR-051) y, si el intento no tiene `transactionId`, está `PENDING` o `CLOSED` y `checkedAt` es nulo o anterior a `now - minIntervalMs`, fija `checkedAt = now`. Devuelve si se puede consultar.
 - `checkAttempt(reference, { transactionId?, minIntervalMs, gateway, now })`: si `claimCheck` lo permite, llama a `findTransactions` y pasa cada resultado con la misma referencia a `settleNotice`.
-- `checkOpenAttempts(now, gateway)`: lista los intentos de REQ-CW-004 y llama a `checkAttempt` para cada uno; captura y registra los fallos.
+- `checkAttempt` aplica primero las transacciones aprobadas.
+- `checkOpenAttempts({ clock, gateway, signal })`: lista los intentos de REQ-CW-004 (abiertos y ventana tardía) y los reparte entre `PAYMENT_CHECK_CONCURRENCY` trabajadores; cada consulta lee `clock()` para `checkedAt`. Captura y registra los fallos; con la señal abortada deja de tomar intentos.
+- `checkInBackground` y `waitForBackgroundChecks`: la página responde y la consulta sigue en segundo plano; el apagado la espera.
 
 ## D5 — Rutas y proceso de fondo
 
-- `GET /payments/return/:reference` en `payments.routes.ts`: valida el `id`, llama a `checkAttempt` con 5 s de intervalo, captura los errores (`payment_check_failed`) y responde la página fija en HTML.
+- `GET /payments/return/:reference` en `payments.routes.ts`: valida el `id`, responde la página fija en HTML y después llama a `checkInBackground` con 5 s de intervalo.
+- `startPeriodicJob` pasa a cada pasada una señal que `stop()` aborta. `server.ts` agrega el paso `payment-return-checks`.
 - `jobs/paymentCheck.job.ts` con `startPeriodicJob` cada 15 s. `startServer` lo arranca solo con Wompi y `server.ts` lo detiene en `steps` antes de cerrar Prisma.
 
 ## D6 — Migración
