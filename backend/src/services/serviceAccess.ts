@@ -1,7 +1,7 @@
 import { PaymentStatus, ServiceStatus } from '@destrabe/shared';
 
 const COORD_DECIMALS = 3;
-const COORD_FACTOR = 10 ** COORD_DECIMALS;
+export const COORD_FACTOR = 10 ** COORD_DECIMALS;
 
 export function roundCoord(value: number): number;
 export function roundCoord(value: number | null): number | null;
