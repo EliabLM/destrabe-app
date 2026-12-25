@@ -53,14 +53,14 @@ paymentsRouter.post(
         return res.status(403).json({ error: 'Forbidden', code: 'FORBIDDEN' });
       }
 
-      const { reference, amount, currency } = await openPaymentAttempt(
-        payment.id,
-      );
+      const { attempt, dueAt } = await openPaymentAttempt(payment.id);
+      const { reference, amount, currency } = attempt;
       const gateway = getPaymentGateway();
       const gatewayResult = await gateway.initPayment({
         reference,
         amount,
         currency,
+        expiresAt: dueAt,
       });
 
       res.json({
