@@ -1,0 +1,8 @@
+GET /quotes/estimate?amount=50000
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "amount": 50000,
+  "commission": 5000,
+  "operatorAmount": 45000
+}
