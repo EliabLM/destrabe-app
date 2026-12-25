@@ -73,4 +73,36 @@ describe('textos legales (REQ-LEG-001, REQ-LEG-002)', () => {
       'de sus solicitudes, las direcciones, la descripción y la foto',
     );
   });
+
+  it('la versión vigente es la del modelo con reserva (REQ-LEG-243)', () => {
+    expect(TERMS_VERSION).toBe('2026-12-25');
+  });
+
+  it.each(['privacidad', 'terminos'] as const)(
+    '%s no dice que Destrabe transfiere el pago (REQ-LEG-241)',
+    (slug) => {
+      const text = doc(slug).toLowerCase();
+      expect(text).not.toMatch(/transfier/);
+      expect(text).not.toMatch(/retiene/);
+    },
+  );
+
+  it('los términos explican la reserva, el plazo y el pago directo (REQ-LEG-241, REQ-LEG-242)', () => {
+    const text = doc('terminos');
+    expect(text).toContain('reserva');
+    expect(text).toContain('10 minutos');
+    expect(text).toContain('directamente al operador');
+  });
+
+  it.each(['privacidad', 'terminos'] as const)(
+    '%s dice cuándo se comparten los datos (REQ-LEG-242)',
+    (slug) => {
+      const text = doc(slug);
+      expect(text).toContain('confirma el pago de la reserva');
+    },
+  );
+
+  it('los términos cubren el servicio por confirmar al eliminar la cuenta (REQ-LEG-244)', () => {
+    expect(doc('terminos')).toContain('por confirmar');
+  });
 });
