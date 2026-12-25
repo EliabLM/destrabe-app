@@ -93,10 +93,10 @@ export function toClientOperatorView(
   payment: { status: string } | null | undefined,
 ) {
   if (!operator) return null;
-  const view = { name: operator.user.name, truckType: operator.truckType };
-  if (!isReservePaid(payment)) return view;
+  if (!isReservePaid(payment)) return { truckType: operator.truckType };
   return {
-    ...view,
+    name: operator.user.name,
+    truckType: operator.truckType,
     phoneNumber: operator.user.phoneNumber,
     licensePlate: operator.licensePlate,
   };
