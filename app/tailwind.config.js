@@ -33,7 +33,11 @@ module.exports = {
         destructive: pair('destructive'),
         info: pair('info'),
         success: pair('success'),
-        warning: pair('warning'),
+        warning: {
+          ...pair('warning'),
+          border: color('warning-border'),
+          strong: color('warning-strong'),
+        },
         neutral: pair('neutral'),
         danger: pair('danger'),
       },

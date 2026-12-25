@@ -28,6 +28,7 @@ const CODE_MESSAGES: Record<string, string> = {
   FORBIDDEN: 'No tiene permiso para hacer esto.',
   UNAUTHORIZED: 'Su sesión expiró. Inicie sesión de nuevo.',
   PAYMENT_PENDING: 'El pago debe confirmarse antes de completar el servicio.',
+  PAYMENT_EXPIRED: 'Se venció el plazo para pagar la reserva.',
   ALREADY_PROCESSED: 'Este pago ya fue procesado.',
   PAYMENT_GATEWAY_ERROR:
     'No pudimos comunicarnos con la pasarela de pagos. Inténtelo en unos minutos.',

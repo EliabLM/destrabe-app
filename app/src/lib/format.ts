@@ -19,15 +19,20 @@ export function formatCop(amount: number): string {
   return `${amount < 0 && rounded > 0 ? '-' : ''}$${digits}`;
 }
 
+export function formatTime(iso: string): string {
+  const date = new Date(iso);
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
 export function formatDate(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   if (date.toDateString() !== now.toDateString()) {
     return `${date.getDate()}-${MONTHS[date.getMonth()]}-${date.getFullYear()}`;
   }
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `Hoy · ${hours % 12 || 12}:${minutes} ${hours < 12 ? 'a. m.' : 'p. m.'}`;
+  return `Hoy · ${formatTime(iso)}`;
 }
 
 export function formatDistance(km: number): string {

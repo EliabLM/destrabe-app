@@ -64,7 +64,7 @@ export function ClientStack() {
       <Stack.Screen
         name="Payment"
         component={PaymentScreen}
-        options={{ title: 'Pago' }}
+        options={{ title: 'Pagar la reserva' }}
       />
     </Stack.Navigator>
   );

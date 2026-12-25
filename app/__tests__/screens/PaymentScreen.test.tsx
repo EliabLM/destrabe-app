@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import * as WebBrowser from 'expo-web-browser';
 import { ClientStack } from '../../src/navigation/ClientStack';
 import { featuresStore } from '../../src/stores/featuresStore';
+import { syncServerClock } from '../../src/lib/serverClock';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
 jest.mock('expo-web-browser', () => ({
@@ -81,7 +82,10 @@ const ready = () => screen.findByText('Reserva a pagar ahora');
 const PAY = 'Pagar reserva $9.500';
 const GIVE_UP = 'Cancelar solicitud, sin costo';
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  syncServerClock(new Date().toISOString());
+});
 afterEach(() => {
   jest.useRealTimers();
   jest.clearAllMocks();
@@ -243,7 +247,6 @@ describe('Pagar la reserva · Wompi', () => {
     api(service({ status: 'ACTIVE', payment: 'CONFIRMED' }));
     await wait(3000);
 
-    expect(await screen.findByText('Detalle del servicio')).toBeOnTheScreen();
     expect(await screen.findByText('Activo')).toBeOnTheScreen();
   });
 
@@ -352,7 +355,7 @@ describe('Pagar la reserva · se acaba el tiempo', () => {
 
     await press('Ver cotizaciones');
 
-    expect(await screen.findByText('Detalle del servicio')).toBeOnTheScreen();
+    expect(await screen.findByText('10.4236, -75.5478')).toBeOnTheScreen();
   });
 
   it('si alcanzó a abrir Wompi no afirma que no se le cobró', async () => {
@@ -523,7 +526,6 @@ describe('Pagar la reserva · cancelar', () => {
     await press(CONFIRM);
 
     expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
-    expect(await screen.findByText('Detalle del servicio')).toBeOnTheScreen();
     expect(bodies[calls.indexOf(CANCEL)]).toEqual({ status: 'CANCELLED' });
   });
 

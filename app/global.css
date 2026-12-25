@@ -32,6 +32,8 @@
     --success-foreground: 148 75% 24%; /* #0F6B3A */
     --warning: 42 100% 91%; /* #FFF1D1 */
     --warning-foreground: 37 100% 24%; /* #7A4B00 */
+    --warning-border: 39 77% 60%; /* #E8B04B */
+    --warning-strong: 22 92% 37%; /* #B54708 */
     --neutral: 210 16% 93%; /* #E9ECEF */
     --neutral-foreground: 217 19% 27%; /* #374151 */
     --danger: 4 87% 94%; /* #FDE4E2 */
