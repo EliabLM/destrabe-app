@@ -4,11 +4,9 @@ import {
 } from '@destrabe/shared';
 import { api } from './api';
 
-export async function listActiveOperatorServices(): Promise<
-  OperatorServiceItem[]
-> {
+export async function listOperatorServices(): Promise<OperatorServiceItem[]> {
   const res = await api.get('/api/operator/services', {
-    params: { status: 'ACTIVE' },
+    params: { limit: 100 },
   });
   return listOperatorServicesResponseSchema.parse(res.data).items;
 }

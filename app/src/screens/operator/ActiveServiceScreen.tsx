@@ -1,48 +1,75 @@
-import React, { useCallback, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { CircleAlert, Truck } from 'lucide-react-native';
-import type { OperatorServiceItem } from '@destrabe/shared';
+import {
+  Check,
+  CircleAlert,
+  CircleX,
+  Hourglass,
+  Phone,
+  Route,
+  Truck,
+  WifiOff,
+} from 'lucide-react-native';
+import { OperatorAmounts } from '../../components/OperatorAmounts';
+import { ReserveCountdown } from '../../components/ReserveCountdown';
 import { Alert } from '../../components/ui/alert';
 import { AlertDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { EmptyState } from '../../components/ui/empty-state';
+import { Icon } from '../../components/ui/icon';
 import { SkeletonCard } from '../../components/ui/skeleton';
 import { StatusBadge } from '../../components/ui/status-badge';
 import { Text } from '../../components/ui/text';
-import { listActiveOperatorServices } from '../../lib/apiOperatorServices';
-import { getService, updateServiceStatus } from '../../lib/apiServices';
-import { formatCop } from '../../lib/format';
+import {
+  checkWaiting,
+  loadActive,
+  type Active,
+  type Ending,
+} from '../../lib/activeService';
+import { updateServiceStatus } from '../../lib/apiServices';
+import { formatDistance, formatTime } from '../../lib/format';
 import { canCompleteService } from '../../lib/paymentFlow';
+import { formatMobile, mobileDigits } from '../../lib/phone';
 import { serviceTypeLabel } from '../../lib/status';
-import { nextStep, toUserMessage } from '../../lib/userMessage';
+import { useCountdown } from '../../lib/useCountdown';
+import { usePolling } from '../../lib/usePolling';
+import {
+  nextStep,
+  OFFLINE_MESSAGE,
+  toUserMessage,
+} from '../../lib/userMessage';
 import type { OperatorTabParamList } from '../../navigation/OperatorTabs';
 import { useFeature } from '../../stores/featuresStore';
-import type { ServiceItem } from '../../stores/servicesStore';
 
 type Nav = BottomTabNavigationProp<OperatorTabParamList, 'Activo'>;
 
-interface Active {
-  service: OperatorServiceItem;
-  payment: ServiceItem['payment'];
-}
+const POLL_MS = 5_000;
 
-async function loadActive(): Promise<Active | null> {
-  const service = (await listActiveOperatorServices())[0];
-  if (!service) return null;
-  const { payment } = await getService(service.id);
-  return { service, payment };
-}
+const ENDINGS = {
+  released: {
+    icon: Hourglass,
+    tone: 'warning',
+    title: 'El cliente no pagó a tiempo',
+    description:
+      'Usted quedó libre. La solicitud volvió a recibir cotizaciones; si quiere, puede cotizarla otra vez.',
+  },
+  cancelled: {
+    icon: CircleX,
+    tone: 'danger',
+    title: 'El cliente canceló la solicitud',
+    description:
+      'Fue antes de pagar la reserva, así que no hay servicio. Usted quedó libre para cotizar otros.',
+  },
+} as const;
 
-const place = (
-  address: string | null,
-  lat: number | null,
-  lng: number | null,
-) =>
-  address ??
-  (lat != null && lng != null ? `${lat.toFixed(4)}, ${lng.toFixed(4)}` : null);
+const coordinates = (lat: number, lng: number, decimals: number) =>
+  `${lat.toFixed(decimals)}, ${lng.toFixed(decimals)}`;
+
+const routeUrl = (lat: number, lng: number) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
 
 function Row({ label, values }: { label: string; values: (string | null)[] }) {
   return (
@@ -53,38 +80,212 @@ function Row({ label, values }: { label: string; values: (string | null)[] }) {
   );
 }
 
+function Countdown({ dueAt }: { dueAt: string }) {
+  return (
+    <ReserveCountdown
+      dueAt={dueAt}
+      remaining={useCountdown(dueAt) ?? 0}
+      title="El cliente tiene para pagar"
+      urgentNote={`Si no paga a las ${formatTime(dueAt)}, usted queda libre.`}
+      overNote="Se acabó el plazo. Estamos revisando el pago."
+    />
+  );
+}
+
+function Waiting({ active, error }: { active: Active; error?: unknown }) {
+  const { service, payment, distanceKm } = active;
+  const place = coordinates(service.originLat, service.originLng, 3);
+  const distance =
+    distanceKm === null ? null : formatDistance(distanceKm).replace(/^A/, 'a');
+  return (
+    <ScrollView contentContainerClassName="gap-2.5 p-4">
+      {error ? (
+        <Alert variant="danger" icon={WifiOff} title="No pudimos actualizar.">
+          {toUserMessage(error) === OFFLINE_MESSAGE
+            ? 'Revise su internet. '
+            : 'El servidor no respondió. '}
+          Lo intentamos otra vez en 5 segundos.
+        </Alert>
+      ) : (
+        <Alert variant="warning" icon={Hourglass} title="Todavía no salga.">
+          El cliente aceptó su cotización y está pagando la reserva. Al pagar,
+          verá sus datos y la ubicación exacta.
+        </Alert>
+      )}
+      {payment?.dueAt && <Countdown dueAt={payment.dueAt} />}
+      <Card className="gap-0">
+        <View className="flex-row items-center justify-between gap-2 pb-1.5">
+          <StatusBadge status={service.status} />
+          <View className="flex-row items-center gap-1.5">
+            <ActivityIndicator size="small" className="text-asfalto" />
+            <Text className="text-caption text-muted-foreground">
+              Se actualiza sola
+            </Text>
+          </View>
+        </View>
+        <Row
+          label={serviceTypeLabel(service.type)}
+          values={[service.description]}
+        />
+        <Row
+          label="Ubicación aproximada"
+          values={[distance ? `${place} · ${distance}` : place]}
+        />
+        {service.destLat != null && service.destLng != null && (
+          <Row
+            label="Destino aproximado"
+            values={[coordinates(service.destLat, service.destLng, 3)]}
+          />
+        )}
+        {payment && (
+          <OperatorAmounts
+            payment={payment}
+            note="La comisión la paga el cliente por la app."
+          />
+        )}
+      </Card>
+    </ScrollView>
+  );
+}
+
+function Confirmed({ active }: { active: Active }) {
+  const { service, payment } = active;
+  const { name, phoneNumber } = service.client;
+  const paid = canCompleteService(payment);
+  return (
+    <ScrollView contentContainerClassName="gap-3 p-4">
+      {paid && (
+        <Alert variant="success">Pago confirmado. Ya puede salir.</Alert>
+      )}
+      <Card className="gap-0">
+        <View className="flex-row items-center justify-between gap-2 pb-1.5">
+          <StatusBadge status={service.status} />
+          {payment && (
+            <StatusBadge
+              status={payment.status}
+              kind="payment"
+              label={paid ? 'Reserva pagada' : undefined}
+            />
+          )}
+        </View>
+        <Row label="Cliente" values={[name]} />
+        <Row
+          label="Teléfono"
+          values={[phoneNumber && formatMobile(mobileDigits(phoneNumber))]}
+        />
+        <Row
+          label="Ubicación exacta"
+          values={[
+            service.originAddress,
+            coordinates(service.originLat, service.originLng, 4),
+          ]}
+        />
+        <Row label="Tipo" values={[serviceTypeLabel(service.type)]} />
+        {(service.destAddress || service.destLat != null) && (
+          <Row
+            label="Destino"
+            values={[
+              service.destAddress,
+              service.destLat != null && service.destLng != null
+                ? coordinates(service.destLat, service.destLng, 4)
+                : null,
+            ]}
+          />
+        )}
+        {service.description && (
+          <Row label="Descripción" values={[service.description]} />
+        )}
+        {payment ? (
+          <OperatorAmounts payment={payment} />
+        ) : (
+          <Text className="pt-2.5">Sin pago</Text>
+        )}
+      </Card>
+      <View className="flex-row gap-2">
+        <Button
+          variant="asfalto"
+          className="flex-1"
+          disabled={!phoneNumber}
+          onPress={() => void Linking.openURL(`tel:${phoneNumber}`)}
+        >
+          <Icon
+            as={Phone}
+            className={phoneNumber ? 'text-card' : 'text-disabled-foreground'}
+          />
+          <Text>Llamar</Text>
+        </Button>
+        <Button
+          variant="outline"
+          className="flex-1"
+          onPress={() =>
+            void Linking.openURL(routeUrl(service.originLat, service.originLng))
+          }
+        >
+          <Icon as={Route} />
+          <Text>Cómo llegar</Text>
+        </Button>
+      </View>
+    </ScrollView>
+  );
+}
+
 export default function ActiveServiceScreen() {
   const nav = useNavigation<Nav>();
   const enabled = useFeature('serviciosOperador');
   const [active, setActive] = useState<Active | null>(null);
+  const [ending, setEnding] = useState<Ending | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailure, setLoadFailure] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [completeFailure, setCompleteFailure] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  const turn = useRef(0);
+
+  const waiting =
+    ending === null && active?.service.status === 'AWAITING_PAYMENT';
+  const isWaiting = useRef(waiting);
+  isWaiting.current = waiting;
 
   const fetchActive = useCallback(async () => {
     if (!enabled) {
       setLoading(false);
       return;
     }
+    const mine = ++turn.current;
     setLoading(true);
     setLoadFailure(null);
     setCompleteFailure(null);
     try {
-      setActive(await loadActive());
+      const loaded = await loadActive();
+      if (mine !== turn.current) return;
+      setActive(loaded);
+      setEnding(null);
     } catch (err: unknown) {
+      if (mine !== turn.current) return;
       setLoadFailure(toUserMessage(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, [enabled]);
 
   useFocusEffect(
     useCallback(() => {
-      void fetchActive();
+      if (!isWaiting.current) void fetchActive();
     }, [fetchActive]),
   );
+
+  const refreshWaiting = async () => {
+    if (!active) return;
+    const mine = ++turn.current;
+    try {
+      const result = await checkWaiting(active);
+      if (mine !== turn.current) return;
+      if (typeof result === 'string') setEnding(result);
+      else setActive(result);
+    } catch (err: unknown) {
+      if (mine === turn.current) throw err;
+    }
+  };
+  const pollFailure = usePolling(refreshWaiting, POLL_MS, waiting);
 
   const handleComplete = async (id: string) => {
     setCompleting(true);
@@ -127,6 +328,15 @@ export default function ActiveServiceScreen() {
         />
       );
     }
+    if (ending) {
+      return (
+        <EmptyState
+          {...ENDINGS[ending]}
+          actionLabel="Ver servicios cercanos"
+          onAction={() => nav.navigate('Cercanos')}
+        />
+      );
+    }
     if (!active) {
       return (
         <EmptyState
@@ -139,57 +349,15 @@ export default function ActiveServiceScreen() {
       );
     }
 
+    if (waiting) {
+      return <Waiting active={active} error={pollFailure?.error} />;
+    }
+
     const { service, payment } = active;
     const canComplete = canCompleteService(payment);
     return (
       <>
-        <ScrollView contentContainerClassName="p-4">
-          <Card className="gap-0">
-            <StatusBadge status={service.status} />
-            <Row
-              label="Cliente"
-              values={[service.client.name, service.client.phoneNumber]}
-            />
-            <Row label="Tipo" values={[serviceTypeLabel(service.type)]} />
-            {service.description && (
-              <Row label="Descripción" values={[service.description]} />
-            )}
-            <Row
-              label="Origen"
-              values={[
-                place(
-                  service.originAddress,
-                  service.originLat,
-                  service.originLng,
-                ),
-              ]}
-            />
-            {(service.destAddress || service.destLat != null) && (
-              <Row
-                label="Destino"
-                values={[
-                  place(service.destAddress, service.destLat, service.destLng),
-                ]}
-              />
-            )}
-            {payment ? (
-              <View className="gap-1 pt-2.5">
-                <StatusBadge status={payment.status} kind="payment" />
-                <Text className="text-caption text-muted-foreground">
-                  Usted recibe
-                </Text>
-                <Text className="font-heading text-amount">
-                  {formatCop(payment.operatorAmount)}
-                </Text>
-                <Text className="text-caption text-muted-foreground">
-                  {`Total para el cliente ${formatCop(payment.amount)} · Comisión ${formatCop(payment.commission)}`}
-                </Text>
-              </View>
-            ) : (
-              <Text className="pt-2.5">Sin pago</Text>
-            )}
-          </Card>
-        </ScrollView>
+        <Confirmed active={active} />
 
         <View className="gap-2 p-4">
           {completeFailure && (
@@ -203,6 +371,14 @@ export default function ActiveServiceScreen() {
             disabled={!canComplete}
             onPress={() => void handleComplete(service.id)}
           >
+            <Icon
+              as={Check}
+              className={
+                canComplete && !completing
+                  ? 'text-primary-foreground'
+                  : 'text-disabled-foreground'
+              }
+            />
             <Text>Marcar completado</Text>
           </Button>
           {!canComplete && (
