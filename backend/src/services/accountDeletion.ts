@@ -5,7 +5,7 @@ import { prisma } from '../lib/prisma';
 export class ActiveServiceError extends ConflictError {
   constructor() {
     super(
-      'Tiene un servicio activo; termínelo o cancélelo antes de eliminar su cuenta',
+      'Tiene un servicio activo o por confirmar; termínelo o cancélelo antes de eliminar su cuenta',
       'ACTIVE_SERVICE',
     );
   }
@@ -50,7 +50,7 @@ export async function deleteAccount(userId: string): Promise<void> {
 
     const active = await tx.service.count({
       where: {
-        status: 'ACTIVE',
+        status: { in: ['AWAITING_PAYMENT', 'ACTIVE'] },
         OR: [
           ...(client ? [{ clientProfileId: client.id }] : []),
           ...(operator ? [{ assignedOperatorProfileId: operator.id }] : []),
