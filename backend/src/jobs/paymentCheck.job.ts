@@ -8,7 +8,8 @@ export const PAYMENT_CHECK_EVERY_MS = 15_000;
 
 export function startPaymentCheck(
   intervalMs: number,
-  run: () => Promise<unknown> = () => checkOpenAttempts(),
+  run: (signal: AbortSignal) => Promise<unknown> = (signal) =>
+    checkOpenAttempts({ signal }),
 ): PeriodicJob {
   return startPeriodicJob(
     intervalMs,

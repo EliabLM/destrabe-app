@@ -2,6 +2,7 @@ import { startServer } from './bootstrap';
 import { parseEnv } from './lib/env';
 import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
+import { waitForBackgroundChecks } from './services/paymentCheck';
 import { createShutdown, installShutdownHandlers } from './lib/shutdown';
 
 const running = startServer(parseEnv());
@@ -22,6 +23,10 @@ installShutdownHandlers(
       {
         name: 'payment-check',
         close: () => running.paymentCheck.stop(),
+      },
+      {
+        name: 'payment-return-checks',
+        close: () => waitForBackgroundChecks(),
       },
     ],
     disconnectDb: () => prisma.$disconnect(),

@@ -26,7 +26,10 @@ export interface TransactionQuery {
 export interface PaymentGateway {
   initPayment(charge: PaymentCharge): Promise<InitPaymentResult>;
 
-  findTransactions(query: TransactionQuery): Promise<PaymentNotice[]>;
+  findTransactions(
+    query: TransactionQuery,
+    signal?: AbortSignal,
+  ): Promise<PaymentNotice[]>;
 
   processWebhook(
     payload: unknown,

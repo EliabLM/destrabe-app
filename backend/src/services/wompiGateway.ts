@@ -211,14 +211,14 @@ export class WompiPaymentGateway implements PaymentGateway {
     return notice;
   }
 
-  async findTransactions({
-    reference,
-    transactionId,
-  }: TransactionQuery): Promise<PaymentNotice[]> {
+  async findTransactions(
+    { reference, transactionId }: TransactionQuery,
+    signal?: AbortSignal,
+  ): Promise<PaymentNotice[]> {
     const path = transactionId
       ? `/transactions/${encodeURIComponent(transactionId)}`
       : `/transactions?${new URLSearchParams({ reference })}`;
-    const body = await this.get(path);
+    const body = await this.get(path, signal);
     if (body === null) return [];
 
     const parsed = transactionId
@@ -249,7 +249,8 @@ export class WompiPaymentGateway implements PaymentGateway {
       : WOMPI_API_URL.sandbox;
   }
 
-  private async get(path: string): Promise<unknown> {
+  private async get(path: string, outside?: AbortSignal): Promise<unknown> {
+    const timeout = AbortSignal.timeout(WOMPI_TIMEOUT_MS);
     let res: Response;
     try {
       res = await fetch(`${this.apiUrl()}${path}`, {
@@ -258,7 +259,7 @@ export class WompiPaymentGateway implements PaymentGateway {
           Authorization: `Bearer ${this.config.privateKey}`,
           Accept: 'application/json',
         },
-        signal: AbortSignal.timeout(WOMPI_TIMEOUT_MS),
+        signal: outside ? AbortSignal.any([timeout, outside]) : timeout,
       });
     } catch (err) {
       throw new PaymentGatewayError('Wompi request failed', { cause: err });
