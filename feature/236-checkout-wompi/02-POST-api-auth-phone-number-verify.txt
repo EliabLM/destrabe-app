@@ -1,0 +1,26 @@
+POST /api/auth/phone-number/verify
+Estado: 200
+Enviado: {
+  "phoneNumber": "+573000000001",
+  "code": "[TAPADO]",
+  "acceptedTermsVersion": "2026-12-25"
+}
+Recibido: {
+  "status": true,
+  "token": "***",
+  "user": {
+    "name": "Cliente de prueba",
+    "email": null,
+    "emailVerified": false,
+    "image": null,
+    "createdAt": "2026-12-25T22:07:06.265Z",
+    "updatedAt": "2026-12-25T22:07:40.368Z",
+    "phoneNumber": "+573000000001",
+    "phoneNumberVerified": true,
+    "role": "CLIENT",
+    "termsVersion": null,
+    "termsAcceptedAt": null,
+    "deletedAt": null,
+    "id": "cmy3jjeoo0000ltwghl9dci26"
+  }
+}
