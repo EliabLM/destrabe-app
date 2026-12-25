@@ -1,0 +1,34 @@
+# aceptada: por confirmar
+     servicio     | con_operador |  pago   | amount | commission | operatorAmount 
+------------------+--------------+---------+--------+------------+----------------
+ AWAITING_PAYMENT | t            | PENDING |  95000 |       9500 |          85500
+(1 row)
+
+
+# después de retirarse
+ servicio | con_operador |  pago  | amount | commission | operatorAmount 
+----------+--------------+--------+--------+------------+----------------
+ PENDING  | f            | FAILED |  95000 |       9500 |          85500
+(1 row)
+
+
+# pago confirmado
+ servicio | con_operador |   pago    | amount | commission | operatorAmount 
+----------+--------------+-----------+--------+------------+----------------
+ ACTIVE   | t            | CONFIRMED |  95000 |       9500 |          85500
+(1 row)
+
+
+# plazo vencido
+ servicio | con_operador |  pago  | amount | commission | operatorAmount 
+----------+--------------+--------+--------+------------+----------------
+ PENDING  | f            | FAILED |  95000 |       9500 |          85500
+(1 row)
+
+
+# cliente canceló
+ servicio  | con_operador |  pago  | amount | commission | operatorAmount 
+-----------+--------------+--------+--------+------------+----------------
+ CANCELLED | t            | FAILED |  95000 |       9500 |          85500
+(1 row)
+
