@@ -153,7 +153,7 @@ async function createService(client: Agent): Promise<string> {
 async function quote(operator: Agent, serviceId: string, amount = 50000) {
   const res = await operator
     .post(`/services/${serviceId}/quotes`)
-    .send({ amount });
+    .send({ amount, estimatedMinutes: 20 });
   expect(res.status).toBe(201);
   return res.body.id as string;
 }
