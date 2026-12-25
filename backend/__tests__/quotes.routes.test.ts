@@ -35,7 +35,7 @@ vi.mock('../src/lib/prisma', () => ({
       findMany: m.quoteFindMany,
       create: m.quoteCreate,
     },
-    payment: { create: m.paymentCreate },
+    payment: { upsert: m.paymentCreate },
     $transaction: m.transaction,
   },
 }));
@@ -67,7 +67,7 @@ beforeEach(() => {
         updateMany: m.txServiceUpdateMany,
         findUniqueOrThrow: m.txServiceFindUniqueOrThrow,
       },
-      payment: { create: m.paymentCreate },
+      payment: { upsert: m.paymentCreate },
     }),
   );
 });
@@ -285,7 +285,7 @@ describe('POST /quotes/:id/accept', () => {
     const res = await accept();
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ACTIVE');
-    expect(m.paymentCreate.mock.calls[0]![0].data).toMatchObject({
+    expect(m.paymentCreate.mock.calls[0]![0].create).toMatchObject({
       amount: 50000,
       commission: 5000,
       operatorAmount: 45000,
@@ -346,7 +346,7 @@ describe('POST /quotes/:id/accept', () => {
     m.txQuoteFindUniqueOrThrow.mockResolvedValue({ amount: 30000 });
     m.txServiceFindUniqueOrThrow.mockResolvedValue({ status: 'ACTIVE' });
     expect((await accept(30000)).status).toBe(200);
-    expect(m.paymentCreate.mock.calls[0][0].data.amount).toBe(30000);
+    expect(m.paymentCreate.mock.calls[0][0].create.amount).toBe(30000);
   });
 
   it('#23: la aceptación exige que el servicio no haya vencido', async () => {
@@ -418,7 +418,7 @@ describe('#137: GET /quotes/estimate (neto del operador)', () => {
       .post('/quotes/q-1/accept')
       .send({ expectedAmount: 95001 });
 
-    expect(m.paymentCreate.mock.calls[0][0].data).toMatchObject(body);
+    expect(m.paymentCreate.mock.calls[0][0].create).toMatchObject(body);
   });
 
   it('#240: 400 si el importe es menor que el mínimo', async () => {

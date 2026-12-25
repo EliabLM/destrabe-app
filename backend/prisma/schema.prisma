@@ -137,6 +137,7 @@ model Payment {
   commission     Int
   operatorAmount Int
   status         PaymentStatus @default(PENDING)
+  dueAt          DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 }

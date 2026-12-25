@@ -38,7 +38,7 @@ vi.mock('../src/lib/prisma', () => ({
     },
     operatorProfile: { findUnique: m.operatorFindUnique },
     clientProfile: { upsert: m.clientUpsert },
-    payment: { findUnique: m.paymentFindUnique, create: m.paymentCreate },
+    payment: { findUnique: m.paymentFindUnique, upsert: m.paymentCreate },
     quote: { findUnique: m.quoteFindUnique },
     $queryRaw: m.queryRaw,
     $transaction: m.transaction,
@@ -243,7 +243,7 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
     operatorAmount: 45000,
   };
 
-  it('pide el pago con solo id, status, importes y operatorAmount', async () => {
+  it('pide el pago con id, status, importes y hora límite', async () => {
     as('client-user', 'CLIENT');
     m.serviceFindUnique.mockResolvedValue(svc({ payment: PAYMENT }));
     await request(createApp()).get('/services/svc-1');
@@ -265,6 +265,7 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
             amount: true,
             commission: true,
             operatorAmount: true,
+            dueAt: true,
           },
         },
       },
@@ -501,7 +502,7 @@ describe('POST /quotes/:id/accept — fija el operador asignado', () => {
         quote: {
           findUniqueOrThrow: vi.fn().mockResolvedValue({ amount: 50000 }),
         },
-        payment: { create: m.paymentCreate },
+        payment: { upsert: m.paymentCreate },
       }),
     );
     const res = await request(createApp())
