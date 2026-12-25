@@ -1,0 +1,33 @@
+GET /services/cmy3dykan0004w7wga90hy4if
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3dykan0004w7wga90hy4if",
+  "clientProfileId": "cmy3dyk870001w7wg2rjscwb4",
+  "type": "BREAKDOWN",
+  "status": "AWAITING_PAYMENT",
+  "description": "Solicitud de prueba",
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": "Bogotá, centro",
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3dynry0000ygwgtkxqpj4o",
+  "assignedOperatorProfileId": "cmy3dyk990003w7wgfjha2vja",
+  "expiresAt": "2026-12-26T19:30:55.673Z",
+  "createdAt": "2026-12-25T19:30:55.679Z",
+  "updatedAt": "2026-12-25T19:31:00.483Z",
+  "client": {
+    "id": "cmy3dyk870001w7wg2rjscwb4",
+    "userId": "cmy3dyk780000w7wg9ccjlu9v"
+  },
+  "payment": {
+    "id": "cmy3dyo0a0001ygwgk3t40emj",
+    "status": "FAILED",
+    "amount": 200000,
+    "commission": 20000,
+    "operatorAmount": 180000
+  }
+}
