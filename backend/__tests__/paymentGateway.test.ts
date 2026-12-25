@@ -99,6 +99,17 @@ describe('StubPaymentGateway (REQ-005)', () => {
   });
 });
 
+describe('StubPaymentGateway.findTransactions (#237)', () => {
+  it('no consulta nada y no da resultados', async () => {
+    await expect(
+      new StubPaymentGateway().findTransactions({
+        reference: 'reserva-1',
+        transactionId: 'tx-1',
+      }),
+    ).resolves.toEqual([]);
+  });
+});
+
 describe('getPaymentGateway factory (REQ-005)', () => {
   it('returns StubPaymentGateway when gateway is stub', () => {
     const gateway = getPaymentGateway('stub');

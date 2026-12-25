@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   WompiPaymentGateway,
   eventChecksum,
@@ -7,6 +7,7 @@ import {
 } from '../src/services/wompiGateway';
 import { getPaymentGateway } from '../src/services/paymentFactory';
 import { env } from '../src/lib/env';
+import { PaymentGatewayError } from '../src/services/paymentGateway';
 
 const PUBLISHED_INTEGRITY_SECRET =
   'prod_integrity_Z5mMke9x0k8gpErbDqwrJXMqsI6SFli6';
@@ -18,6 +19,8 @@ const CONFIG = {
   publicKey: 'pub_test_llave-publica',
   integritySecret: 'test_integrity_secreto',
   eventsSecret: 'test_events_secreto',
+  privateKey: 'prv_test_llave-privada',
+  returnUrl: 'https://api.destrabe.test/payments/return',
 };
 
 const sha256 = (text: string) =>
@@ -147,6 +150,7 @@ describe('WompiPaymentGateway.initPayment (#236)', () => {
       'signature:integrity': sha256(
         'reserva-12000000COP2026-12-26T15:10:00.000Ztest_integrity_secreto',
       ),
+      'redirect-url': 'https://api.destrabe.test/payments/return/reserva-1',
     });
     expect(result).toEqual({
       gatewayPaymentId: 'reserva-1',
@@ -154,6 +158,162 @@ describe('WompiPaymentGateway.initPayment (#236)', () => {
     });
     expect(result.redirectUrl).not.toContain(CONFIG.integritySecret);
     expect(result.redirectUrl).not.toContain(CONFIG.eventsSecret);
+    expect(result.redirectUrl).not.toContain(CONFIG.privateKey);
+  });
+});
+
+describe('WompiPaymentGateway.findTransactions (#237)', () => {
+  const fetchMock = vi.fn();
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  function transaction(overrides: Record<string, unknown> = {}) {
+    return {
+      id: '15113-1766762000-00001',
+      reference: 'reserva-1',
+      amount_in_cents: 2000000,
+      currency: 'COP',
+      status: 'APPROVED',
+      payment_method_type: 'NEQUI',
+      ...overrides,
+    };
+  }
+
+  function respond(status: number, body: unknown) {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+  }
+
+  it('consulta la transacción por id con la llave privada en sandbox', async () => {
+    respond(200, { data: transaction() });
+
+    const found = await gateway.findTransactions({
+      reference: 'reserva-1',
+      transactionId: '15113-1766762000-00001',
+    });
+
+    expect(found).toEqual([
+      {
+        reference: 'reserva-1',
+        transactionId: '15113-1766762000-00001',
+        amount: 20000,
+        currency: 'COP',
+        status: 'CONFIRMED',
+      },
+    ]);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      'https://sandbox.wompi.co/v1/transactions/15113-1766762000-00001',
+    );
+    expect(init.method ?? 'GET').toBe('GET');
+    expect(init.headers).toMatchObject({
+      Authorization: `Bearer ${CONFIG.privateKey}`,
+    });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('con la llave de producción consulta en producción', async () => {
+    respond(200, { data: transaction() });
+    const production = new WompiPaymentGateway({
+      ...CONFIG,
+      privateKey: 'prv_prod_llave-privada',
+    });
+
+    await production.findTransactions({
+      reference: 'reserva-1',
+      transactionId: 'tx-1',
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      'https://production.wompi.co/v1/transactions/tx-1',
+    );
+  });
+
+  it('sin id busca por referencia y omite las pendientes y las ajenas', async () => {
+    respond(200, {
+      data: [
+        transaction({ id: 'tx-1', status: 'DECLINED' }),
+        transaction({ id: 'tx-2', status: 'PENDING' }),
+        transaction({ id: 'tx-3', reference: 'reserva-otra' }),
+      ],
+    });
+
+    const found = await gateway.findTransactions({ reference: 'reserva-1' });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      'https://sandbox.wompi.co/v1/transactions?reference=reserva-1',
+    );
+    expect(found).toEqual([
+      expect.objectContaining({ transactionId: 'tx-1', status: 'FAILED' }),
+    ]);
+  });
+
+  it('una transacción de otra referencia no se entrega', async () => {
+    respond(200, { data: transaction({ reference: 'reserva-otra' }) });
+
+    const found = await gateway.findTransactions({
+      reference: 'reserva-1',
+      transactionId: 'tx-1',
+    });
+
+    expect(found).toEqual([]);
+  });
+
+  it('una transacción que Wompi no encuentra no da resultados', async () => {
+    respond(404, { error: { type: 'NOT_FOUND_ERROR' } });
+
+    await expect(
+      gateway.findTransactions({ reference: 'reserva-1', transactionId: 'x' }),
+    ).resolves.toEqual([]);
+  });
+
+  it('el id se codifica en la dirección', async () => {
+    respond(200, { data: [] });
+
+    await gateway.findTransactions({
+      reference: 'reserva-1',
+      transactionId: '../payment_links',
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      'https://sandbox.wompi.co/v1/transactions/..%2Fpayment_links',
+    );
+  });
+
+  it.each([
+    ['un error de Wompi', () => respond(500, { error: 'boom' })],
+    ['un cuerpo sin la forma esperada', () => respond(200, { data: 'x' })],
+    [
+      'centavos que no son pesos enteros',
+      () => respond(200, { data: transaction({ amount_in_cents: 2000050 }) }),
+    ],
+    [
+      'una red caída',
+      () => {
+        fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+        vi.stubGlobal('fetch', fetchMock);
+      },
+    ],
+  ])('%s lanza un error de pasarela sin la llave', async (_name, arrange) => {
+    arrange();
+
+    const result = gateway.findTransactions({
+      reference: 'reserva-1',
+      transactionId: 'tx-1',
+    });
+
+    await expect(result).rejects.toBeInstanceOf(PaymentGatewayError);
+    await result.catch((err: Error) => {
+      expect(String(err.message)).not.toContain(CONFIG.privateKey);
+    });
   });
 });
 
@@ -354,6 +514,8 @@ describe('getPaymentGateway con Wompi (#236)', () => {
       WOMPI_PUBLIC_KEY: CONFIG.publicKey,
       WOMPI_INTEGRITY_SECRET: CONFIG.integritySecret,
       WOMPI_EVENTS_SECRET: CONFIG.eventsSecret,
+      WOMPI_PRIVATE_KEY: CONFIG.privateKey,
+      BETTER_AUTH_URL: 'https://api.destrabe.test/',
     });
     try {
       const result = await getPaymentGateway().initPayment({
@@ -363,6 +525,9 @@ describe('getPaymentGateway con Wompi (#236)', () => {
         expiresAt: new Date('2026-12-26T15:10:00.000Z'),
       });
       expect(result.redirectUrl).toContain('public-key=pub_test_llave-publica');
+      expect(
+        new URL(result.redirectUrl!).searchParams.get('redirect-url'),
+      ).toBe('https://api.destrabe.test/payments/return/reserva-1');
     } finally {
       Object.assign(env, original);
     }
