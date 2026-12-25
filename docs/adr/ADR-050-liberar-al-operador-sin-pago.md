@@ -10,10 +10,10 @@ Desde #231, aceptar deja el servicio por confirmar con el operador apartado. Si 
 
 ## Decisión
 
-- **La hora límite vive en el pago, `Payment.dueAt`.** Aceptar la fija en la hora de aceptar más `PAYMENT_DEADLINE_MINUTES` (10). `GET /services/:id` la entrega dentro de `payment`. Se calcula con `Date` en el backend, no con `NOW()` de Postgres, para que las pruebas controlen el reloj (ADR-041).
+- **La hora límite vive en el pago, `Payment.dueAt`.** Aceptar la fija en la hora de aceptar más `PAYMENT_DEADLINE_MINUTES` (10). `GET /services/:id` la entrega dentro de `payment` al cliente y al operador asignado, también antes del pago, cuando el operador recibe la vista previa más el pago (ADR-021). Se calcula con `Date` en el backend, no con `NOW()` de Postgres, para que las pruebas controlen el reloj (ADR-041).
 - **Liberar es una sola función, `releaseUnpaidService`.** La usan el barrido y el retiro. Bloquea el pago (`FOR UPDATE`), exige el servicio `AWAITING_PAYMENT` y lo mueve con `moveService` a `QUOTED` si hay cotizaciones de otros operadores o a `PENDING` si no. Quita el operador y la cotización aceptada, renueva `expiresAt` con `SERVICE_TIMEOUT_MINUTES`, deja el pago `FAILED` y borra la cotización del operador liberado.
 - **El plazo vence con el barrido de ADR-024.** `releaseOverdueServices` corre antes de vencer las solicitudes, en el mismo intervalo. Libera los servicios por confirmar con el pago `PENDING` o `FAILED` y `dueAt` vencido o vacío. No toma el cerrojo de asesoría: cada liberación exige el estado de origen, así que dos réplicas no liberan dos veces.
-- **El operador asignado se retira con `POST /services/:id/withdraw`.** Otro operador recibe 404 (ADR-022) y un servicio que ya no está por confirmar, 409.
+- **El operador asignado se retira con `POST /services/:id/withdraw`.** Otro operador recibe 404 (ADR-022), igual que el mismo operador después de liberado, porque ya no está asignado. Con el servicio asignado que ya no está por confirmar (pagado o terminado), 409.
 - **Ningún pago se confirma después de la hora límite.** `settlePendingPayment` exige `dueAt` posterior a la hora actual en el mismo `updateMany` que exige `PENDING`, aunque el barrido no haya pasado. La simulación responde 409 `PAYMENT_EXPIRED` y el reintento no reabre un pago vencido.
 - **Aceptar otra vez reutiliza el pago del servicio** (`upsert` por `serviceId`), con los importes de la cotización nueva, `PENDING` y una hora límite nueva.
 
