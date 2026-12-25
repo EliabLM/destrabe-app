@@ -32,11 +32,13 @@ describe('rango del importe (#60)', () => {
     expect(amountRangeMessage(2000000)).toBeNull();
   });
 
-  it('fuera de rango muestra mínimo y máximo', () => {
-    for (const n of [49999, 2000001]) {
-      expect(amountRangeMessage(n)).toContain('$50.000');
-      expect(amountRangeMessage(n)).toContain('$2.000.000');
-    }
+  it('fuera de rango dice el límite que se pasó (#239)', () => {
+    expect(amountRangeMessage(49999)).toBe(
+      'La cotización mínima es de $50.000.',
+    );
+    expect(amountRangeMessage(2000001)).toBe(
+      'La cotización máxima es de $2.000.000.',
+    );
   });
 });
 

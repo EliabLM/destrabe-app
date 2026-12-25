@@ -1,6 +1,11 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, View } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CircleAlert, Inbox, MapPin } from 'lucide-react-native';
 import { MapPicker } from '../../components/MapPicker';
@@ -15,7 +20,7 @@ import { Toast } from '../../components/ui/toast';
 import { getNearbyServices } from '../../lib/apiServices';
 import { formatAgo, formatDistance } from '../../lib/format';
 import { distanceKm } from '../../lib/location';
-import { quoteSuccessMessage } from '../../lib/quoteAmount';
+import { quoteSuccessMessage, WITHDRAWN_MESSAGE } from '../../lib/quoteAmount';
 import { quoteCountLabel } from '../../lib/quoteCount';
 import { nextStep, toUserMessage } from '../../lib/userMessage';
 import type { OperatorTabParamList } from '../../navigation/OperatorTabs';
@@ -31,6 +36,7 @@ const pointKey = ({ lat, lng }: Point) => `${lat},${lng}`;
 
 export default function NearbyServicesScreen() {
   const nav = useNavigation<Nav>();
+  const { params } = useRoute<RouteProp<OperatorTabParamList, 'Cercanos'>>();
   const [origin, setOrigin] = useState<Point | null>(null);
   const [services, setServices] = useState<ServiceItem[] | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
@@ -40,6 +46,13 @@ export default function NearbyServicesScreen() {
   );
   const chosen = useRef('');
   const running = useRef(new Map<string, Promise<void>>());
+
+  const withdrawn = params?.withdrawn;
+  useEffect(() => {
+    if (!withdrawn) return;
+    setSent(WITHDRAWN_MESSAGE);
+    nav.setParams({ withdrawn: undefined });
+  }, [withdrawn, nav]);
 
   const fetchNearby = useCallback(() => {
     if (!origin) return Promise.resolve();

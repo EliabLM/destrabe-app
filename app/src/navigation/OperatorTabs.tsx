@@ -9,7 +9,7 @@ import ActiveServiceScreen from '../screens/operator/ActiveServiceScreen';
 
 export type OperatorTabParamList = {
   Disponible: undefined;
-  Cercanos: undefined;
+  Cercanos: { withdrawn?: boolean } | undefined;
   Activo: undefined;
   Cuenta: undefined;
 };

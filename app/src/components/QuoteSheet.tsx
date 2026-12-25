@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { Route, Wrench } from 'lucide-react-native';
 import {
   QUOTE_AMOUNT_MAX_COP,
   QUOTE_AMOUNT_MIN_COP,
@@ -19,6 +20,7 @@ import type { ServiceItem } from '../stores/servicesStore';
 import { Alert } from './ui/alert';
 import { AlertDialog } from './ui/alert-dialog';
 import { Button } from './ui/button';
+import { Icon } from './ui/icon';
 import { Input } from './ui/input';
 import { Sheet } from './ui/sheet';
 import { Text } from './ui/text';
@@ -49,7 +51,25 @@ function useEstimate(amount: number | null) {
   return result && result.amount === amount ? result.estimate : undefined;
 }
 
-function Estimate({ amount }: { amount: number }) {
+function EstimateRow({ label, value }: { label: string; value?: number }) {
+  return (
+    <View className="flex-row items-center justify-between gap-3">
+      <Text className="text-body-sm text-muted-foreground">{label}</Text>
+      <Text className="font-semibold text-body-sm">
+        {value === undefined ? '—' : formatCop(value)}
+      </Text>
+    </View>
+  );
+}
+
+function estimateNote(amount: number | null, estimate?: QuoteEstimate) {
+  if (amount === null) return 'Escriba el importe para ver lo que recibe.';
+  if (!estimate) return 'Calculando lo que recibe…';
+  const percent = Math.round((estimate.commission * 100) / estimate.amount);
+  return `La comisión (${percent} %) la paga el cliente por la app. Lo demás se lo paga a usted directo.`;
+}
+
+function Estimate({ amount }: { amount: number | null }) {
   const estimate = useEstimate(amount);
   if (estimate === null) {
     return (
@@ -59,24 +79,15 @@ function Estimate({ amount }: { amount: number }) {
     );
   }
   return (
-    <View className="gap-0.5 rounded-md bg-muted p-3.5">
-      {estimate ? (
-        <>
-          <Text className="text-caption text-muted-foreground">
-            Usted recibe
-          </Text>
-          <Text className="font-heading text-amount">
-            {formatCop(estimate.operatorAmount)}
-          </Text>
-          <Text className="text-caption text-muted-foreground">
-            {`Total para el cliente ${formatCop(estimate.amount)} · Comisión ${formatCop(estimate.commission)}`}
-          </Text>
-        </>
-      ) : (
-        <Text className="text-body-sm text-muted-foreground">
-          Calculando lo que recibe…
-        </Text>
-      )}
+    <View className="gap-2 rounded-md bg-muted p-3.5">
+      <EstimateRow label="Comisión" value={estimate?.commission} />
+      <EstimateRow
+        label="Recibe del cliente"
+        value={estimate?.operatorAmount}
+      />
+      <Text className="text-caption text-muted-foreground">
+        {estimateNote(amount, estimate)}
+      </Text>
     </View>
   );
 }
@@ -134,20 +145,28 @@ export function QuoteSheet({
         onClose={onClose}
         dismissible={!submitting}
       >
-        <Text className="text-body-sm text-muted-foreground">
-          {`${serviceTypeLabel(service.type)} · ${service.originLat.toFixed(4)}, ${service.originLng.toFixed(4)}`}
-        </Text>
+        <View className="flex-row items-center gap-1.5">
+          <Icon
+            as={service.type === 'BREAKDOWN' ? Wrench : Route}
+            size={16}
+            className="text-muted-foreground"
+          />
+          <Text className="text-body-sm text-muted-foreground">
+            {`${serviceTypeLabel(service.type)} · ${service.originLat.toFixed(4)}, ${service.originLng.toFixed(4)}`}
+          </Text>
+        </View>
         <Input
           label="Importe *"
           prefix="$"
           help={`Pesos colombianos, sin centavos. Entre ${formatCop(QUOTE_AMOUNT_MIN_COP)} y ${formatCop(QUOTE_AMOUNT_MAX_COP)}.`}
           error={rangeError}
+          placeholder="0"
           value={value === null ? '' : formatCop(value).slice(1)}
           onChangeText={(text) => setAmount(digitsOnly(text).slice(0, 8))}
           keyboardType="number-pad"
           disabled={submitting}
         />
-        {validAmount !== null && <Estimate amount={validAmount} />}
+        {!rangeError && <Estimate amount={validAmount} />}
         <Input
           label="Minutos estimados de llegada"
           value={minutes}

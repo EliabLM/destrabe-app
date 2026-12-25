@@ -11,10 +11,13 @@ export function parseAmount(text: string): number | null {
 }
 
 export function amountRangeMessage(amount: number): string | null {
-  if (amount >= QUOTE_AMOUNT_MIN_COP && amount <= QUOTE_AMOUNT_MAX_COP) {
-    return null;
+  if (amount < QUOTE_AMOUNT_MIN_COP) {
+    return `La cotización mínima es de ${formatCop(QUOTE_AMOUNT_MIN_COP)}.`;
   }
-  return `El importe debe estar entre ${formatCop(QUOTE_AMOUNT_MIN_COP)} y ${formatCop(QUOTE_AMOUNT_MAX_COP)}.`;
+  if (amount > QUOTE_AMOUNT_MAX_COP) {
+    return `La cotización máxima es de ${formatCop(QUOTE_AMOUNT_MAX_COP)}.`;
+  }
+  return null;
 }
 
 export function quoteSuccessMessage(replaced: boolean): {
@@ -26,6 +29,11 @@ export function quoteSuccessMessage(replaced: boolean): {
     text: 'El cliente ya puede verla.',
   };
 }
+
+export const WITHDRAWN_MESSAGE = {
+  title: 'Se retiró del servicio.',
+  text: 'Ya puede cotizar otros.',
+};
 
 export function isOperatorNotAvailable(err: unknown): boolean {
   const response = (

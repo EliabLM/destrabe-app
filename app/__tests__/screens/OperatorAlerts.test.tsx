@@ -198,7 +198,7 @@ describe('Hoja de cotizar', () => {
   it('si no se envió, lo dice y el aviso se quita al reintentar', async () => {
     api({ 'POST /services/s1/quotes': 'offline' });
     await openSheet();
-    await screen.findByText('Usted recibe');
+    await screen.findByText('$85.500');
 
     await press('Enviar cotización');
     expect(alert()).toHaveTextContent(`No se envió su cotización. ${NEXT}`);
@@ -227,13 +227,15 @@ describe('Servicio activo', () => {
     await screen.findByText('Ana Ruiz');
 
     await press('Marcar completado');
-    expect(alert()).toHaveTextContent(
+    expect(screen.getAllByRole('alert').at(-1)).toHaveTextContent(
       'No se completó el servicio. El pago debe confirmarse antes de completar el servicio.',
     );
 
     api({ 'PATCH /services/s1/status': 'pending' });
     await press('Marcar completado');
-    noAlert();
+    expect(
+      screen.queryByText(/No se completó el servicio\./),
+    ).not.toBeOnTheScreen();
   });
 
   it('al reintentar la carga completa se limpia y se ve la carga', async () => {

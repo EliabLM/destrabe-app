@@ -15,9 +15,18 @@ const URGENT_MS = 2 * 60_000;
 interface ReserveCountdownProps {
   dueAt: string;
   remaining: number;
+  title?: string;
+  urgentNote?: string;
+  overNote?: string;
 }
 
-export function ReserveCountdown({ dueAt, remaining }: ReserveCountdownProps) {
+export function ReserveCountdown({
+  dueAt,
+  remaining,
+  title = 'Tiempo para pagar la reserva',
+  urgentNote,
+  overNote,
+}: ReserveCountdownProps) {
   const urgent = remaining < URGENT_MS;
   const tone = urgent && 'text-warning-foreground';
   const left = Math.min(100, (remaining / DEADLINE_MS) * 100);
@@ -27,10 +36,13 @@ export function ReserveCountdown({ dueAt, remaining }: ReserveCountdownProps) {
       <View className="flex-row items-center gap-2">
         <Icon as={Clock} className={cn(tone)} />
         <Text className={cn('font-semibold text-overline uppercase', tone)}>
-          Tiempo para pagar la reserva
+          {title}
         </Text>
       </View>
-      <Text className={cn('font-heading-black text-countdown', tone)}>
+      <Text
+        role="timer"
+        className={cn('font-heading-black text-countdown', tone)}
+      >
         {formatCountdown(remaining)}
       </Text>
       <View className="h-1.5 overflow-hidden rounded-full bg-secondary">
@@ -41,9 +53,10 @@ export function ReserveCountdown({ dueAt, remaining }: ReserveCountdownProps) {
       </View>
       <Text className="text-caption text-muted-foreground">
         {remaining === 0
-          ? `Venció a las ${time}`
+          ? (overNote ?? `Venció a las ${time}`)
           : urgent
-            ? `Vence a las ${time} Si vence, el operador queda libre.`
+            ? (urgentNote ??
+              `Vence a las ${time} Si vence, el operador queda libre.`)
             : `Vence a las ${time}`}
       </Text>
     </Card>

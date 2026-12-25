@@ -1,8 +1,8 @@
 # ADR-033: una referencia corta el segundo toque
 
-**Fecha:** 7 de diciembre de 2026 (#133; #137 y #138 la repiten)
+**Fecha:** 7 de diciembre de 2026 (#133; #137, #138 y #239 la repiten)
 **Estado:** Aceptado
-**Aplica a:** `NewServiceScreen`, `OperatorProfileScreen`, `OperatorInvitationScreen` y `QuoteSheet`, en `app/src`
+**Aplica a:** `NewServiceScreen`, `OperatorProfileScreen`, `OperatorInvitationScreen`, `QuoteSheet` y el retiro en `ActiveServiceScreen`, en `app/src`
 
 ## Contexto
 

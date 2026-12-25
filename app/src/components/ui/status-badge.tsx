@@ -38,10 +38,15 @@ const VARIANTS: Record<
 interface StatusBadgeProps {
   status: string;
   kind?: 'service' | 'payment';
+  label?: string;
 }
 
-export function StatusBadge({ status, kind = 'service' }: StatusBadgeProps) {
-  const { label, variant } = statusStyle(kind, status);
+export function StatusBadge({
+  status,
+  kind = 'service',
+  label,
+}: StatusBadgeProps) {
+  const { label: statusLabel, variant } = statusStyle(kind, status);
   const colors = VARIANTS[variant];
   return (
     <View
@@ -52,7 +57,7 @@ export function StatusBadge({ status, kind = 'service' }: StatusBadgeProps) {
     >
       <View className={cn('size-2 rounded-full', colors.dot)} />
       <Text className={cn('font-semibold text-caption', colors.text)}>
-        {label}
+        {label ?? statusLabel}
       </Text>
     </View>
   );
