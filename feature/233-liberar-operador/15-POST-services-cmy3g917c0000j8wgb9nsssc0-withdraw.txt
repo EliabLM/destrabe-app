@@ -1,0 +1,7 @@
+POST /services/cmy3g917c0000j8wgb9nsssc0/withdraw
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3g917c0000j8wgb9nsssc0",
+  "status": "PENDING"
+}
