@@ -1,0 +1,6 @@
+select status, amount, commission, "mpPaymentId" from "Payment";
+
+ status  | amount | commission | mpPaymentId 
+---------+--------+------------+-------------
+ PENDING |  80000 |       8000 | 
+(1 row)
