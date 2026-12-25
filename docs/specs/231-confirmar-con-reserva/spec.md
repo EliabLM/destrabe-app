@@ -18,7 +18,7 @@ Escenario: aceptar
 
 - La simulación aprobada y el webhook confirmado pasan el pago a `CONFIRMED` y el servicio de `AWAITING_PAYMENT` a `ACTIVE`, en una transacción.
 - Si el servicio ya no está `AWAITING_PAYMENT`, no cambia nada y se responde 409.
-- `PATCH /services/:id/status` no lleva a `ACTIVE` desde ningún estado: responde 409 a cualquier usuario.
+- `PATCH /services/:id/status` no lleva a `ACTIVE` desde ningún estado. El cliente dueño recibe 409; el operador asignado y el admin reciben 403 (la ruta los rechaza antes de mirar la transición, porque el operador solo puede pedir `COMPLETED` y el admin no cambia estados); quien no es parte del servicio recibe 404.
 
 ## REQ-CR-003: se cobra la reserva
 
@@ -33,7 +33,7 @@ Escenario: aceptar
 
 - `PATCH /services/:id/status` con `CANCELLED` sobre un `AWAITING_PAYMENT`: solo el cliente dueño, sin flag. El servicio queda `CANCELLED` y el pago `PENDING` o `FAILED` queda `FAILED`, en una transacción.
 - El operador asignado no cancela un servicio por confirmar (403); retirarse es de #233.
-- Un servicio `ACTIVE` ya no se cancela (409), con o sin `reintentoPago`: después de la migración todos tienen el pago confirmado y cancelar un servicio pagado es del spec #228.
+- Un servicio `ACTIVE` ya no se cancela, con o sin `reintentoPago` (409 al cliente dueño, 403 al operador asignado y al admin): después de la migración todos tienen el pago confirmado y cancelar un servicio pagado es del spec #228.
 
 ```gherkin
 Escenario: cancelación y confirmación cruzadas
@@ -45,7 +45,7 @@ Escenario: cancelación y confirmación cruzadas
 
 ## REQ-CR-006: por confirmar no se completa y bloquea eliminar la cuenta
 
-- Completar un `AWAITING_PAYMENT` responde 409.
+- Completar un `AWAITING_PAYMENT` responde 409 al operador asignado y al cliente dueño; el admin recibe 403.
 - `DELETE /api/me` responde 409 `ACTIVE_SERVICE` si el cliente o el operador tienen un servicio `AWAITING_PAYMENT`, igual que con uno `ACTIVE`.
 
 ## REQ-CR-007: migración

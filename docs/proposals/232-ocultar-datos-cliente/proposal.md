@@ -10,7 +10,7 @@ Con el servicio por confirmar (#231), `GET /api/operator/services` sigue entrega
 
 - Mientras el pago de la reserva no esté confirmado, el operador asignado ve en el detalle y en su lista la misma vista aproximada de antes de ser elegido, más los importes. Aplica al servicio por confirmar y a uno cancelado que nunca se pagó.
 - Con el pago confirmado, el operador ve lo que veía al ser asignado.
-- El detalle del cliente trae un bloque `operator`: antes del pago, solo nombre y tipo de grúa; con el pago confirmado, también teléfono y placa.
+- El detalle del cliente trae un bloque `operator`: antes del pago, solo el tipo de grúa; con el pago confirmado, también nombre, teléfono y placa. Las cotizaciones del cliente dejan de traer la placa.
 - La app no falla cuando esos datos no vienen.
 - Se corrige la frase del spec de #231 sobre el 409: el operador y el admin reciben 403.
 

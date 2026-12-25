@@ -12,11 +12,11 @@ Sin pago confirmado responde `{ ...toOperatorPreview(service), payment }`. Con p
 
 ## D3 — Lista del operador
 
-La consulta trae `payment.status` y el mapeo oculta los campos con `maskUnpaid`. La forma de `operatorServiceItemSchema` no cambia.
+La consulta trae `payment.status` y el mapeo oculta los campos con `maskUnpaidListItem`. La forma de `operatorServiceItemSchema` no cambia.
 
 ## D4 — Detalle del cliente
 
-La consulta suma `assignedOperator` con `truckType`, `licensePlate` y `user.name`/`phoneNumber`. `toClientOperatorView` arma `operator` con la lista de campos de D1 y se quita `assignedOperator` del resultado.
+La consulta suma `assignedOperator` con `truckType`, `licensePlate` y `user.name`/`phoneNumber`. `toClientOperatorView` arma `operator` con la lista de campos de D1; `GET /services/:id/quotes` deja de pedir la placa y se quita `assignedOperator` del resultado.
 
 ## D5 — App
 

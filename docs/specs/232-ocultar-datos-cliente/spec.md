@@ -29,7 +29,7 @@ Con el pago `CONFIRMED` el operador asignado recibe lo de hoy: el servicio compl
 
 ## REQ-OD-004: el cliente ve al operador
 
-`GET /services/:id` del dueño y del admin trae `operator`: `null` sin operador asignado; con el pago sin confirmar, `{ name, truckType }`; con el pago `CONFIRMED`, también `phoneNumber` y `licensePlate`.
+`GET /services/:id` del dueño y del admin trae `operator`: `null` sin operador asignado; con el pago sin confirmar, `{ truckType }`; con el pago `CONFIRMED`, también `name`, `phoneNumber` y `licensePlate`. La lista de cotizaciones del cliente (`GET /services/:id/quotes`) no trae la placa.
 
 ## REQ-OD-005: la app
 
