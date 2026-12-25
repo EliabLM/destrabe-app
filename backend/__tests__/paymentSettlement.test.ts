@@ -162,7 +162,11 @@ describe('settleNotice (#234)', () => {
 
     await expect(settleNotice(NOTICE)).resolves.toBeNull();
     expect(m.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ event: 'payment_unknown_reference' }),
+      expect.objectContaining({
+        event: 'payment_unknown_reference',
+        amount: 20000,
+        currency: 'COP',
+      }),
       expect.any(String),
     );
   });

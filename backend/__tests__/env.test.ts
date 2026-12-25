@@ -353,3 +353,68 @@ describe('parseEnv — CORS_ORIGIN (cambio-008 T1)', () => {
     expect(env.CORS_ORIGIN).toBe('*');
   });
 });
+
+describe('parseEnv — Wompi (#236)', () => {
+  const SANDBOX = {
+    WOMPI_PUBLIC_KEY: 'pub_test_marcador',
+    WOMPI_INTEGRITY_SECRET: 'test_integrity_marcador',
+    WOMPI_EVENTS_SECRET: 'test_events_marcador',
+  };
+  const base = {
+    NODE_ENV: 'development',
+    BETTER_AUTH_SECRET: 'a'.repeat(32),
+    BETTER_AUTH_URL: 'http://localhost:3000',
+    PAYMENT_GATEWAY: 'wompi',
+  };
+
+  it('arranca con las tres llaves de sandbox y sin el token del stub', () => {
+    const env = parseEnv({ ...base, ...SANDBOX });
+
+    expect(env.PAYMENT_GATEWAY).toBe('wompi');
+    expect(env.WOMPI_PUBLIC_KEY).toBe(SANDBOX.WOMPI_PUBLIC_KEY);
+  });
+
+  it('arranca con las tres llaves de producción', () => {
+    expect(() =>
+      parseEnv({
+        ...base,
+        WOMPI_PUBLIC_KEY: 'pub_prod_marcador',
+        WOMPI_INTEGRITY_SECRET: 'prod_integrity_marcador',
+        WOMPI_EVENTS_SECRET: 'prod_events_marcador',
+      }),
+    ).not.toThrow();
+  });
+
+  it.each(Object.keys(SANDBOX))(
+    'sin %s no arranca y no muestra las otras llaves',
+    (name) => {
+      const input: Record<string, string> = { ...base, ...SANDBOX };
+      delete input[name];
+
+      expect(() => parseEnv(input)).toThrow(name);
+      try {
+        parseEnv(input);
+      } catch (err) {
+        expect(String(err)).not.toMatch(/marcador/);
+      }
+    },
+  );
+
+  it('mezclar llaves de sandbox y producción impide arrancar', () => {
+    const input = { ...base, ...SANDBOX, WOMPI_EVENTS_SECRET: 'prod_events_x' };
+
+    expect(() => parseEnv(input)).toThrow(/WOMPI_EVENTS_SECRET/);
+  });
+
+  it('una llave sin prefijo de Wompi impide arrancar', () => {
+    const input = { ...base, ...SANDBOX, WOMPI_PUBLIC_KEY: 'otra-llave' };
+
+    expect(() => parseEnv(input)).toThrow(/WOMPI_PUBLIC_KEY/);
+  });
+
+  it('con el stub, el token sigue siendo obligatorio', () => {
+    expect(() => parseEnv({ ...base, PAYMENT_GATEWAY: 'stub' })).toThrow(
+      /PAYMENT_WEBHOOK_TOKEN/,
+    );
+  });
+});
