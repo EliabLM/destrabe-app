@@ -4,7 +4,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../app/src/lib/api', () => ({ api }));
 
 import { simulatePayment } from '../../app/src/lib/apiPayments';
-import { listActiveOperatorServices } from '../../app/src/lib/apiOperatorServices';
+import { listOperatorServices } from '../../app/src/lib/apiOperatorServices';
 
 beforeEach(() => {
   api.get.mockReset();
@@ -22,7 +22,7 @@ describe('simulatePayment', () => {
   });
 });
 
-describe('listActiveOperatorServices', () => {
+describe('listOperatorServices', () => {
   const item = {
     id: 's1',
     type: 'BREAKDOWN',
@@ -39,16 +39,16 @@ describe('listActiveOperatorServices', () => {
     payment: { status: 'CONFIRMED', amount: 50000 },
   };
 
-  it('pide solo los ACTIVE y valida la respuesta', async () => {
+  it('pide todos los estados en una consulta y valida la respuesta', async () => {
     api.get.mockResolvedValue({ data: { items: [item], nextCursor: null } });
-    expect(await listActiveOperatorServices()).toEqual([item]);
+    expect(await listOperatorServices()).toEqual([item]);
     expect(api.get).toHaveBeenCalledWith('/api/operator/services', {
-      params: { status: 'ACTIVE' },
+      params: { limit: 100 },
     });
   });
 
   it('rechaza una respuesta con forma inesperada', async () => {
     api.get.mockResolvedValue({ data: { items: [{ id: 1 }] } });
-    await expect(listActiveOperatorServices()).rejects.toThrow();
+    await expect(listOperatorServices()).rejects.toThrow();
   });
 });
