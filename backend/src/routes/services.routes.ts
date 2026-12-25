@@ -33,6 +33,7 @@ import {
   toClientOperatorView,
   toOperatorPreview,
 } from '../services/serviceAccess';
+import { closeOpenAttempts } from '../services/paymentAttempts';
 import { releaseUnpaidService } from '../services/serviceRelease';
 import { notifyClient } from '../lib/notifications';
 
@@ -406,6 +407,7 @@ servicesRouter.patch(
             where: { serviceId, status: { in: ['PENDING', 'FAILED'] } },
             data: { status: 'FAILED' },
           });
+          await closeOpenAttempts(tx, serviceId);
           const cancelled = await moveService(tx, {
             id: serviceId,
             from: fromStatus,

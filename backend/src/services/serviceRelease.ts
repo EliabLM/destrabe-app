@@ -1,6 +1,7 @@
 import { ServiceStatus } from '@destrabe/shared';
 import { env } from '../lib/env';
 import { prisma } from '../lib/prisma';
+import { closeOpenAttempts } from './paymentAttempts';
 import { moveService, type Actor } from './serviceMachine';
 
 export const PAYMENT_DEADLINE_MINUTES = 10;
@@ -93,6 +94,7 @@ export async function releaseUnpaidService(
       where: { id: payment.id },
       data: { status: 'FAILED' },
     });
+    await closeOpenAttempts(tx, serviceId);
     if (released) {
       await tx.quote.deleteMany({
         where: { serviceId, operatorProfileId: released },

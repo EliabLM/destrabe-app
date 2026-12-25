@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { webhookEventSchema, type PaymentNotice } from '@destrabe/shared';
 import { env } from '../lib/env';
 import { ConflictError } from '../lib/errors';
 
@@ -10,36 +11,30 @@ export interface InitPaymentResult {
   simulated?: boolean;
 }
 
+export interface PaymentCharge {
+  reference: string;
+  amount: number;
+  currency: string;
+}
+
 export interface PaymentGateway {
-  initPayment(payment: {
-    id: string;
-    amount: number;
-  }): Promise<InitPaymentResult>;
+  initPayment(charge: PaymentCharge): Promise<InitPaymentResult>;
 
   processWebhook(
     payload: unknown,
     headers?: WebhookHeaders,
-  ): Promise<{
-    paymentId: string;
-    status: 'CONFIRMED' | 'FAILED' | 'ignored';
-  }>;
+  ): Promise<PaymentNotice | { status: 'ignored' }>;
 }
 
 export class StubPaymentGateway implements PaymentGateway {
-  async initPayment(payment: {
-    id: string;
-    amount: number;
-  }): Promise<InitPaymentResult> {
-    return { gatewayPaymentId: `stub-${payment.id}`, simulated: true };
+  async initPayment({ reference }: PaymentCharge): Promise<InitPaymentResult> {
+    return { gatewayPaymentId: `stub-${reference}`, simulated: true };
   }
 
   async processWebhook(
     payload: unknown,
     headers?: WebhookHeaders,
-  ): Promise<{
-    paymentId: string;
-    status: 'CONFIRMED' | 'FAILED';
-  }> {
+  ): Promise<PaymentNotice> {
     const token = headers?.['x-webhook-token'];
     if (
       typeof token !== 'string' ||
@@ -52,11 +47,14 @@ export class StubPaymentGateway implements PaymentGateway {
       });
     }
 
-    const data = (payload ?? {}) as { paymentId: string; status: string };
-    return {
-      paymentId: data.paymentId,
-      status: data.status === 'FAILED' ? 'FAILED' : 'CONFIRMED',
-    };
+    const notice = webhookEventSchema.safeParse(payload);
+    if (!notice.success) {
+      throw Object.assign(new Error('Validation error'), {
+        status: 400,
+        code: 'VALIDATION_ERROR',
+      });
+    }
+    return notice.data;
   }
 }
 
