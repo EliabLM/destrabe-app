@@ -1,0 +1,21 @@
+GET /services
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3jjer60004ltwg4bo5nhbe",
+      "type": "BREAKDOWN",
+      "status": "PENDING",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": null,
+      "destLng": null,
+      "description": "Solicitud de prueba",
+      "photoUrl": null,
+      "expiresAt": "2026-12-26T22:07:06.351Z",
+      "createdAt": "2026-12-25T22:07:06.354Z"
+    }
+  ],
+  "nextCursor": null
+}
