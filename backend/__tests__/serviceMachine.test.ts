@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { ServiceStatus } from '@destrabe/shared';
 import {
   canTransition,
   assertTransition,
   ConflictError,
+  moveService,
 } from '../src/services/serviceMachine';
 import type { Actor } from '../src/services/serviceMachine';
 
@@ -38,7 +39,7 @@ const LEGAL: TransitionCase[] = [
   },
   {
     from: ServiceStatus.QUOTED,
-    to: ServiceStatus.ACTIVE,
+    to: ServiceStatus.AWAITING_PAYMENT,
     actor: 'system',
     expected: true,
   },
@@ -55,9 +56,27 @@ const LEGAL: TransitionCase[] = [
     expected: true,
   },
   {
+    from: ServiceStatus.AWAITING_PAYMENT,
+    to: ServiceStatus.ACTIVE,
+    actor: 'system',
+    expected: true,
+  },
+  {
+    from: ServiceStatus.AWAITING_PAYMENT,
+    to: ServiceStatus.CANCELLED,
+    actor: 'CLIENT',
+    expected: true,
+  },
+  {
     from: ServiceStatus.ACTIVE,
     to: ServiceStatus.COMPLETED,
     actor: 'OPERATOR',
+    expected: true,
+  },
+  {
+    from: ServiceStatus.QUOTED,
+    to: ServiceStatus.ACTIVE,
+    actor: 'system',
     expected: true,
   },
   {
@@ -132,6 +151,21 @@ describe('assertTransition (REQ-001)', () => {
         to: ServiceStatus.CANCELLED,
         actor: 'system',
       },
+      {
+        from: ServiceStatus.AWAITING_PAYMENT,
+        to: ServiceStatus.COMPLETED,
+        actor: 'OPERATOR',
+      },
+      {
+        from: ServiceStatus.AWAITING_PAYMENT,
+        to: ServiceStatus.CANCELLED,
+        actor: 'OPERATOR',
+      },
+      {
+        from: ServiceStatus.AWAITING_PAYMENT,
+        to: ServiceStatus.ACTIVE,
+        actor: 'CLIENT',
+      },
     ];
 
     it.each([
@@ -191,5 +225,65 @@ describe('ConflictError class', () => {
     expect(err.status).toBe(409);
     expect(err.code).toBe('INVALID_TRANSITION');
     expect(err.message).toContain('PENDING');
+  });
+});
+
+describe('moveService', () => {
+  function fakeDb(count: number) {
+    const updateMany = vi.fn(async () => ({ count }));
+    return { db: { service: { updateMany } }, updateMany };
+  }
+
+  it('escribe con el estado de origen en el where y devuelve true', async () => {
+    const { db, updateMany } = fakeDb(1);
+
+    const moved = await moveService(db, {
+      id: 'svc-1',
+      from: ServiceStatus.QUOTED,
+      to: ServiceStatus.AWAITING_PAYMENT,
+      actor: 'system',
+      where: { expiresAt: { gt: new Date(0) } },
+      data: { acceptedQuoteId: 'q-1' },
+    });
+
+    expect(moved).toBe(true);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        expiresAt: { gt: new Date(0) },
+        id: 'svc-1',
+        status: ServiceStatus.QUOTED,
+      },
+      data: {
+        acceptedQuoteId: 'q-1',
+        status: ServiceStatus.AWAITING_PAYMENT,
+      },
+    });
+  });
+
+  it('devuelve false si otra petición cambió el estado antes', async () => {
+    const { db } = fakeDb(0);
+
+    expect(
+      await moveService(db, {
+        id: 'svc-1',
+        from: ServiceStatus.AWAITING_PAYMENT,
+        to: ServiceStatus.ACTIVE,
+        actor: 'system',
+      }),
+    ).toBe(false);
+  });
+
+  it('una transición ilegal lanza ConflictError sin escribir', async () => {
+    const { db, updateMany } = fakeDb(1);
+
+    await expect(
+      moveService(db, {
+        id: 'svc-1',
+        from: ServiceStatus.QUOTED,
+        to: ServiceStatus.ACTIVE,
+        actor: 'CLIENT',
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });
