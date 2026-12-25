@@ -1,0 +1,16 @@
+GET /payments/return/reserva-de-prueba?id=..%2Fpayment_links
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: <!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Destrabe</title>
+</head>
+<body>
+<h1>Ya puede volver a Destrabe</h1>
+<p>Cierre esta ventana. El estado del pago aparece en la app.</p>
+</body>
+</html>
+
