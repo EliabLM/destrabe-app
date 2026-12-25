@@ -1,0 +1,7 @@
+select s.status as servicio, p.status as pago, p.amount, p.commission, p."operatorAmount" from "Service" s join "Payment" p on p."serviceId" = s.id where s.id in ('cmy3dykan0004w7wga90hy4if', 'cmy3dyoj10002ygwg8sjn9hwu') order by s."createdAt";
+
+ servicio  |   pago    | amount | commission | operatorAmount 
+-----------+-----------+--------+------------+----------------
+ COMPLETED | CONFIRMED | 200000 |      20000 |         180000
+ CANCELLED | FAILED    | 200000 |      20000 |         180000
+(2 rows)
