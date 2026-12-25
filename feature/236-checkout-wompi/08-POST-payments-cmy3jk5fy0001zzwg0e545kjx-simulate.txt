@@ -1,0 +1,9 @@
+POST /payments/cmy3jk5fy0001zzwg0e545kjx/simulate
+Estado: 404
+Enviado: {
+  "result": "approved"
+}
+Recibido: {
+  "error": "Not Found",
+  "code": "NOT_FOUND"
+}
