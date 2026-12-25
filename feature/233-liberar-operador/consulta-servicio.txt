@@ -1,0 +1,6 @@
+select s.status, s."assignedOperatorProfileId" is not null as con_operador, p.status as pago, p.amount, p.commission, p."dueAt", (select count(*) from "Quote" q where q."serviceId" = s.id) as cotizaciones from "Service" s join "Payment" p on p."serviceId" = s.id where s.id = 'cmy3g917c0000j8wgb9nsssc0';
+
+      status      | con_operador |  pago   | amount | commission |         dueAt          | cotizaciones 
+------------------+--------------+---------+--------+------------+------------------------+--------------
+ AWAITING_PAYMENT | t            | PENDING |  80000 |       8000 | 2026-12-25 20:48:56.15 |            1
+(1 row)
