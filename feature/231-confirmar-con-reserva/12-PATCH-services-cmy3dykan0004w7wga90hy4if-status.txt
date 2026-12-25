@@ -1,0 +1,9 @@
+PATCH /services/cmy3dykan0004w7wga90hy4if/status
+Estado: 409
+Enviado: {
+  "status": "ACTIVE"
+}
+Recibido: {
+  "error": "Cannot transition from AWAITING_PAYMENT to ACTIVE as CLIENT",
+  "code": "INVALID_TRANSITION"
+}
