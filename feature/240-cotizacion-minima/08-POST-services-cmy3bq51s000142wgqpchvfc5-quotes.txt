@@ -1,0 +1,21 @@
+POST /services/cmy3bq51s000142wgqpchvfc5/quotes
+Estado: 400
+Enviado: {
+  "amount": 49999
+}
+Recibido: {
+  "error": "Validation failed",
+  "code": "VALIDATION_ERROR",
+  "issues": [
+    {
+      "origin": "number",
+      "code": "too_small",
+      "minimum": 50000,
+      "inclusive": true,
+      "path": [
+        "amount"
+      ],
+      "message": "Too small: expected number to be >=50000"
+    }
+  ]
+}
