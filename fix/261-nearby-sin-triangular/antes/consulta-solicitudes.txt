@@ -1,0 +1,7 @@
+select "originLat", "originLng", status from "Service" where "originLat" between 3.4 and 3.5 order by "createdAt" desc limit 2;
+
+ originLat | originLng | status  
+-----------+-----------+---------
+   3.44951 | -76.53049 | PENDING
+   3.45049 | -76.52951 | PENDING
+(2 rows)
