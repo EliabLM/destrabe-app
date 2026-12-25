@@ -19,6 +19,10 @@ installShutdownHandlers(
         name: 'auth-cleanup',
         close: () => running.authCleanup.stop(),
       },
+      {
+        name: 'payment-check',
+        close: () => running.paymentCheck.stop(),
+      },
     ],
     disconnectDb: () => prisma.$disconnect(),
   }),

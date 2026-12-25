@@ -20,6 +20,11 @@ import {
   AlreadyProcessedError,
   type WebhookHeaders,
 } from '../services/paymentGateway';
+import {
+  RETURN_CHECK_INTERVAL_MS,
+  checkAttempt,
+  logCheckFailure,
+} from '../services/paymentCheck';
 
 type PaymentRequest = AuthedRequest & ValidatedRequest;
 
@@ -123,6 +128,41 @@ paymentsRouter.post('/webhook', async (req, res, next) => {
   } catch (err) {
     next(asUnauthorized(err));
   }
+});
+
+const RETURN_PAGE = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Destrabe</title>
+</head>
+<body>
+<h1>Ya puede volver a Destrabe</h1>
+<p>Cierre esta ventana. El estado del pago aparece en la app.</p>
+</body>
+</html>
+`;
+
+const TRANSACTION_ID = /^[A-Za-z0-9-]{1,64}$/;
+
+paymentsRouter.get('/return/:reference', async (req, res) => {
+  const reference = req.params.reference as string;
+  const id = req.query.id;
+  const transactionId =
+    typeof id === 'string' && TRANSACTION_ID.test(id) ? id : undefined;
+  const malformed = id !== undefined && !transactionId;
+  if (env.PAYMENT_GATEWAY === 'wompi' && !malformed) {
+    try {
+      await checkAttempt(reference, {
+        transactionId,
+        minIntervalMs: RETURN_CHECK_INTERVAL_MS,
+      });
+    } catch (err) {
+      logCheckFailure(reference, err);
+    }
+  }
+  res.type('html').send(RETURN_PAGE);
 });
 
 const requireStubGateway: RequestHandler = (_req, res, next) => {
