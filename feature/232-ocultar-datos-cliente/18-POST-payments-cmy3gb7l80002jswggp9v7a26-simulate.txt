@@ -1,0 +1,9 @@
+POST /payments/cmy3gb7l80002jswggp9v7a26/simulate
+Estado: 200
+Enviado: {
+  "result": "approved"
+}
+Recibido: {
+  "id": "cmy3gb7l80002jswggp9v7a26",
+  "status": "CONFIRMED"
+}
