@@ -2,7 +2,7 @@
 
 **Fecha:** 24 de noviembre de 2026 (#16)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/paymentGateway.ts` y todo secreto de una petición que compare el código del backend
+**Aplica a:** `backend/src/lib/secrets.ts`, `backend/src/services/paymentGateway.ts`, `backend/src/services/wompiGateway.ts` y todo secreto de una petición que compare el código del backend
 
 ## Contexto
 

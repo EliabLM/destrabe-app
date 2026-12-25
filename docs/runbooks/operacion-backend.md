@@ -29,7 +29,17 @@ SELECT id, "paymentId", reference, "transactionId", "receivedAmount", "receivedC
 FROM "PaymentAttempt" WHERE status = 'REFUND_PENDING' ORDER BY "updatedAt";
 ```
 
-Una línea `payment_unknown_reference` es un aviso con una referencia que no existe: no tiene fila y hay que buscar la transacción en la pasarela.
+Una línea `payment_unknown_reference` es un aviso con una referencia que no existe, con su valor y moneda: no tiene fila y hay que buscar la transacción en la pasarela.
+
+## Pasarela de pago
+
+`PAYMENT_GATEWAY` elige la pasarela: `stub` (por defecto, pago simulado) o `wompi` (ADR-052). Para usar Wompi, en Coolify:
+
+1. `PAYMENT_GATEWAY=wompi`.
+2. `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET`, las tres del mismo ambiente (sandbox: `pub_test_`, `test_integrity_`, `test_events_`). Si falta una o se mezclan ambientes, el contenedor no arranca y el log nombra la variable.
+3. En el panel de Wompi, la URL de eventos `https://<dominio de la API>/payments/webhook`. Sandbox y producción tienen URL de eventos aparte.
+
+Para volver al simulado: `PAYMENT_GATEWAY=stub` y `PAYMENT_WEBHOOK_TOKEN` definido. Un aviso con firma inválida responde 401; uno con una transacción que ya está en otro intento, 409 y una línea `payment_transaction_reused`.
 
 ## Errores
 
