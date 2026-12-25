@@ -1,7 +1,7 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { webhookEventSchema, type PaymentNotice } from '@destrabe/shared';
 import { env } from '../lib/env';
 import { ConflictError } from '../lib/errors';
+import { sameSecret } from '../lib/secrets';
 
 export type WebhookHeaders = Record<string, string | string[] | undefined>;
 
@@ -15,6 +15,7 @@ export interface PaymentCharge {
   reference: string;
   amount: number;
   currency: string;
+  expiresAt: Date;
 }
 
 export interface PaymentGateway {
@@ -56,11 +57,6 @@ export class StubPaymentGateway implements PaymentGateway {
     }
     return notice.data;
   }
-}
-
-function sameSecret(received: string, expected: string): boolean {
-  const digest = (value: string) => createHash('sha256').update(value).digest();
-  return timingSafeEqual(digest(received), digest(expected));
 }
 
 export class AlreadyProcessedError extends ConflictError {

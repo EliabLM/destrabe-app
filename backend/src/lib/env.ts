@@ -27,9 +27,12 @@ const envSchema = z.object({
   PLIVO_AUTH_ID: z.string().optional(),
   PLIVO_AUTH_TOKEN: z.string().optional(),
   PLIVO_PHONE_NUMBER: z.string().optional(),
-  PAYMENT_GATEWAY: z.enum(['stub']).default('stub'),
+  PAYMENT_GATEWAY: z.enum(['stub', 'wompi']).default('stub'),
   PAYMENT_COMMISSION_RATE: z.coerce.number().int().min(0).max(100).default(10),
   PAYMENT_WEBHOOK_TOKEN: z.string().optional(),
+  WOMPI_PUBLIC_KEY: z.string().trim().optional(),
+  WOMPI_INTEGRITY_SECRET: z.string().trim().optional(),
+  WOMPI_EVENTS_SECRET: z.string().trim().optional(),
   CORS_ORIGIN: z.string().default('*'),
   TRUST_PROXY: z.string().trim().min(1).default('loopback,uniquelocal'),
   SMS_LIMIT_PHONE_15MIN: z.coerce.number().int().positive().default(3),
@@ -74,9 +77,53 @@ const envSchema = z.object({
   FEATURE_FLAGS: z.string().optional(),
 });
 
+type WompiEnvironment = 'test' | 'prod';
+
+const WOMPI_KEYS = {
+  WOMPI_PUBLIC_KEY: (e: WompiEnvironment) => `pub_${e}_`,
+  WOMPI_INTEGRITY_SECRET: (e: WompiEnvironment) => `${e}_integrity_`,
+  WOMPI_EVENTS_SECRET: (e: WompiEnvironment) => `${e}_events_`,
+} as const;
+
+type WompiKey = keyof typeof WOMPI_KEYS;
+
+function wompiEnvironment(
+  name: WompiKey,
+  value: string,
+): WompiEnvironment | null {
+  for (const environment of ['test', 'prod'] as const) {
+    const prefix = WOMPI_KEYS[name](environment);
+    if (value.startsWith(prefix) && value.length > prefix.length) {
+      return environment;
+    }
+  }
+  return null;
+}
+
+function checkWompiKeys(
+  keys: Partial<Record<WompiKey, string>>,
+): 'sandbox' | 'production' {
+  let expected: WompiEnvironment | null = null;
+  for (const name of Object.keys(WOMPI_KEYS) as WompiKey[]) {
+    const value = keys[name];
+    if (!value) {
+      throw new Error(`${name} is required when PAYMENT_GATEWAY=wompi`);
+    }
+    const environment = wompiEnvironment(name, value);
+    if (!environment || (expected && environment !== expected)) {
+      throw new Error(
+        `${name} must be a Wompi key of the same environment as WOMPI_PUBLIC_KEY`,
+      );
+    }
+    expected = environment;
+  }
+  return expected === 'prod' ? 'production' : 'sandbox';
+}
+
 export type Env = Omit<z.infer<typeof envSchema>, 'FEATURE_FLAGS'> & {
   FEATURE_FLAGS: FeatureFlagsConfig;
   LOG_LEVEL: LogLevel;
+  WOMPI_ENVIRONMENT?: 'sandbox' | 'production';
 };
 
 export function parseEnv(
@@ -113,7 +160,14 @@ export function parseEnv(
   }
   const parsed = envSchema.parse(withTestDefaults);
 
-  if (nodeEnv !== 'test' && !input.PAYMENT_WEBHOOK_TOKEN) {
+  const WOMPI_ENVIRONMENT =
+    parsed.PAYMENT_GATEWAY === 'wompi' ? checkWompiKeys(parsed) : undefined;
+
+  if (
+    nodeEnv !== 'test' &&
+    parsed.PAYMENT_GATEWAY === 'stub' &&
+    !input.PAYMENT_WEBHOOK_TOKEN
+  ) {
     throw new Error(
       'PAYMENT_WEBHOOK_TOKEN is required in ' +
         nodeEnv +
@@ -129,6 +183,7 @@ export function parseEnv(
     ...parsed,
     FEATURE_FLAGS: parseFeatureFlagsConfig(parsed.FEATURE_FLAGS),
     LOG_LEVEL: resolveLogLevel(input),
+    ...(WOMPI_ENVIRONMENT ? { WOMPI_ENVIRONMENT } : {}),
   };
 }
 

@@ -67,6 +67,43 @@ describe('startServer', () => {
   });
 });
 
+describe('pasarela al arrancar (#236)', () => {
+  it('con Wompi deja en el log el ambiente de las llaves', async () => {
+    captured.clear();
+    running = startServer({
+      PORT: 0,
+      NODE_ENV: 'test',
+      SERVICE_EXPIRY_SWEEP_SECONDS: 60,
+      PAYMENT_GATEWAY: 'wompi',
+      WOMPI_ENVIRONMENT: 'sandbox',
+    });
+    await once(running.server, 'listening');
+
+    expect(captured.entries()).toContainEqual(
+      expect.objectContaining({
+        event: 'payment_gateway',
+        gateway: 'wompi',
+        wompiEnvironment: 'sandbox',
+      }),
+    );
+  });
+
+  it('con el stub dice que el pago es simulado', async () => {
+    captured.clear();
+    running = startServer({
+      PORT: 0,
+      NODE_ENV: 'test',
+      SERVICE_EXPIRY_SWEEP_SECONDS: 60,
+      PAYMENT_GATEWAY: 'stub',
+    });
+    await once(running.server, 'listening');
+
+    const line = captured.entries().find((e) => e.event === 'payment_gateway');
+    expect(line).toMatchObject({ gateway: 'stub' });
+    expect(line).not.toHaveProperty('wompiEnvironment');
+  });
+});
+
 describe('limpieza de caducados (#25)', () => {
   it('se detiene al cerrar, junto con el barrido', async () => {
     const stopCleanup = vi.fn().mockResolvedValue(undefined);

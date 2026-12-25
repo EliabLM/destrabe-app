@@ -65,6 +65,9 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Pagos: pasarela                 | [ADR-049](./ADR-049-mercado-pago-retirado.md)           | Mercado Pago retirado; las columnas `mp*` quedan sin uso            |
 | Pagos: avisos de la pasarela    | [ADR-051](./ADR-051-intentos-de-pago.md)                | El aviso nombra el intento por referencia, no el pago               |
 | Cotizaciones y pagos            | [ADR-048](./ADR-048-solo-la-reserva-por-la-app.md)      | El pago de la reserva confirma el servicio                          |
+| Pagos: Wompi                    | [ADR-052](./ADR-052-checkout-de-wompi.md)               | La reserva se paga en el Web Checkout de Wompi                      |
+| Pagos: avisos de Wompi          | [ADR-052](./ADR-052-checkout-de-wompi.md)               | Firma por propiedades; una transacción, un intento                  |
+| Pagos: configuración            | [ADR-052](./ADR-052-checkout-de-wompi.md)               | `stub` por defecto; con Wompi, tres llaves de un ambiente           |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado del pago sale del backend, no del navegador               |
 
 ## Agregar uno

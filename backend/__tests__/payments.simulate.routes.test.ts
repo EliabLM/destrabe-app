@@ -155,9 +155,8 @@ describe('POST /payments/:id/init con el stub (#16)', () => {
   it('responde simulated: true, sin redirectUrl y con el valor y la referencia del intento', async () => {
     as(OWNER);
     m.openAttempt.mockResolvedValue({
-      reference: 'reserva-1',
-      amount: 5000,
-      currency: 'COP',
+      attempt: { reference: 'reserva-1', amount: 5000, currency: 'COP' },
+      dueAt: new Date(Date.now() + 600_000),
     });
     const res = await request(createApp()).post('/payments/pay-1/init');
 

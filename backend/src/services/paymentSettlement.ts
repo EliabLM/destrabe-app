@@ -96,10 +96,12 @@ async function openAttempt(
 
 export async function openPaymentAttempt(
   paymentId: string,
-): Promise<PaymentAttempt> {
-  return prisma.$transaction(async (tx) =>
-    openAttempt(tx, await lockPayment(tx, paymentId)),
-  );
+): Promise<{ attempt: PaymentAttempt; dueAt: Date }> {
+  return prisma.$transaction(async (tx) => {
+    const payment = await lockPayment(tx, paymentId);
+    const attempt = await openAttempt(tx, payment);
+    return { attempt, dueAt: payment!.dueAt! };
+  });
 }
 
 function refundReasonFor(
@@ -130,6 +132,7 @@ function refundReasonFor(
 interface Settlement {
   attempt: PaymentAttempt;
   changed: boolean;
+  voidedAfterApproval?: boolean;
 }
 
 async function recordExtraCharge(
@@ -163,7 +166,16 @@ async function applyNotice(
   notice: PaymentNotice,
 ): Promise<Settlement> {
   if (notice.status === 'FAILED') {
-    if (attempt.status !== 'PENDING') return { attempt, changed: false };
+    if (attempt.status !== 'PENDING') {
+      return {
+        attempt,
+        changed: false,
+        voidedAfterApproval:
+          (attempt.status === 'APPROVED' ||
+            attempt.status === 'REFUND_PENDING') &&
+          attempt.transactionId === notice.transactionId,
+      };
+    }
     if (payment.status === 'PENDING') {
       await tx.payment.update({
         where: { id: payment.id },
@@ -213,6 +225,35 @@ async function applyNotice(
   return { attempt: charged, changed: true };
 }
 
+async function rejectReusedTransaction(
+  tx: Prisma.TransactionClient,
+  attempt: PaymentAttempt,
+  notice: PaymentNotice,
+): Promise<void> {
+  const other = await tx.paymentAttempt.findFirst({
+    where: {
+      transactionId: notice.transactionId,
+      id: { not: attempt.id },
+      reference: { not: `${attempt.reference}:${notice.transactionId}` },
+    },
+    select: { id: true },
+  });
+  if (!other) return;
+  log.warn(
+    {
+      event: 'payment_transaction_reused',
+      attemptId: attempt.id,
+      otherAttemptId: other.id,
+      transactionId: notice.transactionId,
+    },
+    'transaction already recorded on another attempt',
+  );
+  throw new ConflictError(
+    'Transaction already recorded on another attempt',
+    'TRANSACTION_REUSED',
+  );
+}
+
 export async function settleNotice(
   notice: PaymentNotice,
 ): Promise<PaymentAttemptStatus | null> {
@@ -222,6 +263,7 @@ export async function settleNotice(
     const payment = found && (await lockPayment(tx, found.paymentId));
     if (!payment) return null;
     const attempt = await tx.paymentAttempt.findUniqueOrThrow({ where });
+    await rejectReusedTransaction(tx, attempt, notice);
     const settlement = await applyNotice(tx, payment, attempt, notice);
     return { ...settlement, serviceId: payment.serviceId };
   });
@@ -233,13 +275,28 @@ export async function settleNotice(
         reference: notice.reference,
         transactionId: notice.transactionId,
         status: notice.status,
+        amount: notice.amount,
+        currency: notice.currency,
       },
       'payment notice without attempt',
     );
     return null;
   }
 
-  const { attempt, changed, serviceId } = settled;
+  const { attempt, changed, serviceId, voidedAfterApproval } = settled;
+  if (voidedAfterApproval) {
+    log.warn(
+      {
+        event: 'payment_voided_after_approval',
+        serviceId,
+        paymentId: attempt.paymentId,
+        attemptId: attempt.id,
+        attemptStatus: attempt.status,
+        transactionId: attempt.transactionId,
+      },
+      'charged attempt reported as voided or declined',
+    );
+  }
   if (changed && attempt.status === 'REFUND_PENDING') {
     log.warn(
       {

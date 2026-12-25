@@ -157,12 +157,56 @@ describe('settleNotice (#234)', () => {
     expect(m.attemptUpdate).not.toHaveBeenCalled();
   });
 
+  it.each(['APPROVED', 'REFUND_PENDING'])(
+    'un rechazo de la transacción ya %s no cambia nada y queda en el log (#236)',
+    async (status) => {
+      m.attemptFindUnique.mockResolvedValue({
+        ...ATTEMPT,
+        status,
+        transactionId: 'tx-1',
+      });
+
+      await expect(settleNotice({ ...NOTICE, status: 'FAILED' })).resolves.toBe(
+        status,
+      );
+
+      expect(m.attemptUpdate).not.toHaveBeenCalled();
+      expect(m.warn).toHaveBeenCalledWith(
+        {
+          event: 'payment_voided_after_approval',
+          serviceId: 'svc-1',
+          paymentId: 'pay-1',
+          attemptId: 'att-1',
+          attemptStatus: status,
+          transactionId: 'tx-1',
+        },
+        expect.any(String),
+      );
+    },
+  );
+
+  it('el rechazo de otra transacción sobre un intento cobrado no se registra', async () => {
+    m.attemptFindUnique.mockResolvedValue({
+      ...ATTEMPT,
+      status: 'APPROVED',
+      transactionId: 'tx-otra',
+    });
+
+    await settleNotice({ ...NOTICE, status: 'FAILED' });
+
+    expect(m.warn).not.toHaveBeenCalled();
+  });
+
   it('devuelve null si la referencia no existe y lo registra', async () => {
     m.attemptFindUnique.mockResolvedValue(null);
 
     await expect(settleNotice(NOTICE)).resolves.toBeNull();
     expect(m.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ event: 'payment_unknown_reference' }),
+      expect.objectContaining({
+        event: 'payment_unknown_reference',
+        amount: 20000,
+        currency: 'COP',
+      }),
       expect.any(String),
     );
   });

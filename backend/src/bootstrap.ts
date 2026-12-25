@@ -15,7 +15,11 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
-type StartEnv = Pick<Env, 'PORT' | 'NODE_ENV' | 'SERVICE_EXPIRY_SWEEP_SECONDS'>;
+type StartEnv = Pick<
+  Env,
+  'PORT' | 'NODE_ENV' | 'SERVICE_EXPIRY_SWEEP_SECONDS'
+> &
+  Partial<Pick<Env, 'PAYMENT_GATEWAY' | 'WOMPI_ENVIRONMENT'>>;
 
 export function startServer(
   env: StartEnv,
@@ -29,6 +33,18 @@ export function startServer(
       { port: env.PORT, env: env.NODE_ENV },
       'destrabe backend listening',
     );
+    if (env.PAYMENT_GATEWAY) {
+      logger.info(
+        {
+          event: 'payment_gateway',
+          gateway: env.PAYMENT_GATEWAY,
+          ...(env.PAYMENT_GATEWAY === 'wompi'
+            ? { wompiEnvironment: env.WOMPI_ENVIRONMENT }
+            : {}),
+        },
+        'payment gateway configured',
+      );
+    }
   });
   const expirySweeper = startSweeper(env.SERVICE_EXPIRY_SWEEP_SECONDS * 1000);
   const authCleanup = startCleanup();
