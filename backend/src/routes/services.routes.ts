@@ -26,7 +26,12 @@ import {
 } from '../services/serviceMachine';
 import { PaymentPendingError } from '../services/paymentGateway';
 import { lockActiveAccount } from '../services/accountDeletion';
-import { isOpenForQuotes, toOperatorPreview } from '../services/serviceAccess';
+import {
+  isOpenForQuotes,
+  isReservePaid,
+  toClientOperatorView,
+  toOperatorPreview,
+} from '../services/serviceAccess';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
@@ -243,6 +248,13 @@ servicesRouter.get('/:id', async (req, res, next) => {
       where: { id: serviceId },
       include: {
         client: true,
+        assignedOperator: {
+          select: {
+            truckType: true,
+            licensePlate: true,
+            user: { select: { name: true, phoneNumber: true } },
+          },
+        },
         payment: {
           select: {
             id: true,
@@ -263,7 +275,11 @@ servicesRouter.get('/:id', async (req, res, next) => {
     const isAdmin = user.role === UserRole.ADMIN;
 
     if (isOwner || isAdmin) {
-      return res.json(service);
+      const { assignedOperator, ...rest } = service;
+      return res.json({
+        ...rest,
+        operator: toClientOperatorView(assignedOperator, service.payment),
+      });
     }
 
     if (user.role === UserRole.OPERATOR) {
@@ -272,9 +288,16 @@ servicesRouter.get('/:id', async (req, res, next) => {
         operatorProfileId !== null &&
         service.assignedOperatorProfileId === operatorProfileId
       ) {
+        if (!isReservePaid(service.payment)) {
+          return res.json({
+            ...toOperatorPreview(service),
+            payment: service.payment,
+          });
+        }
         const {
           client: _client,
           clientProfileId: _cpid,
+          assignedOperator: _operator,
           ...assignedData
         } = service;
         return res.json(assignedData);

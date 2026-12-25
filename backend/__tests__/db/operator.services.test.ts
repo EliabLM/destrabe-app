@@ -78,6 +78,24 @@ async function seed() {
       assignedOperatorProfileId: opA.id,
       createdAt,
       payment: {
+        create: {
+          amount: 120000,
+          commission: 12000,
+          operatorAmount: 108000,
+          status: 'CONFIRMED',
+        },
+      },
+    },
+  });
+  await prisma.service.create({
+    data: {
+      ...base,
+      id: 'svc-awaiting',
+      status: 'AWAITING_PAYMENT',
+      originAddress: 'Calle 9 # 8-7',
+      assignedOperatorProfileId: opA.id,
+      createdAt,
+      payment: {
         create: { amount: 120000, commission: 12000, operatorAmount: 108000 },
       },
     },
@@ -108,12 +126,29 @@ describe('GET /api/operator/services / Postgres real', () => {
         id: 'svc-active',
         status: 'ACTIVE',
         client: { name: 'Ana', phoneNumber: '+573000000200' },
-        payment: { status: 'PENDING', amount: 120000 },
+        payment: { status: 'CONFIRMED', amount: 120000 },
       }),
     ]);
     const b = await get('op-b');
     expect(b.status).toBe(200);
     expect(b.body).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('un servicio por confirmar sale sin los datos del cliente', async () => {
+    await seed();
+    const res = await get('op-a', '');
+    const awaiting = res.body.items.find(
+      (item: { id: string }) => item.id === 'svc-awaiting',
+    );
+    expect(awaiting).toMatchObject({
+      status: 'AWAITING_PAYMENT',
+      originAddress: null,
+      destAddress: null,
+      originLat: 4.6,
+      client: { name: null, phoneNumber: null },
+      payment: { status: 'PENDING', amount: 120000 },
+    });
+    expect(JSON.stringify(awaiting)).not.toMatch(/Ana|3000000200|Calle 9/);
   });
 
   it('un cliente recibe 403 y sin sesión 401', async () => {
@@ -138,6 +173,7 @@ describe('GET /api/operator/services / Postgres real', () => {
     expect(ids((await get('op-a')).body)).toEqual([
       'svc-done-2',
       'svc-done-1',
+      'svc-awaiting',
       'svc-active',
     ]);
   });

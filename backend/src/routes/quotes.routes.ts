@@ -204,7 +204,7 @@ serviceQuotesRouter.get('/:id/quotes', async (req, res, next) => {
         where: { serviceId },
         include: {
           operator: {
-            select: { truckType: true, licensePlate: true, rating: true },
+            select: { truckType: true, rating: true },
           },
         },
         orderBy: { createdAt: 'desc' },

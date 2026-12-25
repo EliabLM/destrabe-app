@@ -1,4 +1,4 @@
-import { ServiceStatus } from '@destrabe/shared';
+import { PaymentStatus, ServiceStatus } from '@destrabe/shared';
 
 const COORD_DECIMALS = 3;
 const COORD_FACTOR = 10 ** COORD_DECIMALS;
@@ -48,5 +48,56 @@ export function toOperatorPreview(service: ServicePreviewSource) {
     expiresAt: service.expiresAt,
     createdAt: service.createdAt,
     updatedAt: service.updatedAt,
+  };
+}
+
+export function isReservePaid(
+  payment: { status: string } | null | undefined,
+): boolean {
+  return payment?.status === PaymentStatus.CONFIRMED;
+}
+
+export interface OperatorListSource {
+  originLat: number;
+  originLng: number;
+  originAddress: string | null;
+  destLat: number | null;
+  destLng: number | null;
+  destAddress: string | null;
+  client: { user: { name: string | null; phoneNumber: string | null } };
+  payment: { status: string } | null;
+}
+
+export function maskUnpaidListItem<T extends OperatorListSource>(item: T): T {
+  if (isReservePaid(item.payment)) return item;
+  return {
+    ...item,
+    originLat: roundCoord(item.originLat),
+    originLng: roundCoord(item.originLng),
+    originAddress: null,
+    destLat: roundCoord(item.destLat),
+    destLng: roundCoord(item.destLng),
+    destAddress: null,
+    client: { user: { name: null, phoneNumber: null } },
+  };
+}
+
+export interface ClientOperatorSource {
+  truckType: string;
+  licensePlate: string;
+  user: { name: string | null; phoneNumber: string | null };
+}
+
+export function toClientOperatorView(
+  operator: ClientOperatorSource | null,
+  payment: { status: string } | null | undefined,
+) {
+  if (!operator) return null;
+  if (!isReservePaid(payment)) return { truckType: operator.truckType };
+  return {
+    name: operator.user.name,
+    truckType: operator.truckType,
+    phoneNumber: operator.user.phoneNumber,
+    licensePlate: operator.licensePlate,
   };
 }

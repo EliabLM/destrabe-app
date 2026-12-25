@@ -96,6 +96,26 @@ describe('Servicio activo', () => {
     expect(screen.queryByText(HINT)).not.toBeOnTheScreen();
   });
 
+  it('no falla si el servidor no manda el cliente ni las direcciones', async () => {
+    const [, body] = active('CONFIRMED') as [number, { items: object[] }];
+    const masked = {
+      ...body.items[0],
+      originAddress: null,
+      destAddress: null,
+      client: { name: null, phoneNumber: null },
+    };
+    api('CONFIRMED', {
+      [LIST]: [200, { items: [masked], nextCursor: null }],
+    });
+    await open();
+
+    expect(await screen.findByText('Traslado')).toBeVisible();
+    expect(screen.queryByText('Ana Ruiz')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Taller El Bosque')).not.toBeOnTheScreen();
+    expect(screen.getByText('Cliente')).toBeVisible();
+    expect(screen.getByText('Pago confirmado')).toBeVisible();
+  });
+
   it('con el pago pendiente no deja completar', async () => {
     api('PENDING');
     await open();

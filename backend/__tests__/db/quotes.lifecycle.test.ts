@@ -305,7 +305,7 @@ describe('GET /services/:id/quotes (REQ-002)', () => {
     expect(res.body).toHaveLength(2);
     expect(res.body[0].operator).toBeDefined();
     expect(res.body[0].operator.truckType).toBeDefined();
-    expect(res.body[0].operator.licensePlate).toBeDefined();
+    expect(res.body[0].operator).not.toHaveProperty('licensePlate');
     expect(res.body[0].operator.rating).toBeDefined();
   });
 
