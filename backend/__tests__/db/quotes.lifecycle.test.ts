@@ -137,10 +137,10 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     const op1 = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
 
-    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 40000 });
+    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 50000 });
     const res2 = await op2
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 45000 });
+      .send({ amount: 55000 });
 
     expect(res2.status).toBe(201);
     const svc = await prisma.service.findUnique({ where: { id: serviceId } });
@@ -158,30 +158,30 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
 
     const second = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 45000 });
+      .send({ amount: 55000 });
     expect(second.status).toBe(200);
     expect(second.body).toMatchObject({
       id: first.body.id,
-      amount: 45000,
+      amount: 55000,
       estimatedMinutes: null,
       note: null,
     });
 
     const quotes = await prisma.quote.findMany({ where: { serviceId } });
     expect(quotes).toHaveLength(1);
-    expect(quotes[0]!.amount).toBe(45000);
+    expect(quotes[0]!.amount).toBe(55000);
 
     const accept = await client
       .post(`/quotes/${first.body.id}/accept`)
-      .send({ expectedAmount: 45000 });
+      .send({ expectedAmount: 55000 });
     expect(accept.status).toBe(200);
     const payment = await prisma.payment.findUniqueOrThrow({
       where: { serviceId },
     });
     expect(payment).toMatchObject({
-      amount: 45000,
-      commission: 4500,
-      operatorAmount: 40500,
+      amount: 55000,
+      commission: 5500,
+      operatorAmount: 49500,
     });
   });
 
@@ -296,8 +296,8 @@ describe('GET /services/:id/quotes (REQ-002)', () => {
     const op1 = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
 
-    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 40000 });
-    await op2.post(`/services/${serviceId}/quotes`).send({ amount: 45000 });
+    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 50000 });
+    await op2.post(`/services/${serviceId}/quotes`).send({ amount: 55000 });
 
     const res = await client.get(`/services/${serviceId}/quotes`);
 
@@ -314,14 +314,14 @@ describe('GET /services/:id/quotes (REQ-002)', () => {
     const op1 = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
 
-    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 40000 });
-    await op2.post(`/services/${serviceId}/quotes`).send({ amount: 45000 });
+    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 50000 });
+    await op2.post(`/services/${serviceId}/quotes`).send({ amount: 55000 });
 
     const res = await op1.get(`/services/${serviceId}/quotes`);
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
-    expect(res.body[0].amount).toBe(40000);
+    expect(res.body[0].amount).toBe(50000);
   });
 
   it('cliente ajeno → 404', async () => {
@@ -361,6 +361,33 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     expect(payment!.commission).toBe(5000);
     expect(payment!.operatorAmount).toBe(45000);
     expect(payment!.status).toBe('PENDING');
+  });
+
+  it('#240: acepta una cotización guardada por debajo del mínimo', async () => {
+    const { client, serviceId } = await createPendingService(CLIENT_PHONE);
+    await authenticateOperatorWithProfile(OPERATOR_PHONE);
+    const op = await prisma.operatorProfile.findFirstOrThrow();
+    const legacy = await prisma.quote.create({
+      data: { serviceId, operatorProfileId: op.id, amount: 30000 },
+    });
+    await prisma.service.update({
+      where: { id: serviceId },
+      data: { status: ServiceStatus.QUOTED },
+    });
+
+    const list = await client.get(`/services/${serviceId}/quotes`);
+    expect(list.status).toBe(200);
+    expect(list.body[0].amount).toBe(30000);
+
+    const res = await client
+      .post(`/quotes/${legacy.id}/accept`)
+      .send({ expectedAmount: 30000 });
+
+    expect(res.status).toBe(200);
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { serviceId },
+    });
+    expect(payment.amount).toBe(30000);
   });
 
   it('#62: importe distinto del guardado → 409 QUOTE_CHANGED, sin pago', async () => {
