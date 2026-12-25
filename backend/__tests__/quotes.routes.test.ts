@@ -101,7 +101,7 @@ describe('POST /services/:id/quotes', () => {
 
   it('400 si el importe es decimal, texto o está fuera de rango', async () => {
     as('op-user', 'OPERATOR');
-    for (const amount of [50000.5, '50000', 9999, 2000001, 0, -10000]) {
+    for (const amount of [50000.5, '50000', 49999, 9999, 2000001, 0, -10000]) {
       const res = await request(createApp())
         .post('/services/svc-1/quotes')
         .send({ amount });
@@ -339,6 +339,16 @@ describe('POST /quotes/:id/accept', () => {
     expect(m.paymentCreate).not.toHaveBeenCalled();
   });
 
+  it('#240: acepta una cotización guardada por debajo del mínimo', async () => {
+    as('client-user', 'CLIENT');
+    m.quoteFindUnique.mockResolvedValue(quote());
+    m.txServiceUpdateMany.mockResolvedValue({ count: 1 });
+    m.txQuoteFindUniqueOrThrow.mockResolvedValue({ amount: 30000 });
+    m.txServiceFindUniqueOrThrow.mockResolvedValue({ status: 'ACTIVE' });
+    expect((await accept(30000)).status).toBe(200);
+    expect(m.paymentCreate.mock.calls[0][0].data.amount).toBe(30000);
+  });
+
   it('#23: la aceptación exige que el servicio no haya vencido', async () => {
     as('client-user', 'CLIENT');
     m.quoteFindUnique.mockResolvedValue(quote());
@@ -409,6 +419,12 @@ describe('#137: GET /quotes/estimate (neto del operador)', () => {
       .send({ expectedAmount: 95001 });
 
     expect(m.paymentCreate.mock.calls[0][0].data).toMatchObject(body);
+  });
+
+  it('#240: 400 si el importe es menor que el mínimo', async () => {
+    as('op-user', 'OPERATOR');
+    expect((await estimate('?amount=49999')).status).toBe(400);
+    expect((await estimate('?amount=50000')).status).toBe(200);
   });
 
   it('401 sin sesión y 403 a un cliente', async () => {

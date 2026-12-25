@@ -28,13 +28,13 @@ describe('importe como entero (#60)', () => {
 
 describe('rango del importe (#60)', () => {
   it('acepta los límites', () => {
-    expect(amountRangeMessage(10000)).toBeNull();
+    expect(amountRangeMessage(50000)).toBeNull();
     expect(amountRangeMessage(2000000)).toBeNull();
   });
 
   it('fuera de rango muestra mínimo y máximo', () => {
-    for (const n of [9999, 2000001]) {
-      expect(amountRangeMessage(n)).toContain('$10.000');
+    for (const n of [49999, 2000001]) {
+      expect(amountRangeMessage(n)).toContain('$50.000');
       expect(amountRangeMessage(n)).toContain('$2.000.000');
     }
   });

@@ -22,8 +22,8 @@ describe('createQuoteSchema (REQ-004)', () => {
   });
 
   it('parses with only required amount', () => {
-    const parsed = createQuoteSchema.parse({ amount: 20000 });
-    expect(parsed.amount).toBe(20000);
+    const parsed = createQuoteSchema.parse({ amount: 60000 });
+    expect(parsed.amount).toBe(60000);
     expect(parsed.estimatedMinutes).toBeUndefined();
     expect(parsed.note).toBeUndefined();
   });
@@ -47,7 +47,7 @@ describe('createQuoteSchema (REQ-004)', () => {
   });
 
   it('accepts the configured bounds and rejects values outside them', () => {
-    expect(QUOTE_AMOUNT_MIN_COP).toBe(10_000);
+    expect(QUOTE_AMOUNT_MIN_COP).toBe(50_000);
     expect(QUOTE_AMOUNT_MAX_COP).toBe(2_000_000);
     expect(
       createQuoteSchema.parse({ amount: QUOTE_AMOUNT_MIN_COP }).amount,
@@ -83,6 +83,15 @@ describe('createQuoteSchema (REQ-004)', () => {
 });
 
 describe('acceptQuoteSchema (REQ-004)', () => {
+  it('acepta el importe de una cotización anterior al mínimo (#240)', () => {
+    expect(acceptQuoteSchema.parse({ expectedAmount: 30000 })).toEqual({
+      expectedAmount: 30000,
+    });
+    expect(acceptQuoteSchema.parse({ expectedAmount: 1 })).toEqual({
+      expectedAmount: 1,
+    });
+  });
+
   it('exige expectedAmount entero dentro de los límites (#62)', () => {
     expect(acceptQuoteSchema.parse({ expectedAmount: 50000 })).toEqual({
       expectedAmount: 50000,
@@ -91,7 +100,8 @@ describe('acceptQuoteSchema (REQ-004)', () => {
       {},
       { expectedAmount: 50000.5 },
       { expectedAmount: '50000' },
-      { expectedAmount: QUOTE_AMOUNT_MIN_COP - 1 },
+      { expectedAmount: 0 },
+      { expectedAmount: -1 },
       { expectedAmount: QUOTE_AMOUNT_MAX_COP + 1 },
       { expectedAmount: 50000, otro: 1 },
     ]) {
