@@ -4,6 +4,8 @@ import { Route, Wrench } from 'lucide-react-native';
 import {
   QUOTE_AMOUNT_MAX_COP,
   QUOTE_AMOUNT_MIN_COP,
+  QUOTE_ARRIVAL_MAX_MINUTES,
+  QUOTE_ARRIVAL_MIN_MINUTES,
   type QuoteEstimate,
 } from '@destrabe/shared';
 import { createQuote, estimateQuote } from '../lib/apiQuotes';
@@ -12,6 +14,7 @@ import {
   amountRangeMessage,
   digitsOnly,
   isOperatorNotAvailable,
+  minutesRangeMessage,
   parseAmount,
 } from '../lib/quoteAmount';
 import { serviceTypeLabel } from '../lib/status';
@@ -116,16 +119,21 @@ export function QuoteSheet({
   const value = parseAmount(amount);
   const rangeError = value === null ? null : amountRangeMessage(value);
   const validAmount = rangeError ? null : value;
+  const arrival = minutes ? Number(minutes) : null;
+  const arrivalError = arrival === null ? null : minutesRangeMessage(arrival);
+  const validArrival = arrivalError ? null : arrival;
 
   const handleSend = async () => {
-    if (validAmount === null || sending.current) return;
+    if (validAmount === null || validArrival === null || sending.current) {
+      return;
+    }
     sending.current = true;
     setSubmitting(true);
     setFailure(null);
     try {
       const { replaced } = await createQuote(service.id, {
         amount: validAmount,
-        estimatedMinutes: Number(minutes) || undefined,
+        estimatedMinutes: validArrival,
         note: note.trim() || undefined,
       });
       onSent(replaced);
@@ -168,7 +176,9 @@ export function QuoteSheet({
         />
         {!rangeError && <Estimate amount={validAmount} />}
         <Input
-          label="Minutos estimados de llegada"
+          label="Minutos estimados de llegada *"
+          help={`Entre ${QUOTE_ARRIVAL_MIN_MINUTES} y ${QUOTE_ARRIVAL_MAX_MINUTES}, desde que el cliente paga la reserva. Si no llega, el cliente podrá reportarlo 15 minutos después de ese tiempo.`}
+          error={arrivalError}
           value={minutes}
           onChangeText={(text) => setMinutes(digitsOnly(text).slice(0, 4))}
           keyboardType="number-pad"
@@ -199,7 +209,7 @@ export function QuoteSheet({
           <Button
             className="flex-1"
             loading={submitting}
-            disabled={validAmount === null}
+            disabled={validAmount === null || validArrival === null}
             onPress={() => void handleSend()}
           >
             <Text>{submitting ? 'Enviando…' : 'Enviar cotización'}</Text>

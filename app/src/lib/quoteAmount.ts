@@ -1,4 +1,9 @@
-import { QUOTE_AMOUNT_MAX_COP, QUOTE_AMOUNT_MIN_COP } from '@destrabe/shared';
+import {
+  QUOTE_AMOUNT_MAX_COP,
+  QUOTE_AMOUNT_MIN_COP,
+  QUOTE_ARRIVAL_MAX_MINUTES,
+  QUOTE_ARRIVAL_MIN_MINUTES,
+} from '@destrabe/shared';
 import { formatCop } from './format';
 
 export function digitsOnly(text: string): string {
@@ -16,6 +21,16 @@ export function amountRangeMessage(amount: number): string | null {
   }
   if (amount > QUOTE_AMOUNT_MAX_COP) {
     return `La cotización máxima es de ${formatCop(QUOTE_AMOUNT_MAX_COP)}.`;
+  }
+  return null;
+}
+
+export function minutesRangeMessage(minutes: number): string | null {
+  if (minutes < QUOTE_ARRIVAL_MIN_MINUTES) {
+    return `El tiempo mínimo es de ${QUOTE_ARRIVAL_MIN_MINUTES} minutos.`;
+  }
+  if (minutes > QUOTE_ARRIVAL_MAX_MINUTES) {
+    return `El tiempo máximo es de ${QUOTE_ARRIVAL_MAX_MINUTES} minutos.`;
   }
   return null;
 }

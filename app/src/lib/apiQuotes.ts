@@ -17,7 +17,7 @@ export interface QuoteItem {
 
 export interface CreateQuoteInput {
   amount: number;
-  estimatedMinutes?: number;
+  estimatedMinutes: number;
   note?: string;
 }
 
