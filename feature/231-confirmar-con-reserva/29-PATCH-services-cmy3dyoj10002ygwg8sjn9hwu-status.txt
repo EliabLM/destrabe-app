@@ -1,0 +1,24 @@
+PATCH /services/cmy3dyoj10002ygwg8sjn9hwu/status
+Estado: 200
+Enviado: {
+  "status": "CANCELLED"
+}
+Recibido: {
+  "id": "cmy3dyoj10002ygwg8sjn9hwu",
+  "clientProfileId": "cmy3dyk870001w7wg2rjscwb4",
+  "type": "BREAKDOWN",
+  "status": "CANCELLED",
+  "description": null,
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3dyoom0003ygwgbw2rncup",
+  "assignedOperatorProfileId": "cmy3dyk990003w7wgfjha2vja",
+  "expiresAt": "2026-12-25T19:46:01.160Z",
+  "createdAt": "2026-12-25T19:31:01.165Z",
+  "updatedAt": "2026-12-25T19:31:01.631Z"
+}
