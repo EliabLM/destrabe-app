@@ -2,11 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   StubPaymentGateway,
   AlreadyProcessedError,
-  MercadoPagoError,
+  PaymentGatewayError,
   type WebhookHeaders,
 } from '../src/services/paymentGateway';
 import { getPaymentGateway } from '../src/services/paymentFactory';
-import { MercadoPagoGateway } from '../src/services/mercadopagoGateway';
 
 const VALID_TOKEN = 'test-webhook-token';
 const AUTH_HEADERS: WebhookHeaders = { 'x-webhook-token': VALID_TOKEN };
@@ -112,9 +111,10 @@ describe('getPaymentGateway factory (REQ-005)', () => {
     );
   });
 
-  it('returns MercadoPagoGateway when gateway is mercadopago', () => {
-    const gateway = getPaymentGateway('mercadopago');
-    expect(gateway).toBeInstanceOf(MercadoPagoGateway);
+  it('rechaza mercadopago, retirada en #235', () => {
+    expect(() => getPaymentGateway('mercadopago')).toThrow(
+      'Unknown payment gateway',
+    );
   });
 });
 
@@ -133,23 +133,23 @@ describe('AlreadyProcessedError', () => {
   });
 });
 
-describe('MercadoPagoError (T4)', () => {
-  it('has status=502, code="MERCADOPAGO_ERROR", and message', () => {
-    const err = new MercadoPagoError('MP API failure');
+describe('PaymentGatewayError (#235)', () => {
+  it('has status=502, code="PAYMENT_GATEWAY_ERROR", and message', () => {
+    const err = new PaymentGatewayError('Gateway failure');
     expect(err).toBeInstanceOf(Error);
     expect(err.status).toBe(502);
-    expect(err.code).toBe('MERCADOPAGO_ERROR');
-    expect(err.message).toBe('MP API failure');
+    expect(err.code).toBe('PAYMENT_GATEWAY_ERROR');
+    expect(err.message).toBe('Gateway failure');
   });
 
   it('uses default message when not provided', () => {
-    const err = new MercadoPagoError();
-    expect(err.message).toBe('MercadoPago integration error');
+    const err = new PaymentGatewayError();
+    expect(err.message).toBe('Payment gateway error');
   });
 
   it('accepts cause option', () => {
     const cause = new Error('underlying network error');
-    const err = new MercadoPagoError('MP failure', { cause });
+    const err = new PaymentGatewayError('Gateway failure', { cause });
     expect(err.cause).toBe(cause);
   });
 });

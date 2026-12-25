@@ -36,8 +36,8 @@ describe('toUserMessage', () => {
     expect(toUserMessage(http(409, { code: 'ALREADY_PROCESSED' }))).toMatch(
       /ya fue procesado/,
     );
-    expect(toUserMessage(http(502, { code: 'MERCADOPAGO_ERROR' }))).toMatch(
-      /MercadoPago/,
+    expect(toUserMessage(http(502, { code: 'PAYMENT_GATEWAY_ERROR' }))).toMatch(
+      /pasarela de pagos/,
     );
   });
 

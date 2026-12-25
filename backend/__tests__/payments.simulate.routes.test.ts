@@ -127,9 +127,9 @@ describe('POST /payments/:id/simulate (#16)', () => {
     expect(m.paymentFindUnique).not.toHaveBeenCalled();
   });
 
-  it('PAYMENT_GATEWAY=mercadopago → 404 sin consultar el pago', async () => {
+  it('otra pasarela → 404 sin consultar el pago', async () => {
     as(OWNER);
-    env.PAYMENT_GATEWAY = 'mercadopago';
+    env.PAYMENT_GATEWAY = 'otra' as typeof env.PAYMENT_GATEWAY;
 
     const res = await simulate();
 
@@ -179,8 +179,6 @@ describe('POST /payments/:id/init con el stub (#16)', () => {
       commission: 5000,
       operatorAmount: 45000,
     });
-    m.paymentUpdate.mockResolvedValue({ mpPaymentId: 'stub-pay-1' });
-
     const res = await request(createApp()).post('/payments/pay-1/init');
 
     expect(res.status).toBe(200);
@@ -188,5 +186,6 @@ describe('POST /payments/:id/init con el stub (#16)', () => {
       gatewayPaymentId: 'stub-pay-1',
       simulated: true,
     });
+    expect(m.paymentUpdate).not.toHaveBeenCalled();
   });
 });

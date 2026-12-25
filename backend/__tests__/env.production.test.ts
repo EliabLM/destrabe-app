@@ -12,11 +12,10 @@ const valid = {
 };
 
 describe('production configuration', () => {
-  it('accepts a stub demo without Plivo or MercadoPago credentials', () => {
+  it('accepts a stub demo without Plivo credentials', () => {
     const env = parseEnv(valid);
     expect(env.DATABASE_URL).toBe(valid.DATABASE_URL);
     expect(env.PLIVO_AUTH_ID).toBeUndefined();
-    expect(env.MP_ACCESS_TOKEN).toBeUndefined();
   });
 
   it.each([
