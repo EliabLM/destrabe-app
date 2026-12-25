@@ -14,6 +14,12 @@ export interface ServiceItem {
   acceptedQuoteId?: string | null;
   quoteCount?: number | null;
   createdAt?: string;
+  operator?: {
+    name: string | null;
+    truckType: string;
+    phoneNumber?: string | null;
+    licensePlate?: string;
+  } | null;
   payment?: {
     id: string;
     status: string;
