@@ -92,6 +92,7 @@ describe('textos legales (REQ-LEG-001, REQ-LEG-002)', () => {
     expect(text).toContain('reserva');
     expect(text).toContain('10 minutos');
     expect(text).toContain('directamente al operador');
+    expect(text).toContain('se retira');
   });
 
   it.each(['privacidad', 'terminos'] as const)(
