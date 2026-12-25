@@ -1,0 +1,60 @@
+GET /services
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3gb7ac0000jswgkvalak0c",
+      "type": "BREAKDOWN",
+      "status": "ACTIVE",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": 4.7,
+      "destLng": -74.05,
+      "description": "Carro varado",
+      "photoUrl": "https://example.com/foto.jpg",
+      "expiresAt": "2026-12-25T20:51:44.575Z",
+      "createdAt": "2026-12-25T20:36:44.580Z"
+    },
+    {
+      "id": "cmy3gam580000muwgluh7pad1",
+      "type": "BREAKDOWN",
+      "status": "ACTIVE",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": 4.7,
+      "destLng": -74.05,
+      "description": "Carro varado",
+      "photoUrl": "https://example.com/foto.jpg",
+      "expiresAt": "2026-12-25T20:51:17.171Z",
+      "createdAt": "2026-12-25T20:36:17.180Z"
+    },
+    {
+      "id": "cmy3g917c0000j8wgb9nsssc0",
+      "type": "BREAKDOWN",
+      "status": "PENDING",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": 4.7,
+      "destLng": -74.05,
+      "description": "Carro varado",
+      "photoUrl": "https://example.com/foto.jpg",
+      "expiresAt": "2026-12-25T20:53:27.740Z",
+      "createdAt": "2026-12-25T20:35:03.407Z"
+    },
+    {
+      "id": "cmy3g8eu300047cwgktod8wex",
+      "type": "BREAKDOWN",
+      "status": "PENDING",
+      "originLat": 4.65,
+      "originLng": -74.1,
+      "destLat": null,
+      "destLng": null,
+      "description": "Solicitud de prueba",
+      "photoUrl": null,
+      "expiresAt": "2026-12-26T20:34:34.383Z",
+      "createdAt": "2026-12-25T20:34:34.396Z"
+    }
+  ],
+  "nextCursor": null
+}
