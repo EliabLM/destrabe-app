@@ -159,13 +159,13 @@ Flujo de solicitud de grúa con máquina de estados finita (FSM) y expiración p
 
 ### Endpoints
 
-| Método | Ruta                   | Rol      | Efecto                                                                                                                   |
-| ------ | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| POST   | `/services`            | CLIENT   | Crea `Service` `PENDING` + `ClientProfile` (lazy upsert); `expiresAt = ahora + SERVICE_TIMEOUT_MINUTES`                  |
-| GET    | `/services`            | CLIENT   | Solicitudes propias paginadas (`limit` 1–100, default 20; cursor opaco); `{items,nextCursor}`. Sin perfil: página vacía. |
-| GET    | `/services/nearby`     | OPERATOR | PostGIS `ST_DWithin`: `PENDING`/`QUOTED` sin expirar, sin los ya cotizados por el operador, con `quoteCount`             |
-| GET    | `/services/:id`        | auth     | Dueño: completo · Operador: público · Ajeno: 404                                                                         |
-| PATCH  | `/services/:id/status` | auth     | Transición FSM (`assertTransition`); ilegal → 409 `INVALID_TRANSITION`                                                   |
+| Método | Ruta                   | Rol      | Efecto                                                                                                                                            |
+| ------ | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/services`            | CLIENT   | Crea `Service` `PENDING` + `ClientProfile` (lazy upsert); `expiresAt = ahora + SERVICE_TIMEOUT_MINUTES`                                           |
+| GET    | `/services`            | CLIENT   | Solicitudes propias paginadas (`limit` 1–100, default 20; cursor opaco); `{items,nextCursor}`. Sin perfil: página vacía.                          |
+| GET    | `/services/nearby`     | OPERATOR | PostGIS `ST_DWithin` sobre el origen redondeado (ADR-021): `PENDING`/`QUOTED` sin expirar, sin los ya cotizados por el operador, con `quoteCount` |
+| GET    | `/services/:id`        | auth     | Dueño: completo · Operador: público · Ajeno: 404                                                                                                  |
+| PATCH  | `/services/:id/status` | auth     | Transición FSM (`assertTransition`); ilegal → 409 `INVALID_TRANSITION`                                                                            |
 
 ### Máquina de estados (`serviceMachine`)
 
