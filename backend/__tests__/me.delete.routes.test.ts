@@ -17,7 +17,10 @@ vi.mock('../src/services/accountDeletion', async (importOriginal) => ({
 }));
 
 import { createApp } from '../src/app';
-import { ActiveServiceError } from '../src/services/accountDeletion';
+import {
+  ActiveServiceError,
+  PendingRefundError,
+} from '../src/services/accountDeletion';
 
 const app = createApp();
 
@@ -48,5 +51,12 @@ describe('DELETE /api/me (REQ-LEG-006, 008, 009)', () => {
     const res = await request(app).delete('/api/me');
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('ACTIVE_SERVICE');
+  });
+
+  it('con una devolución pendiente responde cuánto se debe (#249)', async () => {
+    deleteAccountMock.mockRejectedValue(new PendingRefundError(9500));
+    const res = await request(app).delete('/api/me');
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: 'PENDING_REFUND', amount: 9500 });
   });
 });
