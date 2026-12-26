@@ -1,3 +1,4 @@
+import type { ServiceRefundCase } from '@destrabe/shared';
 import { create } from 'zustand';
 
 export interface ServiceItem {
@@ -29,6 +30,9 @@ export interface ServiceItem {
     dueAt?: string | null;
   } | null;
   refund?: { amount: number; late: boolean } | null;
+  refundCases?: ServiceRefundCase[];
+  cancelledBy?: string | null;
+  noShowReport?: { createdAt: string } | null;
   paymentDueAt?: string | null;
 }
 
