@@ -1,8 +1,8 @@
 # ADR-026: borrar la cuenta la anonimiza
 
-**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206) y el 25 de diciembre de 2026 (#231, #243)
+**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206) y el 25 de diciembre de 2026 (#231, #243, #246)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /services/:id/cancel`, `POST /api/operator/profile` y `PATCH /api/operator/location`
+**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/services/refundCases.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /services/:id/cancel`, `POST /api/operator/profile` y `PATCH /api/operator/location`
 
 ## Contexto
 
@@ -12,7 +12,9 @@ Google Play pide una forma de borrar la cuenta. Los servicios, las cotizaciones 
 
 La fila del usuario se queda sin datos personales, y el perfil de operador sin ubicación, foto, cuenta de cobro ni placa. Los servicios que pidió como cliente, menos uno `ACTIVE`, pierden direcciones, coordenadas de destino, descripción y foto, y su origen queda en `0, 0`. Se borran sus sesiones, sus códigos y sus invitaciones, y se cancelan sus solicitudes abiertas. Todo va en una transacción.
 
-Con un servicio `ACTIVE` o por confirmar (`AWAITING_PAYMENT`, #231), como cliente o como operador, responde 409 y no cambia nada.
+Con un servicio `ACTIVE` o por confirmar (`AWAITING_PAYMENT`, #231), como cliente o como operador, responde 409 `ACTIVE_SERVICE` y no cambia nada.
+
+Con una devolución pendiente de un servicio que pidió como cliente, responde 409 `PENDING_REFUND` y no cambia nada (#246, ADR-057): el teléfono hace falta para acordarla. La app explica cada caso según el código.
 
 El borrado se ordena con las demás escrituras de la cuenta usando la fila de `User`. El borrado la bloquea (`FOR UPDATE`) antes de leer los servicios. La aceptación bloquea la del cliente y la del operador (`FOR SHARE`) antes de tocar el servicio. La creación bloquea la del cliente (`FOR SHARE`) antes de escribir el perfil y la solicitud. Crear el perfil de operador, actualizar la ubicación y cotizar bloquean la del operador (`FOR SHARE`) antes de escribir. Todas responden 409 si la cuenta ya se eliminó.
 
@@ -25,7 +27,9 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 - El operador que atendió uno de esos servicios deja de ver dónde fue y qué se pidió.
 - Las cotizaciones, con su nota, y los pagos no cambian.
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
-- Otra vía que cree un servicio, lo ponga en `AWAITING_PAYMENT` o `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir. Confirmar el pago bloquea la cuenta del cliente y la del operador (`FOR SHARE`) antes de tocar el pago (#231). Cancelar un servicio pagado toma el mismo bloqueo antes del pago (#243, ADR-055), aunque no pone el servicio en esos estados: así quien agregue el bloqueo del borrado por una devolución pendiente (#246) no necesita otro orden.
+- Otra vía que cree un servicio, lo ponga en `AWAITING_PAYMENT` o `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir. Aplicar un aviso de pago bloquea la cuenta del cliente y la del operador asignado (`FOR SHARE`) antes de tocar el pago (#231); si no hay operador, bloquea la del cliente (#246). Cancelar un servicio pagado toma el mismo bloqueo antes del pago (#243, ADR-055), aunque no pone el servicio en esos estados: abre un caso de devolución, que impide el borrado.
+- Otra vía que deje una devolución por hacer debe bloquear la cuenta del cliente antes de escribirla. El barrido de ADR-057 no lo hace, porque solo abre casos de intentos que el borrado ya cuenta.
+- Un cobro que llega después del borrado abre su caso en una cuenta sin teléfono.
 - Los datos que hayan quedado en cuentas eliminadas antes de #204 se conservan: no hubo migración.
 - Las solicitudes que hayan quedado con datos antes de #202 los conservan: no hubo migración.
 

@@ -16,7 +16,7 @@ Un servicio activo ya tiene la reserva pagada y no se podía cancelar (ADR-023).
 - **Solo el cliente dueño y el operador asignado.** Otro usuario, un administrador o un servicio que no existe reciben 404 (ADR-022). Un servicio que no está `ACTIVE` con el pago `CONFIRMED` responde 409. `PATCH /services/:id/status` rechaza `ACTIVE → CANCELLED` con 409 `CANCEL_CONFIRMATION_REQUIRED`, aunque la tabla de `serviceMachine.ts` admita esa transición para `CLIENT` y `OPERATOR`.
 - **Bloqueos en el orden de ADR-023 y ADR-026:** cuentas del cliente y del operador (`FOR SHARE`), pago (`FOR UPDATE`) y servicio. Con las filas tomadas se vuelve a leer el estado, se calcula la regla y se mueve el servicio con `moveService` (`ACTIVE → CANCELLED`, con `cancelledAt` y `cancelledBy`). El caso se crea en la misma transacción. Dos cancelaciones simultáneas se ordenan en el pago: la segunda ve el servicio cancelado y responde 409.
 - **Completar no bloquea el pago**, pero escribe con el estado de origen (`ACTIVE`). Si completa primero, la cancelación no mueve la fila y responde 409; si cancela primero, completar responde 409.
-- **El caso de devolución es una fila de `RefundCase`**: pago, intento aprobado (si existe), valor, moneda, motivo (`OPERATOR_CANCELLED` o `CLIENT_CANCELLED`), estado (`PENDING` o `DONE`), nota, quién lo cerró y fechas. Sin datos bancarios ni personales. `attemptId` es único: máximo un caso por intento. El valor es lo cobrado en el intento aprobado; sin intento (pagos anteriores a #234), la reserva del pago.
+- **El caso de devolución es una fila de `RefundCase`**: pago, intento aprobado (si existe), valor, moneda, motivo (`OPERATOR_CANCELLED` o `CLIENT_CANCELLED`; ADR-057 agrega los de los cobros), estado (`PENDING` o `DONE`), nota, quién lo cerró y fechas. Sin datos bancarios ni personales. `attemptId` es único: máximo un caso por intento. El valor es lo cobrado en el intento aprobado; sin intento (pagos anteriores a #234), la reserva del pago.
 - **El pago sigue `CONFIRMED` y el intento `APPROVED` mientras el caso esté pendiente.** `REFUND_PENDING` sigue significando un cobro que no confirmó (ADR-051); lo que se debe por una cancelación queda en el caso.
 - **Después de guardar**, el log registra `refund_case_opened` (ids, valor y motivo) y, si canceló el operador, `notifyClient` deja `operator_cancelled` en el log (ADR-029).
 
@@ -26,7 +26,8 @@ Un servicio activo ya tiene la reserva pagada y no se podía cancelar (ADR-023).
 - Solo esta vía escribe `cancelledAt` y `cancelledBy`. Cancelar una solicitud o un servicio por confirmar, y el barrido de vencimientos, los dejan vacíos.
 - El servicio cancelado no recibe cotizaciones: cotizar exige `PENDING` o `QUOTED`, y los cercanos solo muestran esos estados.
 - El operador que canceló sigue asignado y, con el pago `CONFIRMED`, sigue viendo los datos del cliente en el detalle (ADR-021), como en un servicio completado.
-- La lista, el cierre del caso, el paso del pago a `REFUNDED`, los casos de pagos tardíos o dobles y el bloqueo del borrado de cuenta con una devolución pendiente son de #245 a #247. El correo está en el [ADR-056](./ADR-056-correo-por-devolucion-nueva.md). Hasta entonces, borrar la cuenta tras una cancelación con caso no se impide.
+- La lista del administrador, el cierre del caso y el paso del pago a `REFUNDED` son de #247. El correo está en el [ADR-056](./ADR-056-correo-por-devolucion-nueva.md).
+- Los casos de pagos tardíos o dobles y el bloqueo del borrado de cuenta con una devolución pendiente están en el [ADR-057](./ADR-057-caso-por-cobro-sin-confirmar.md). Ese bloqueo cubre también los casos de una cancelación.
 
 ## Alternativas descartadas
 

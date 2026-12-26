@@ -16,6 +16,7 @@ El proceso de la API ejecuta un `UPDATE` periódico que cancela los servicios `P
 - `pg_try_advisory_xact_lock` deja que barra una sola réplica a la vez.
 - El cliente se notifica después de guardar el cambio, para no avisar de algo que se revirtió.
 - Desde #233, cada pasada primero libera los servicios por confirmar con la hora límite vencida (ADR-050) y después vence las solicitudes. Así una solicitud recién liberada no se cancela con su `expiresAt` anterior.
+- Desde #246, cada pasada termina abriendo los casos de devolución que falten (ADR-057).
 
 ## Consecuencias
 

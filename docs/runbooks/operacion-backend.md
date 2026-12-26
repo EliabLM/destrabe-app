@@ -22,11 +22,12 @@ Las sondas que responden bien no se registran en el log; si una falla (por ejemp
 
 ## Cobros por devolver
 
-Un cobro aprobado que no confirmó el servicio deja una línea `warn` con `event: "payment_refund_pending"` y su fila en la base (ADR-051). Para listarlos:
+Un cobro aprobado que no confirmó el servicio deja una línea `warn` con `event: "payment_refund_pending"` y abre un caso de devolución (ADR-057). Cada caso nuevo, también el de una cancelación (ADR-055), deja una línea `refund_case_opened`. Para listar los pendientes:
 
 ```sql
-SELECT id, "paymentId", reference, "transactionId", "receivedAmount", "receivedCurrency", "refundReason", "updatedAt"
-FROM "PaymentAttempt" WHERE status = 'REFUND_PENDING' ORDER BY "updatedAt";
+SELECT c.id, c.reason, c.amount, c.currency, c."createdAt", a.reference, a."transactionId"
+FROM "RefundCase" c LEFT JOIN "PaymentAttempt" a ON a.id = c."attemptId"
+WHERE c.status = 'PENDING' ORDER BY c."createdAt";
 ```
 
 Una línea `payment_unknown_reference` es un aviso con una referencia que no existe, con su valor y moneda: no tiene fila y hay que buscar la transacción en la pasarela.

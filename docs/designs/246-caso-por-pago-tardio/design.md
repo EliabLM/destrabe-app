@@ -33,4 +33,4 @@
 ## Pruebas
 
 - Base de datos (`casoPagoTardio.lifecycle.test.ts`): cada motivo, aviso repetido, cobros simultáneos, cobros anteriores, borrado (pendiente, hecho, sin caso, operador, cancelación de #243), carrera del borrado con el cobro y lista propia.
-- Unitarias: borrado, `settleNotice` y ruta de la lista. Pantalla: el diálogo de `PENDING_REFUND`.
+- Unitarias: borrado y `settleNotice`. Pantalla: el diálogo de `PENDING_REFUND`.
