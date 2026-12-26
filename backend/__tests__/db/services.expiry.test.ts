@@ -162,6 +162,22 @@ async function explainNearby(tx: Prisma.TransactionClient) {
   return plan.map((row) => row['QUERY PLAN']).join('\n');
 }
 
+async function explainWithoutOtherIndexes(tx: Prisma.TransactionClient) {
+  const others = await tx.$queryRaw<Array<{ name: string }>>`
+    SELECT indexrelid::regclass::text AS name FROM pg_index
+    WHERE indrelid = '"Service"'::regclass
+      AND NOT indisprimary
+      AND indexrelid IS DISTINCT FROM to_regclass(${`"${OPEN_ORIGIN_INDEX}"`})
+  `;
+  await tx.$executeRawUnsafe('SAVEPOINT all_indexes');
+  for (const { name } of others) {
+    await tx.$executeRawUnsafe(`DROP INDEX ${name}`);
+  }
+  const plan = await explainNearby(tx);
+  await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT all_indexes');
+  return plan;
+}
+
 async function statusOf(id: string) {
   const s = await prisma.service.findUniqueOrThrow({ where: { id } });
   return s.status;
@@ -275,9 +291,19 @@ describe('DCC-07 — /services/nearby con varias ofertas', () => {
       const plan = await prisma.$transaction(async (tx) => {
         if (analyze) await tx.$executeRawUnsafe('ANALYZE "Service"');
         await tx.$executeRawUnsafe('SET LOCAL enable_seqscan = off');
-        return explainNearby(tx);
+        return explainWithoutOtherIndexes(tx);
       });
       expect(plan).toContain(OPEN_ORIGIN_INDEX);
     },
   );
+
+  it('el índice parcial cubre solo los servicios PENDING y QUOTED', async () => {
+    const [index] = await prisma.$queryRaw<Array<{ predicate: string }>>`
+      SELECT pg_get_expr(indpred, indrelid) AS predicate FROM pg_index
+      WHERE indexrelid = to_regclass(${`"${OPEN_ORIGIN_INDEX}"`})
+    `;
+    expect(index?.predicate).toBe(
+      `(status = ANY (ARRAY['PENDING'::"ServiceStatus", 'QUOTED'::"ServiceStatus"]))`,
+    );
+  });
 });
