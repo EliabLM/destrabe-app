@@ -1,0 +1,381 @@
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import request from 'supertest';
+import { prisma, resetDb } from './helpers';
+import { holdRow, race } from './race';
+import { createApp } from '../../src/app';
+import {
+  releaseOverdueServices,
+  sweepServices,
+} from '../../src/jobs/serviceExpiry.job';
+import { env } from '../../src/lib/env';
+import { openMissingRefundCases } from '../../src/services/refundCases';
+import {
+  configFlagStore,
+  setFeatureFlagStore,
+} from '../../src/lib/featureFlags';
+
+const capture = vi.hoisted(() => ({ lines: [] as string[] }));
+
+vi.mock('../../src/lib/logger', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/lib/logger')>();
+  return {
+    ...actual,
+    logger: actual.createLogger({
+      destination: { write: (line: string) => void capture.lines.push(line) },
+    }),
+  };
+});
+vi.mock('../../src/lib/auth', () => ({
+  auth: {
+    api: {
+      getSession: vi.fn(
+        async ({ headers }: { headers: { authorization?: string } }) => {
+          const id = headers.authorization?.replace('Bearer ', '');
+          if (!id) return null;
+          return {
+            user: { id, role: id.startsWith('op-') ? 'OPERATOR' : 'CLIENT' },
+          };
+        },
+      ),
+    },
+  },
+  authHandler: vi.fn((_req, _res, next) => next()),
+}));
+
+const app = createApp();
+const originalGateway = env.PAYMENT_GATEWAY;
+const originalRate = env.PAYMENT_COMMISSION_RATE;
+const CLIENT_PHONE = '+573000000601';
+
+beforeEach(async () => {
+  await resetDb();
+  capture.lines.length = 0;
+  env.PAYMENT_GATEWAY = 'stub';
+  env.PAYMENT_COMMISSION_RATE = 10;
+  setFeatureFlagStore(configFlagStore({ pagoSimulado: { mode: 'all' } }));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  env.PAYMENT_GATEWAY = originalGateway;
+  env.PAYMENT_COMMISSION_RATE = originalRate;
+  setFeatureFlagStore(configFlagStore({}));
+});
+
+afterAll(async () => {
+  await resetDb();
+  await prisma.$disconnect();
+});
+
+const as = (id: string) => ({ Authorization: `Bearer ${id}` });
+
+const accept = (quoteId: string, expectedAmount: number) =>
+  request(app)
+    .post(`/quotes/${quoteId}/accept`)
+    .set(as('client-1'))
+    .send({ expectedAmount })
+    .then((res) => res);
+
+async function acceptedService() {
+  await prisma.user.createMany({
+    data: [
+      { id: 'client-1', name: 'Clara Cliente', phoneNumber: CLIENT_PHONE },
+      { id: 'op-a', phoneNumber: '+573000000602', role: 'OPERATOR' },
+      { id: 'op-b', phoneNumber: '+573000000603', role: 'OPERATOR' },
+    ],
+  });
+  const client = await prisma.clientProfile.create({
+    data: { userId: 'client-1' },
+  });
+  await prisma.operatorProfile.createMany({
+    data: ['a', 'b'].map((key) => ({
+      id: `op-profile-${key}`,
+      userId: `op-${key}`,
+      truckType: 'grua',
+      licensePlate: `AAA11${key === 'a' ? 1 : 2}`,
+      available: true,
+    })),
+  });
+  await prisma.service.create({
+    data: {
+      id: 'svc-1',
+      clientProfileId: client.id,
+      type: 'BREAKDOWN',
+      status: 'QUOTED',
+      originLat: 4.65,
+      originLng: -74.1,
+      expiresAt: new Date(Date.now() + 3_600_000),
+    },
+  });
+  await prisma.quote.createMany({
+    data: [
+      {
+        id: 'quote-a',
+        serviceId: 'svc-1',
+        operatorProfileId: 'op-profile-a',
+        amount: 200000,
+      },
+      {
+        id: 'quote-b',
+        serviceId: 'svc-1',
+        operatorProfileId: 'op-profile-b',
+        amount: 300000,
+      },
+    ],
+  });
+  expect((await accept('quote-a', 200000)).status).toBe(200);
+  return prisma.payment.findUniqueOrThrow({ where: { serviceId: 'svc-1' } });
+}
+
+const init = (paymentId: string) =>
+  request(app)
+    .post(`/payments/${paymentId}/init`)
+    .set(as('client-1'))
+    .then((res) => res);
+
+async function openAttempt(paymentId: string): Promise<string> {
+  const res = await init(paymentId);
+  expect(res.status).toBe(200);
+  return res.body.reference;
+}
+
+const notice = (reference: string, overrides: Record<string, unknown> = {}) =>
+  request(app)
+    .post('/payments/webhook')
+    .set('x-webhook-token', 'test-webhook-token')
+    .send({
+      reference,
+      transactionId: `tx-${reference}`,
+      amount: 20000,
+      currency: 'COP',
+      status: 'CONFIRMED',
+      ...overrides,
+    })
+    .then((res) => res);
+
+const cancel = () =>
+  request(app)
+    .patch('/services/svc-1/status')
+    .set(as('client-1'))
+    .send({ status: 'CANCELLED' })
+    .then((res) => res);
+
+const attempt = (reference: string) =>
+  prisma.paymentAttempt.findUniqueOrThrow({ where: { reference } });
+
+const cases = () => prisma.refundCase.findMany();
+
+const caseLogs = () =>
+  capture.lines
+    .filter((line) => line.includes('refund_case_opened'))
+    .map((line) => JSON.parse(line));
+
+const afterDeadline = (dueAt: Date | null) => new Date(dueAt!.getTime() + 1000);
+
+async function chargedAfterCancel() {
+  const payment = await acceptedService();
+  const reference = await openAttempt(payment.id);
+  expect((await cancel()).status).toBe(200);
+  expect((await notice(reference)).body.status).toBe('REFUND_PENDING');
+  return attempt(reference);
+}
+
+async function chargedWithoutCase() {
+  const charged = await chargedAfterCancel();
+  await prisma.refundCase.deleteMany();
+  return charged;
+}
+
+describe('cada cobro por devolver abre su caso (#246)', () => {
+  it('fuera de plazo', async () => {
+    const payment = await acceptedService();
+    const reference = await openAttempt(payment.id);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(afterDeadline(payment.dueAt));
+
+    await notice(reference);
+
+    expect(await cases()).toMatchObject([
+      {
+        paymentId: payment.id,
+        attemptId: (await attempt(reference)).id,
+        amount: 20000,
+        currency: 'COP',
+        reason: 'LATE',
+        status: 'PENDING',
+        note: null,
+        closedAt: null,
+        closedByUserId: null,
+      },
+    ]);
+  });
+
+  it('con el servicio cancelado', async () => {
+    const charged = await chargedAfterCancel();
+
+    expect(await cases()).toMatchObject([
+      { attemptId: charged.id, reason: 'SERVICE_CHANGED', amount: 20000 },
+    ]);
+  });
+
+  it('con otro valor, por lo que se cobró', async () => {
+    const payment = await acceptedService();
+    const reference = await openAttempt(payment.id);
+
+    await notice(reference, { amount: 15000 });
+
+    expect(await cases()).toMatchObject([
+      { reason: 'AMOUNT_MISMATCH', amount: 15000 },
+    ]);
+  });
+
+  it('un segundo cobro del mismo intento, sin tocar el que confirmó', async () => {
+    const payment = await acceptedService();
+    const reference = await openAttempt(payment.id);
+    await notice(reference);
+    expect(await cases()).toEqual([]);
+
+    await notice(reference, { transactionId: 'tx-otra' });
+
+    const extra = await attempt(`${reference}:tx-otra`);
+    expect(await cases()).toMatchObject([
+      { attemptId: extra.id, reason: 'DUPLICATE', amount: 20000 },
+    ]);
+  });
+
+  it('con la cuenta del cliente ya eliminada', async () => {
+    const payment = await acceptedService();
+    const reference = await openAttempt(payment.id);
+    await cancel();
+    await prisma.user.update({
+      where: { id: 'client-1' },
+      data: { deletedAt: new Date() },
+    });
+
+    await notice(reference);
+
+    expect(await cases()).toHaveLength(1);
+  });
+
+  it('repetir el aviso no abre otro', async () => {
+    const charged = await chargedAfterCancel();
+    const before = await cases();
+
+    await notice(charged.reference);
+
+    expect(await cases()).toEqual(before);
+    expect(caseLogs()).toHaveLength(1);
+  });
+
+  it('dos avisos iguales a la vez abren uno solo', async () => {
+    const payment = await acceptedService();
+    const reference = await openAttempt(payment.id);
+    await cancel();
+    const release = await holdRow(
+      (tx) =>
+        tx.$queryRaw`SELECT id FROM "Payment" WHERE id = ${payment.id} FOR UPDATE`,
+    );
+
+    const results = await race(
+      () => notice(reference),
+      () => notice(reference),
+      release,
+    );
+
+    expect(results.map((r) => r.body.status)).toEqual([
+      'REFUND_PENDING',
+      'REFUND_PENDING',
+    ]);
+    expect(await cases()).toHaveLength(1);
+  });
+
+  it('el log no lleva datos personales', async () => {
+    const charged = await chargedAfterCancel();
+    const [opened] = await cases();
+
+    expect(caseLogs()).toEqual([
+      expect.objectContaining({
+        event: 'refund_case_opened',
+        paymentId: charged.paymentId,
+        attemptId: charged.id,
+        refundCaseId: opened!.id,
+        amount: 20000,
+        reason: 'SERVICE_CHANGED',
+      }),
+    ]);
+    const line = JSON.stringify(caseLogs()[0]);
+    expect(line).not.toContain(CLIENT_PHONE.slice(3));
+    expect(line).not.toContain('Clara');
+  });
+});
+
+describe('los cobros anteriores reciben su caso (#246)', () => {
+  it('con el motivo, el valor y la fecha en que quedaron por devolver', async () => {
+    const charged = await chargedWithoutCase();
+
+    await expect(openMissingRefundCases()).resolves.toBe(1);
+
+    expect(await cases()).toMatchObject([
+      {
+        paymentId: charged.paymentId,
+        attemptId: charged.id,
+        amount: 20000,
+        currency: 'COP',
+        reason: 'SERVICE_CHANGED',
+        status: 'PENDING',
+        createdAt: charged.updatedAt,
+      },
+    ]);
+    expect(caseLogs().at(-1)).toMatchObject({ attemptId: charged.id });
+  });
+
+  it('repetirlo no duplica ni reabre un caso hecho', async () => {
+    await chargedWithoutCase();
+    await openMissingRefundCases();
+    await prisma.refundCase.updateMany({ data: { status: 'DONE' } });
+    const before = await cases();
+
+    await expect(openMissingRefundCases()).resolves.toBe(0);
+
+    expect(await cases()).toEqual(before);
+  });
+
+  it('dos procesos a la vez abren uno solo', async () => {
+    await chargedWithoutCase();
+
+    const opened = await Promise.all([
+      openMissingRefundCases(),
+      openMissingRefundCases(),
+    ]);
+
+    expect(opened.sort()).toEqual([0, 1]);
+    expect(await cases()).toHaveLength(1);
+  });
+
+  it('no abre caso para un cobro que confirmó ni para uno rechazado', async () => {
+    const payment = await acceptedService();
+    await notice(await openAttempt(payment.id), { status: 'FAILED' });
+    await request(app)
+      .post(`/payments/${payment.id}/retry`)
+      .set(as('client-1'));
+    await notice(await openAttempt(payment.id));
+
+    await expect(openMissingRefundCases()).resolves.toBe(0);
+  });
+
+  it('el barrido lo hace', async () => {
+    await chargedWithoutCase();
+
+    await sweepServices();
+
+    expect(await cases()).toHaveLength(1);
+  });
+});
