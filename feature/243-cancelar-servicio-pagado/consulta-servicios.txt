@@ -1,0 +1,7 @@
+select s.status, s."cancelledBy", s."cancelledAt" is not null as cancelada, p.status as pago, p."confirmedAt" is not null as confirmado from "Service" s join "Payment" p on p."serviceId" = s.id where s.id in ('cmy3o3jin0004wtwgzy22ws2a', 'cmy3o3qoc00040cwgxb6ydw0h') order by s."createdAt";
+
+  status   | cancelledBy | cancelada |   pago    | confirmado 
+-----------+-------------+-----------+-----------+------------
+ CANCELLED | CLIENT      | t         | CONFIRMED | t
+ CANCELLED | OPERATOR    | t         | CONFIRMED | t
+(2 rows)
