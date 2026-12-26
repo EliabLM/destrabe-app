@@ -22,7 +22,7 @@ Las sondas que responden bien no se registran en el log; si una falla (por ejemp
 
 ## Cobros por devolver
 
-Un cobro aprobado que no confirmó el servicio deja una línea `warn` con `event: "payment_refund_pending"` y abre un caso de devolución (ADR-057). Cada caso nuevo, también el de una cancelación (ADR-055), deja una línea `refund_case_opened`. Para listar los pendientes:
+Un cobro aprobado que no confirmó el servicio deja una línea `warn` con `event: "payment_refund_pending"` y abre un caso de devolución (ADR-057). Cada caso nuevo, también el de una cancelación (ADR-055), deja una línea `refund_case_opened`. El administrador los consulta en `GET /api/admin/refund-cases` y los marca como hechos en `POST /api/admin/refund-cases/<número del caso>/close` (ADR-060), que deja una línea `refund_case_closed`. No los cierre con SQL: el pago no quedaría como devuelto. Para listar los pendientes desde la base:
 
 ```sql
 SELECT c.id, c.reason, c.amount, c.currency, c."createdAt", a.reference, a."transactionId"

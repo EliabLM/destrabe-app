@@ -15,8 +15,8 @@ Pasados 5 minutos desde el pago, el cliente que cancela no recupera la reserva (
 - **`GET /services/:id/no-show` responde `reportableFrom`.** `POST` en la misma ruta reporta, sin cuerpo. Antes de la hora responde 409 `REPORT_TOO_EARLY` con `reportableFrom` y no cambia nada.
 - **Solo el cliente dueño.** El operador asignado, otro usuario, un administrador o un servicio que no existe reciben 404 (ADR-022). Un servicio que no está `ACTIVE` con el pago `CONFIRMED` responde 409.
 - **El reporte cierra el servicio con la misma función que la cancelación, `closePaidService`** (ADR-055): bloquea cuentas, pago y servicio en ese orden, exige el estado `ACTIVE` y el operador leído antes de bloquear, y deja `cancelledBy` en `CLIENT`. En esa transacción abre el caso de devolución (`OPERATOR_NO_SHOW`) por la reserva cobrada y guarda el reporte.
-- **El reporte es una fila de `NoShowReport`**: servicio (único), perfil del cliente, perfil del operador y fecha. Los índices por cliente y por operador sirven para contar reportes por persona (#247).
-- **`GET /services/:id` trae `noShowReport` con la fecha, o `null`**, para el cliente, el administrador y el operador asignado con la reserva pagada. Así el operador puede saber que lo reportaron.
+- **El reporte es una fila de `NoShowReport`**: servicio (único), perfil del cliente, perfil del operador y fecha. Los índices por cliente y por operador sirven para contar reportes por persona (ADR-060).
+- **`GET /services/:id` trae `noShowReport` con la fecha, o `null`**, para el cliente, el administrador y el operador asignado, también después de que se devuelve la reserva (ADR-060). Así el operador puede saber que lo reportaron.
 
 ## Consecuencias
 
