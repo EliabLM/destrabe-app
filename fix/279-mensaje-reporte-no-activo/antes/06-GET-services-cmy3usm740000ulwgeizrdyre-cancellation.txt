@@ -1,0 +1,7 @@
+GET /services/cmy3usm740000ulwgeizrdyre/cancellation
+Estado: 409
+Enviado: (sin cuerpo)
+Recibido: {
+  "error": "Only an active service can be cancelled this way",
+  "code": "INVALID_TRANSITION"
+}
