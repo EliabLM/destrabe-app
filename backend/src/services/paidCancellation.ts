@@ -1,4 +1,9 @@
-import type { Prisma, RefundCase, Service } from '@prisma/client';
+import type {
+  Prisma,
+  RefundCase,
+  RefundCaseReason,
+  Service,
+} from '@prisma/client';
 import {
   CLIENT_REFUND_WINDOW_MINUTES,
   ServiceStatus,
@@ -61,24 +66,24 @@ class RefundChangedError extends ConflictError {
   }
 }
 
-class NotActiveError extends ConflictError {
+export class NotActiveError extends ConflictError {
   constructor() {
     super('Only an active service can be cancelled this way');
   }
 }
 
-interface Requester {
+export interface Requester {
   id: string;
   role: string;
 }
 
-interface Party {
+export interface Party {
   role: CancellingRole;
   clientUserId: string;
   operatorProfileId: string | null;
 }
 
-async function findParty(
+export async function findParty(
   serviceId: string,
   user: Requester,
 ): Promise<Party | null> {
@@ -109,7 +114,7 @@ async function findParty(
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
-interface PaidState {
+export interface PaidState {
   paymentId: string;
   attemptId: string | null;
   amount: number;
@@ -117,7 +122,7 @@ interface PaidState {
   confirmedAt: Date;
 }
 
-async function readPaidState(
+export async function readPaidState(
   db: Db,
   serviceId: string,
   lock: boolean,
@@ -183,7 +188,7 @@ export async function previewCancellation(
   });
 }
 
-async function lockAccounts(
+export async function lockAccounts(
   tx: Prisma.TransactionClient,
   party: Party,
 ): Promise<void> {
@@ -197,6 +202,63 @@ async function lockAccounts(
 export interface PaidCancellation {
   service: Service;
   refundCase: RefundCase | null;
+}
+
+const CANCEL_REASON: Record<CancellingRole, RefundCaseReason> = {
+  OPERATOR: 'OPERATOR_CANCELLED',
+  CLIENT: 'CLIENT_CANCELLED',
+};
+
+export async function closePaidService(
+  tx: Prisma.TransactionClient,
+  input: {
+    serviceId: string;
+    party: Party;
+    paid: PaidState;
+    now: Date;
+    reason: RefundCaseReason | null;
+  },
+): Promise<PaidCancellation> {
+  const { serviceId, party, paid, now, reason } = input;
+  const moved = await moveService(tx, {
+    id: serviceId,
+    from: ServiceStatus.ACTIVE,
+    to: ServiceStatus.CANCELLED,
+    actor: party.role,
+    where: { assignedOperatorProfileId: party.operatorProfileId },
+    data: { cancelledAt: now, cancelledBy: party.role },
+  });
+  if (!moved) throw new ConflictError('Service changed, try again');
+  const refundCase = reason
+    ? await tx.refundCase.create({
+        data: {
+          paymentId: paid.paymentId,
+          attemptId: paid.attemptId,
+          amount: paid.amount,
+          currency: paid.currency,
+          reason,
+          createdAt: now,
+        },
+      })
+    : null;
+  const service = await tx.service.findUniqueOrThrow({
+    where: { id: serviceId },
+  });
+  return { service, refundCase };
+}
+
+export function logRefundCase(serviceId: string, refundCase: RefundCase): void {
+  log.info(
+    {
+      event: 'refund_case_opened',
+      serviceId,
+      paymentId: refundCase.paymentId,
+      refundCaseId: refundCase.id,
+      amount: refundCase.amount,
+      reason: refundCase.reason,
+    },
+    'refund case opened',
+  );
 }
 
 export async function cancelPaidService(
@@ -220,50 +282,16 @@ export async function cancelPaidService(
     if (decision.refund !== expectedRefund) {
       throw new RefundChangedError(decision);
     }
-    const moved = await moveService(tx, {
-      id: serviceId,
-      from: ServiceStatus.ACTIVE,
-      to: ServiceStatus.CANCELLED,
-      actor: party.role,
-      where: { assignedOperatorProfileId: party.operatorProfileId },
-      data: { cancelledAt: now, cancelledBy: party.role },
+    return closePaidService(tx, {
+      serviceId,
+      party,
+      paid,
+      now,
+      reason: decision.refund === 'FULL' ? CANCEL_REASON[party.role] : null,
     });
-    if (!moved) throw new ConflictError('Service changed, try again');
-    const refundCase =
-      decision.refund === 'FULL'
-        ? await tx.refundCase.create({
-            data: {
-              paymentId: paid.paymentId,
-              attemptId: paid.attemptId,
-              amount: paid.amount,
-              currency: paid.currency,
-              reason:
-                party.role === 'OPERATOR'
-                  ? 'OPERATOR_CANCELLED'
-                  : 'CLIENT_CANCELLED',
-              createdAt: now,
-            },
-          })
-        : null;
-    const service = await tx.service.findUniqueOrThrow({
-      where: { id: serviceId },
-    });
-    return { service, refundCase };
   });
 
-  if (result.refundCase) {
-    log.info(
-      {
-        event: 'refund_case_opened',
-        serviceId,
-        paymentId: result.refundCase.paymentId,
-        refundCaseId: result.refundCase.id,
-        amount: result.refundCase.amount,
-        reason: result.refundCase.reason,
-      },
-      'refund case opened',
-    );
-  }
+  if (result.refundCase) logRefundCase(serviceId, result.refundCase);
   if (party.role === 'OPERATOR') {
     notifyClient(result.service, 'operator_cancelled');
   }
