@@ -1,0 +1,44 @@
+GET /api/admin/refund-cases
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3s17di0005lswg6u2bkhmr",
+      "amount": 20000,
+      "currency": "COP",
+      "reason": "DUPLICATE",
+      "status": "PENDING",
+      "note": null,
+      "closedBy": null,
+      "serviceId": "cmy3s16qi0000lswg7sbulxwm",
+      "createdAt": "2026-12-26T02:04:53.526Z",
+      "dueDate": "2026-12-30",
+      "clientPhone": "+573000000001",
+      "reference": "reserva-9f437d44-f0a2-41ff-aabe-343cfaf9bdbc",
+      "transactionId": "tx-doble-cmy3s16qi0000lswg7sbulxwm",
+      "clientReports": 0,
+      "operatorReports": 0,
+      "closedAt": null
+    },
+    {
+      "id": "cmy3s17j60006lswgxm716eqw",
+      "amount": 20000,
+      "currency": "COP",
+      "reason": "OPERATOR_CANCELLED",
+      "status": "PENDING",
+      "note": null,
+      "closedBy": null,
+      "serviceId": "cmy3s16qi0000lswg7sbulxwm",
+      "createdAt": "2026-12-26T02:04:53.720Z",
+      "dueDate": "2026-12-30",
+      "clientPhone": "+573000000001",
+      "reference": "reserva-9f437d44-f0a2-41ff-aabe-343cfaf9bdbc",
+      "transactionId": "tx-cmy3s16qi0000lswg7sbulxwm",
+      "clientReports": 0,
+      "operatorReports": 0,
+      "closedAt": null
+    }
+  ],
+  "nextCursor": null
+}
