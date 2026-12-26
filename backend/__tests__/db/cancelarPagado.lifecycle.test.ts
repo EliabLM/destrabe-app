@@ -473,11 +473,19 @@ describe('quién puede cancelar (#243)', () => {
     expect((await cancel('client-1', 'FULL', 'nope')).status).toBe(404);
   });
 
-  it('un servicio por confirmar responde 409', async () => {
+  it('un servicio por confirmar responde 409 INVALID_TRANSITION', async () => {
     await awaitingService();
 
-    expect((await preview('client-1')).status).toBe(409);
-    expect((await cancel('client-1', 'FULL')).status).toBe(409);
+    for (const res of [
+      await preview('client-1'),
+      await cancel('client-1', 'FULL'),
+    ]) {
+      expect(res.status).toBe(409);
+      expect(res.body).toEqual({
+        error: 'Only an active service can be cancelled this way',
+        code: 'INVALID_TRANSITION',
+      });
+    }
     expect((await service()).status).toBe('AWAITING_PAYMENT');
   });
 

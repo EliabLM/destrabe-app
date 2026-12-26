@@ -171,8 +171,8 @@ Flujo de solicitud de grúa con máquina de estados finita (FSM) y expiración p
 | PATCH  | `/services/:id/status`       | auth                      | Transición FSM (`assertTransition`); ilegal → 409 `INVALID_TRANSITION`; un `ACTIVE` no se cancela aquí (409 `CANCEL_CONFIRMATION_REQUIRED`)                                  |
 | GET    | `/services/:id/cancellation` | dueño u operador asignado | Servicio `ACTIVE`: `{refund, refundAmount, refundableUntil}` (ADR-055) · Ajeno: 404 · Otro estado: 409                                                                       |
 | POST   | `/services/:id/cancel`       | dueño u operador asignado | `{expectedRefund}` → `ACTIVE → CANCELLED` y, si hay devolución, un caso pendiente; regla distinta → 409 `REFUND_CHANGED`                                                     |
-| GET    | `/services/:id/no-show`      | dueño                     | Servicio `ACTIVE`: `{reportableFrom}`, desde cuándo puede reportar que el operador no llegó (ADR-058) · Ajeno: 404 · Otro estado: 409                                        |
-| POST   | `/services/:id/no-show`      | dueño                     | `ACTIVE → CANCELLED` con el reporte y un caso de devolución completa; antes de la hora → 409 `REPORT_TOO_EARLY`                                                              |
+| GET    | `/services/:id/no-show`      | dueño                     | Servicio `ACTIVE`: `{reportableFrom}`, desde cuándo puede reportar que el operador no llegó (ADR-058) · Ajeno: 404 · Otro estado: 409 `NOT_REPORTABLE`                       |
+| POST   | `/services/:id/no-show`      | dueño                     | `ACTIVE → CANCELLED` con el reporte y un caso de devolución completa; antes de la hora → 409 `REPORT_TOO_EARLY`; otro estado → 409 `NOT_REPORTABLE`                          |
 
 ### Máquina de estados (`serviceMachine`)
 
