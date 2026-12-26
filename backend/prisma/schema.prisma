@@ -51,6 +51,10 @@ enum RefundReason {
 enum RefundCaseReason {
   OPERATOR_CANCELLED
   CLIENT_CANCELLED
+  DUPLICATE
+  AMOUNT_MISMATCH
+  SERVICE_CHANGED
+  LATE
 }
 
 enum RefundCaseStatus {

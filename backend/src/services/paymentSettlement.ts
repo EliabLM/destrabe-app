@@ -2,15 +2,17 @@ import type {
   PaymentAttempt,
   PaymentAttemptStatus,
   Prisma,
+  RefundCase,
   RefundReason,
 } from '@prisma/client';
 import { ServiceStatus, type PaymentNotice } from '@destrabe/shared';
 import { ConflictError } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
-import { lockQuoteAccounts } from './accountDeletion';
+import { lockActiveAccount, lockQuoteAccounts } from './accountDeletion';
 import { reuseOrCreateAttempt } from './paymentAttempts';
 import { AlreadyProcessedError, PaymentExpiredError } from './paymentGateway';
+import { logRefundCaseOpened, openAttemptRefundCase } from './refundCases';
 import { moveService } from './serviceMachine';
 import { isPastDeadline } from './serviceRelease';
 
@@ -30,8 +32,11 @@ async function lockAccounts(
   clientUserId: string,
   operatorProfileId: string | null,
 ): Promise<boolean> {
-  if (!operatorProfileId) return false;
   try {
+    if (!operatorProfileId) {
+      await lockActiveAccount(tx, clientUserId);
+      return false;
+    }
     await lockQuoteAccounts(tx, clientUserId, operatorProfileId);
     return true;
   } catch (err) {
@@ -132,6 +137,7 @@ function refundReasonFor(
 interface Settlement {
   attempt: PaymentAttempt;
   changed: boolean;
+  refundCase?: RefundCase;
   voidedAfterApproval?: boolean;
 }
 
@@ -156,7 +162,8 @@ async function recordExtraCharge(
       refundReason: 'DUPLICATE',
     },
   });
-  return { attempt: extra, changed: true };
+  const refundCase = await openAttemptRefundCase(tx, extra);
+  return { attempt: extra, changed: true, refundCase };
 }
 
 async function applyNotice(
@@ -222,7 +229,9 @@ async function applyNotice(
       receivedCurrency: notice.currency,
     },
   });
-  return { attempt: charged, changed: true };
+  if (!refundReason) return { attempt: charged, changed: true };
+  const refundCase = await openAttemptRefundCase(tx, charged);
+  return { attempt: charged, changed: true, refundCase };
 }
 
 async function rejectReusedTransaction(
@@ -283,7 +292,8 @@ export async function settleNotice(
     return null;
   }
 
-  const { attempt, changed, serviceId, voidedAfterApproval } = settled;
+  const { attempt, changed, refundCase, serviceId, voidedAfterApproval } =
+    settled;
   if (voidedAfterApproval) {
     log.warn(
       {
@@ -311,6 +321,7 @@ export async function settleNotice(
       'approved payment needs a refund',
     );
   }
+  if (refundCase) logRefundCaseOpened(refundCase);
   return attempt.status;
 }
 
