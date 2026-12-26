@@ -1,0 +1,7 @@
+       motivo       |  caso   |                           nota                           | cerrado |   pago    
+--------------------+---------+----------------------------------------------------------+---------+-----------
+ LATE               | DONE    | Transferido el 25 dic; el cliente confirmó por teléfono. | t       | REFUNDED
+ OPERATOR_NO_SHOW   | PENDING |                                                          | f       | CONFIRMED
+ OPERATOR_CANCELLED | PENDING |                                                          | f       | CONFIRMED
+(3 rows)
+
