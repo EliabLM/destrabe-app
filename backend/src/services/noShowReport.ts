@@ -18,13 +18,16 @@ import {
   type Requester,
 } from './paidCancellation';
 
+function countedMinutes(estimatedMinutes: number): number {
+  return Math.min(estimatedMinutes, QUOTE_ARRIVAL_MAX_MINUTES);
+}
+
 export function noShowReportableFrom(input: {
   confirmedAt: Date;
   estimatedMinutes: number | null | undefined;
 }): Date {
-  const arrival = Math.min(
+  const arrival = countedMinutes(
     input.estimatedMinutes ?? NO_SHOW_DEFAULT_ARRIVAL_MINUTES,
-    QUOTE_ARRIVAL_MAX_MINUTES,
   );
   return new Date(
     input.confirmedAt.getTime() + (arrival + NO_SHOW_MARGIN_MINUTES) * 60_000,
@@ -33,6 +36,33 @@ export function noShowReportableFrom(input: {
 
 export function toNoShowView(reportableFrom: Date) {
   return { reportableFrom: reportableFrom.toISOString() };
+}
+
+export async function readOperatorReport(serviceId: string) {
+  const report = await prisma.noShowReport.findUnique({
+    where: { serviceId },
+    select: {
+      createdAt: true,
+      service: {
+        select: {
+          acceptedQuote: { select: { estimatedMinutes: true } },
+          payment: { select: { confirmedAt: true, updatedAt: true } },
+        },
+      },
+    },
+  });
+  if (!report) return null;
+  const { acceptedQuote, payment } = report.service;
+  const estimatedMinutes = acceptedQuote?.estimatedMinutes ?? null;
+  const confirmedAt = payment?.confirmedAt ?? payment?.updatedAt;
+  return {
+    createdAt: report.createdAt,
+    arrivalMinutes:
+      estimatedMinutes === null ? null : countedMinutes(estimatedMinutes),
+    reportableFrom: confirmedAt
+      ? noShowReportableFrom({ confirmedAt, estimatedMinutes })
+      : report.createdAt,
+  };
 }
 
 class ReportTooEarlyError extends ConflictError {

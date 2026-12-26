@@ -16,7 +16,7 @@ import {
 } from '@destrabe/shared';
 import { ConflictError } from '../lib/errors';
 import { lockActiveAccount } from '../services/accountDeletion';
-import { maskUnpaidListItem } from '../services/serviceAccess';
+import { maskListItem } from '../services/serviceAccess';
 import { prisma } from '../lib/prisma';
 import {
   afterCursor,
@@ -167,13 +167,11 @@ operatorRouter.get(
       const page = rows.slice(0, limit);
       const last = page.at(-1);
       return res.json({
-        items: page
-          .map(maskUnpaidListItem)
-          .map(({ client, createdAt, ...rest }) => ({
-            ...rest,
-            createdAt: createdAt.toISOString(),
-            client: client.user,
-          })),
+        items: page.map(maskListItem).map(({ client, createdAt, ...rest }) => ({
+          ...rest,
+          createdAt: createdAt.toISOString(),
+          client: client.user,
+        })),
         nextCursor: hasMore && last ? encodeListCursor(last) : null,
       });
     } catch (err) {
