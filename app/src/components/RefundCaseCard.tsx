@@ -32,9 +32,15 @@ function outcome({ closedAt, note }: AdminRefundCaseItem): string {
     .join(' · ');
 }
 
-export function RefundCaseCard({ item }: { item: AdminRefundCaseItem }) {
+export function RefundCaseCard({
+  item,
+  onPress,
+}: {
+  item: AdminRefundCaseItem;
+  onPress: () => void;
+}) {
   return (
-    <Card>
+    <Card onPress={onPress}>
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="font-heading-semibold text-h3">
           {`Caso ${caseNumber(item.id)}`}

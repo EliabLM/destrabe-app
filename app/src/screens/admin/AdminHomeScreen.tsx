@@ -1,10 +1,16 @@
 import React from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RefundCaseList } from '../../components/RefundCaseList';
 import { ToggleGroup } from '../../components/ui/toggle-group';
+import type { AdminStackParamList } from '../../navigation/AdminStack';
+
+type Nav = NativeStackNavigationProp<AdminStackParamList, 'AdminHome'>;
 
 export default function AdminHomeScreen() {
+  const nav = useNavigation<Nav>();
   return (
     <SafeAreaView
       edges={['bottom', 'left', 'right']}
@@ -19,7 +25,9 @@ export default function AdminHomeScreen() {
           onValueChange={() => {}}
         />
       </View>
-      <RefundCaseList />
+      <RefundCaseList
+        onOpen={(refundCase) => nav.navigate('RefundCase', { refundCase })}
+      />
     </SafeAreaView>
   );
 }

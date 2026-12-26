@@ -61,7 +61,11 @@ function pendingLabel({
     : 'Pendientes';
 }
 
-export function RefundCaseList() {
+export function RefundCaseList({
+  onOpen,
+}: {
+  onOpen: (refundCase: AdminRefundCaseItem) => void;
+}) {
   const [status, setStatus] = useState<RefundCaseStatus>('PENDING');
   const pending = useRefundCases('PENDING', true);
   const done = useRefundCases('DONE', status === 'DONE');
@@ -100,7 +104,9 @@ export function RefundCaseList() {
         testID="refund-cases"
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <RefundCaseCard item={item} />}
+        renderItem={({ item }) => (
+          <RefundCaseCard item={item} onPress={() => onOpen(item)} />
+        )}
         contentContainerClassName="grow gap-3 px-5 pb-5"
         onEndReached={() => {
           if (nextCursor && !loading && !error) more();

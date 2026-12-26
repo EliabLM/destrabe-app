@@ -1,5 +1,7 @@
 import {
+  adminRefundCaseItemSchema,
   listAdminRefundCasesResponseSchema,
+  type AdminRefundCaseItem,
   type ListAdminRefundCasesResponse,
   type RefundCaseStatus,
 } from '@destrabe/shared';
@@ -16,4 +18,15 @@ export async function listAdminRefundCases(
     `/api/admin/refund-cases?status=${status}&limit=${PAGE_SIZE}${next}`,
   );
   return listAdminRefundCasesResponseSchema.parse(res.data);
+}
+
+export async function closeRefundCase(
+  id: string,
+  note: string,
+): Promise<AdminRefundCaseItem> {
+  const res = await api.post(
+    `/api/admin/refund-cases/${id}/close`,
+    note ? { note } : {},
+  );
+  return adminRefundCaseItemSchema.parse(res.data);
 }
