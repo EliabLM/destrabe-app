@@ -1,0 +1,20 @@
+GET /services/cmy3o3qoc00040cwgxb6ydw0h/quotes
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: [
+  {
+    "id": "cmy3o3qsg00050cwgkeynul0j",
+    "serviceId": "cmy3o3qoc00040cwgxb6ydw0h",
+    "operatorProfileId": "cmy3o3jhf0003wtwgrez25nkg",
+    "amount": 200000,
+    "estimatedMinutes": 30,
+    "note": null,
+    "createdAt": "2026-12-26T00:14:53.536Z",
+    "operator": {
+      "truckType": "plataforma",
+      "rating": 0
+    },
+    "commission": 20000,
+    "operatorAmount": 180000
+  }
+]
