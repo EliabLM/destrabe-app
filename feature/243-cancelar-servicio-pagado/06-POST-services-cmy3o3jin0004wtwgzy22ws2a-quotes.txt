@@ -1,0 +1,12 @@
+POST /services/cmy3o3jin0004wtwgzy22ws2a/quotes
+Estado: 201
+Enviado: {
+  "amount": 200000,
+  "estimatedMinutes": 30
+}
+Recibido: {
+  "id": "cmy3o3ptr00000cwg64e0mrzb",
+  "amount": 200000,
+  "estimatedMinutes": 30,
+  "note": null
+}
