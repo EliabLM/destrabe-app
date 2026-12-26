@@ -1,0 +1,12 @@
+POST /services/cmy3t40e30000m5wg5dlqunes/cancel
+Estado: 409
+Enviado: {
+  "expectedRefund": "NONE"
+}
+Recibido: {
+  "error": "Refund rule changed, confirm again",
+  "code": "REFUND_CHANGED",
+  "refund": "FULL",
+  "refundAmount": 9500,
+  "refundableUntil": "2026-12-26T02:40:06.598Z"
+}
