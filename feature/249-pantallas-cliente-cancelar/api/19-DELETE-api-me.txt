@@ -1,0 +1,8 @@
+DELETE /api/me
+Estado: 409
+Enviado: (sin cuerpo)
+Recibido: {
+  "error": "Tiene una devolución pendiente; podrá eliminar su cuenta cuando esté hecha",
+  "code": "PENDING_REFUND",
+  "amount": 9500
+}
