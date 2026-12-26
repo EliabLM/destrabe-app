@@ -1,0 +1,27 @@
+GET /services/cmy3t40e30000m5wg5dlqunes
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3t40e30000m5wg5dlqunes",
+  "type": "BREAKDOWN",
+  "status": "CANCELLED",
+  "description": "Verificación 249",
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "destLat": null,
+  "destLng": null,
+  "expiresAt": "2026-12-26T02:50:04.050Z",
+  "createdAt": "2026-12-26T02:35:04.059Z",
+  "updatedAt": "2026-12-26T02:35:07.429Z",
+  "cancelledAt": "2026-12-26T02:35:07.428Z",
+  "cancelledBy": "CLIENT",
+  "payment": {
+    "id": "cmy3t41ro0002m5wg43hvuikl",
+    "status": "CONFIRMED",
+    "amount": 95000,
+    "commission": 9500,
+    "operatorAmount": 85500,
+    "dueAt": "2026-12-26T02:45:05.835Z"
+  },
+  "noShowReport": null
+}
