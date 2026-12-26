@@ -54,3 +54,7 @@ _Avoid_: Transacción
 **Devolución**:
 Entrega al cliente del dinero de una reserva o de un pago tardío o doble.
 _Avoid_: Reembolso, reversión
+
+**Caso de devolución**:
+Registro de una devolución que se debe: valor, motivo, estado (pendiente o hecha) y fechas. El administrador la hace por fuera de la app y la marca como hecha.
+_Avoid_: Ticket, reclamo

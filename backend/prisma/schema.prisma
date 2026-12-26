@@ -48,6 +48,16 @@ enum RefundReason {
   LATE
 }
 
+enum RefundCaseReason {
+  OPERATOR_CANCELLED
+  CLIENT_CANCELLED
+}
+
+enum RefundCaseStatus {
+  PENDING
+  DONE
+}
+
 model ClientProfile {
   id       String    @id @default(cuid())
   userId   String    @unique
@@ -105,9 +115,11 @@ model Service {
   assignedOperatorProfileId String?
   assignedOperator          OperatorProfile? @relation("AssignedOperator", fields: [assignedOperatorProfileId], references: [id], onDelete: SetNull)
 
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  expiresAt   DateTime
+  cancelledAt DateTime?
+  cancelledBy UserRole?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   quotes   Quote[]   @relation("ServiceQuotes")
   messages Message[]
@@ -153,10 +165,12 @@ model Payment {
   operatorAmount Int
   status         PaymentStatus @default(PENDING)
   dueAt          DateTime?
+  confirmedAt    DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  attempts PaymentAttempt[]
+  attempts    PaymentAttempt[]
+  refundCases RefundCase[]
 }
 
 model PaymentAttempt {
@@ -176,7 +190,31 @@ model PaymentAttempt {
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
+  refundCase RefundCase?
+
   @@index([paymentId])
+}
+
+model RefundCase {
+  id        String          @id @default(cuid())
+  paymentId String
+  payment   Payment         @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  attemptId String?         @unique
+  attempt   PaymentAttempt? @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+
+  amount         Int
+  currency       String           @default("COP")
+  reason         RefundCaseReason
+  status         RefundCaseStatus @default(PENDING)
+  note           String?
+  closedAt       DateTime?
+  closedByUserId String?
+  closedBy       User?            @relation(fields: [closedByUserId], references: [id], onDelete: Restrict)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([paymentId])
+  @@index([status, createdAt])
 }
 
 model Message {
@@ -219,29 +257,30 @@ model Review {
 // Better Auth lo escribe como string y Prisma hace el cast string→enum.
 
 model User {
-  id                  String   @id @default(cuid())
+  id                  String    @id @default(cuid())
   name                String?
-  email               String?  @unique
-  emailVerified       Boolean  @default(false)
+  email               String?   @unique
+  emailVerified       Boolean   @default(false)
   image               String?
-  phoneNumber         String?  @unique
-  phoneNumberVerified Boolean  @default(false)
-  role                UserRole @default(CLIENT)
+  phoneNumber         String?   @unique
+  phoneNumberVerified Boolean   @default(false)
+  role                UserRole  @default(CLIENT)
   // DCC-14: versión de los términos aceptada y borrado (anonimización) de cuenta.
   termsVersion        String?
   termsAcceptedAt     DateTime?
   deletedAt           DateTime?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
-  sessions        Session[]
-  accounts        Account[]
-  clientProfile   ClientProfile?
-  operatorProfile OperatorProfile?
-  messages        Message[]
-  invitationsIssued   OperatorInvitation[] @relation("InvitationIssuer")
-  invitationsConsumed OperatorInvitation[] @relation("InvitationConsumer")
+  sessions            Session[]
+  accounts            Account[]
+  clientProfile       ClientProfile?
+  operatorProfile     OperatorProfile?
+  messages            Message[]
+  invitationsIssued   OperatorInvitation[]      @relation("InvitationIssuer")
+  invitationsConsumed OperatorInvitation[]      @relation("InvitationConsumer")
   invitationEvents    OperatorInvitationEvent[]
+  refundCasesClosed   RefundCase[]
 }
 
 model OperatorInvitation {

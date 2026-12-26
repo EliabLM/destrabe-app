@@ -8,3 +8,5 @@ export enum PaymentStatus {
 }
 
 export type WebhookEventStatus = 'CONFIRMED' | 'FAILED';
+
+export const CLIENT_REFUND_WINDOW_MINUTES = 5;

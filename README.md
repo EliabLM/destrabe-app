@@ -159,13 +159,15 @@ Flujo de solicitud de grúa con máquina de estados finita (FSM) y expiración p
 
 ### Endpoints
 
-| Método | Ruta                   | Rol      | Efecto                                                                                                                                                                       |
-| ------ | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/services`            | CLIENT   | Crea `Service` `PENDING` + `ClientProfile` (lazy upsert); `expiresAt = ahora + SERVICE_TIMEOUT_MINUTES`                                                                      |
-| GET    | `/services`            | CLIENT   | Solicitudes propias paginadas (`limit` 1–100, default 20; cursor opaco); `{items,nextCursor}`. `paymentDueAt` solo en las que están por confirmar. Sin perfil: página vacía. |
-| GET    | `/services/nearby`     | OPERATOR | PostGIS `ST_DWithin` sobre el origen redondeado (ADR-021): `PENDING`/`QUOTED` sin expirar, sin los ya cotizados por el operador, con `quoteCount`                            |
-| GET    | `/services/:id`        | auth     | Dueño: completo, con `refund` si hay un cobro por devolver · Operador: público · Ajeno: 404                                                                                  |
-| PATCH  | `/services/:id/status` | auth     | Transición FSM (`assertTransition`); ilegal → 409 `INVALID_TRANSITION`                                                                                                       |
+| Método | Ruta                         | Rol                       | Efecto                                                                                                                                                                       |
+| ------ | ---------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/services`                  | CLIENT                    | Crea `Service` `PENDING` + `ClientProfile` (lazy upsert); `expiresAt = ahora + SERVICE_TIMEOUT_MINUTES`                                                                      |
+| GET    | `/services`                  | CLIENT                    | Solicitudes propias paginadas (`limit` 1–100, default 20; cursor opaco); `{items,nextCursor}`. `paymentDueAt` solo en las que están por confirmar. Sin perfil: página vacía. |
+| GET    | `/services/nearby`           | OPERATOR                  | PostGIS `ST_DWithin` sobre el origen redondeado (ADR-021): `PENDING`/`QUOTED` sin expirar, sin los ya cotizados por el operador, con `quoteCount`                            |
+| GET    | `/services/:id`              | auth                      | Dueño: completo, con `refund` si hay un cobro por devolver · Operador: público · Ajeno: 404                                                                                  |
+| PATCH  | `/services/:id/status`       | auth                      | Transición FSM (`assertTransition`); ilegal → 409 `INVALID_TRANSITION`; un `ACTIVE` no se cancela aquí (409 `CANCEL_CONFIRMATION_REQUIRED`)                                  |
+| GET    | `/services/:id/cancellation` | dueño u operador asignado | Servicio `ACTIVE`: `{refund, refundAmount, refundableUntil}` (ADR-055) · Ajeno: 404 · Otro estado: 409                                                                       |
+| POST   | `/services/:id/cancel`       | dueño u operador asignado | `{expectedRefund}` → `ACTIVE → CANCELLED` y, si hay devolución, un caso pendiente; regla distinta → 409 `REFUND_CHANGED`                                                     |
 
 ### Máquina de estados (`serviceMachine`)
 

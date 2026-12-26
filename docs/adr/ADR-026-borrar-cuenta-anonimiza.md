@@ -1,8 +1,8 @@
 # ADR-026: borrar la cuenta la anonimiza
 
-**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206) y el 25 de diciembre de 2026 (#231)
+**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206) y el 25 de diciembre de 2026 (#231, #243)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /api/operator/profile` y `PATCH /api/operator/location`
+**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /services/:id/cancel`, `POST /api/operator/profile` y `PATCH /api/operator/location`
 
 ## Contexto
 
@@ -25,7 +25,7 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 - El operador que atendió uno de esos servicios deja de ver dónde fue y qué se pidió.
 - Las cotizaciones, con su nota, y los pagos no cambian.
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
-- Otra vía que cree un servicio, lo ponga en `AWAITING_PAYMENT` o `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir. Confirmar el pago bloquea la cuenta del cliente y la del operador (`FOR SHARE`) antes de tocar el pago (#231).
+- Otra vía que cree un servicio, lo ponga en `AWAITING_PAYMENT` o `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir. Confirmar el pago bloquea la cuenta del cliente y la del operador (`FOR SHARE`) antes de tocar el pago (#231). Cancelar un servicio pagado toma el mismo bloqueo antes del pago (#243, ADR-055), aunque no pone el servicio en esos estados: así quien agregue el bloqueo del borrado por una devolución pendiente (#246) no necesita otro orden.
 - Los datos que hayan quedado en cuentas eliminadas antes de #204 se conservan: no hubo migración.
 - Las solicitudes que hayan quedado con datos antes de #202 los conservan: no hubo migración.
 
