@@ -1,0 +1,17 @@
+GET /api/me/refund-cases?userId=otro
+Estado: 400
+Enviado: (sin cuerpo)
+Recibido: {
+  "error": "Validation failed",
+  "code": "VALIDATION_ERROR",
+  "issues": [
+    {
+      "code": "unrecognized_keys",
+      "keys": [
+        "userId"
+      ],
+      "path": [],
+      "message": "Unrecognized key: \"userId\""
+    }
+  ]
+}
