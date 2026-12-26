@@ -1,0 +1,6 @@
+select count(*) as cuentas from "User" where "phoneNumber" = '+573000000252';
+
+ cuentas 
+---------
+       0
+(1 row)
