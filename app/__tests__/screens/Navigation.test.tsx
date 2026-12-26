@@ -83,13 +83,30 @@ describe('Navegación del operador', () => {
     await user.press(tab('Cuenta'));
     expect(await screen.findByText('Eliminar mi cuenta')).toBeVisible();
     expect(screen.queryByText('Ser operador')).not.toBeOnTheScreen();
-    expect(screen.getAllByText('Cuenta')).toHaveLength(2);
+    expect(tab('Cuenta')).toBeSelected();
 
     await user.press(tab('Disponible'));
     expect(
       screen.getByRole('heading', { name: 'Disponibilidad' }),
     ).toBeVisible();
     expect(screen.getByText('No disponible')).toBeVisible();
+  });
+
+  it('quien fue cliente abre sus devoluciones desde Cuenta (#249)', async () => {
+    fakeApi({
+      ...ME,
+      'GET /api/me/refund-cases': [200, { items: [], nextCursor: null }],
+    });
+    const user = userEvent.setup();
+    await render(app());
+    await user.press(tab('Cuenta'));
+
+    await user.press(
+      await screen.findByRole('button', { name: 'Mis devoluciones' }),
+    );
+
+    expect(await screen.findByText('No tiene devoluciones')).toBeVisible();
+    expect(tab('Cuenta')).toBeSelected();
   });
 
   it('al volver a Disponible, sigue disponible', async () => {
@@ -164,6 +181,29 @@ describe('Navegación del cliente', () => {
     await user.press(icon);
 
     expect(await screen.findByText('Eliminar mi cuenta')).toBeOnTheScreen();
+  });
+
+  it('con una devolución pendiente, el aviso lleva a Mis devoluciones (#249)', async () => {
+    fakeApi({
+      'GET /services': [200, { items: [], nextCursor: null }],
+      'DELETE /api/me': [409, { code: 'PENDING_REFUND', amount: 9500 }],
+      'GET /api/me/refund-cases': [200, { items: [], nextCursor: null }],
+    });
+    const user = userEvent.setup();
+    await render(app());
+    await user.press(await screen.findByRole('button', { name: 'Cuenta' }));
+    await user.press(
+      await screen.findByRole('button', { name: 'Eliminar mi cuenta' }),
+    );
+    await user.press(
+      screen.getAllByRole('button', { name: 'Eliminar mi cuenta' }).at(-1)!,
+    );
+
+    await user.press(
+      await screen.findByRole('button', { name: 'Ver mis devoluciones' }),
+    );
+
+    expect(await screen.findByText('No tiene devoluciones')).toBeOnTheScreen();
   });
 
   it('«Ser operador» está dentro de Cuenta y no en el encabezado', async () => {
