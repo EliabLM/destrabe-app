@@ -1,0 +1,8 @@
+GET /services/cmy3o3jin0004wtwgzy22ws2a/cancellation
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "refund": "FULL",
+  "refundAmount": 20000,
+  "refundableUntil": "2026-12-26T00:19:52.936Z"
+}
