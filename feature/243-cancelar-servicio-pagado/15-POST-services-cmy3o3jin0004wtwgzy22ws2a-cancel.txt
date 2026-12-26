@@ -1,0 +1,40 @@
+POST /services/cmy3o3jin0004wtwgzy22ws2a/cancel
+Estado: 200
+Enviado: {
+  "expectedRefund": "FULL"
+}
+Recibido: {
+  "id": "cmy3o3jin0004wtwgzy22ws2a",
+  "clientProfileId": "cmy3o3jg20001wtwg9lg4l5c2",
+  "type": "BREAKDOWN",
+  "status": "CANCELLED",
+  "description": "Solicitud de prueba",
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": "Bogotá, centro",
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3o3ptr00000cwg64e0mrzb",
+  "assignedOperatorProfileId": "cmy3o3jhf0003wtwgrez25nkg",
+  "expiresAt": "2026-12-27T00:14:44.105Z",
+  "cancelledAt": "2026-12-26T00:14:53.181Z",
+  "cancelledBy": "CLIENT",
+  "createdAt": "2026-12-26T00:14:44.111Z",
+  "updatedAt": "2026-12-26T00:14:53.185Z",
+  "refundCase": {
+    "id": "cmy3o3qir00030cwggk90uz9k",
+    "paymentId": "cmy3o3q5h00010cwgb5o4sv18",
+    "attemptId": "cmy3o3q9o00020cwgkeggofb4",
+    "amount": 20000,
+    "currency": "COP",
+    "reason": "CLIENT_CANCELLED",
+    "status": "PENDING",
+    "note": null,
+    "closedAt": null,
+    "closedByUserId": null,
+    "createdAt": "2026-12-26T00:14:53.181Z",
+    "updatedAt": "2026-12-26T00:14:53.187Z"
+  }
+}
