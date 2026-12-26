@@ -206,7 +206,7 @@ async function applyNotice(
     if (activated) {
       await tx.payment.update({
         where: { id: payment.id },
-        data: { status: 'CONFIRMED' },
+        data: { status: 'CONFIRMED', confirmedAt: new Date() },
       });
     } else {
       refundReason = 'SERVICE_CHANGED';

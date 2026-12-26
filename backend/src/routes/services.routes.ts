@@ -5,6 +5,7 @@ import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import type { ValidatedRequest } from '../middleware/validate';
 import {
+  cancelServiceSchema,
   createServiceSchema,
   NEARBY_MAX_RADIUS_KM,
   NEARBY_MAX_RESULTS,
@@ -39,6 +40,11 @@ import {
   PAYMENT_CURRENCY,
 } from '../services/paymentAttempts';
 import { releaseUnpaidService } from '../services/serviceRelease';
+import {
+  cancelPaidService,
+  previewCancellation,
+  toCancellationView,
+} from '../services/paidCancellation';
 import { notifyClient } from '../lib/notifications';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
@@ -331,6 +337,45 @@ servicesRouter.get('/:id', async (req, res, next) => {
     next(err);
   }
 });
+
+servicesRouter.get('/:id/cancellation', async (req, res, next) => {
+  try {
+    const decision = await previewCancellation(
+      req.params.id as string,
+      (req as AuthedRequest).user!,
+    );
+    if (!decision) {
+      return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
+    }
+    res.json(toCancellationView(decision));
+  } catch (err) {
+    next(err);
+  }
+});
+
+servicesRouter.post(
+  '/:id/cancel',
+  validate(cancelServiceSchema, 'body'),
+  async (req, res, next) => {
+    try {
+      const sr = req as ServiceRequest;
+      const { expectedRefund } = sr.validated!['body'] as {
+        expectedRefund: 'FULL' | 'NONE';
+      };
+      const cancelled = await cancelPaidService(
+        req.params.id as string,
+        sr.user!,
+        expectedRefund,
+      );
+      if (!cancelled) {
+        return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
+      }
+      res.json({ ...cancelled.service, refundCase: cancelled.refundCase });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 servicesRouter.post(
   '/:id/withdraw',
