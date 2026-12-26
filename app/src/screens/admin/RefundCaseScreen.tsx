@@ -54,6 +54,24 @@ function Field({
   );
 }
 
+function Code({
+  className,
+  children,
+}: {
+  className: string;
+  children: string;
+}) {
+  return (
+    <Text
+      selectable
+      className={className}
+      style={{ fontVariant: ['no-contextual'] }}
+    >
+      {children}
+    </Text>
+  );
+}
+
 function Overline({ children }: { children: string }) {
   return (
     <Text
@@ -100,9 +118,7 @@ function Summary({ item }: { item: AdminRefundCaseItem }) {
         </Field>
       )}
       <Field label="Número del caso" last>
-        <Text selectable className="text-body-sm">
-          {item.id}
-        </Text>
+        <Code className="text-body-sm">{item.id}</Code>
       </Field>
     </Card>
   );
@@ -173,9 +189,9 @@ function WompiReference({
     <Card>
       <Overline>Referencia de Wompi</Overline>
       <View className="flex-row items-center justify-between gap-3">
-        <Text selectable className="flex-1 text-body-sm">
+        <Code className="flex-1 text-body-sm">
           {reference ?? 'Sin referencia'}
-        </Text>
+        </Code>
         {reference && (
           <Button
             variant="outline"
@@ -193,12 +209,9 @@ function WompiReference({
         </Alert>
       )}
       {transactionId && (
-        <Text
-          selectable
-          className="font-medium text-caption text-muted-foreground"
-        >
+        <Code className="font-medium text-caption text-muted-foreground">
           {`Transacción ${transactionId}`}
-        </Text>
+        </Code>
       )}
     </Card>
   );
@@ -217,7 +230,11 @@ export default function RefundCaseScreen() {
   useLayoutEffect(() => {
     nav.setOptions({
       title: `Caso ${caseNumber(item.id)}`,
-      headerRight: () => <StatusBadge kind="refund" status={badge} />,
+      headerRight: () => (
+        <View>
+          <StatusBadge kind="refund" status={badge} />
+        </View>
+      ),
     });
   }, [nav, item.id, badge]);
 

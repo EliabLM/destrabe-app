@@ -23,9 +23,9 @@ export default function AdminHomeScreen() {
   return (
     <SafeAreaView
       edges={['bottom', 'left', 'right']}
-      className="flex-1 gap-3 bg-background pt-5"
+      className="flex-1 bg-background"
     >
-      <View className="px-5">
+      <View className="px-5 pb-3 pt-5">
         <ToggleGroup
           accessibilityLabel="Sección"
           variant="strong"
