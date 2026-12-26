@@ -1,0 +1,10 @@
+POST /payments/webhook
+Estado: 200
+Enviado: {
+  "reference": "reserva-805e7aa9-3631-4633-be7c-0611bbefe105",
+  "transactionId": "tx-reserva-805e7aa9-3631-4633-be7c-0611bbefe105",
+  "amount": 20000,
+  "currency": "COP",
+  "status": "CONFIRMED"
+}
+Recibido: {"status":"REFUND_PENDING"}
