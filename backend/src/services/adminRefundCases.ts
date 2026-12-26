@@ -10,7 +10,10 @@ import {
   encodeListCursor,
   type ListCursor,
 } from '../lib/listCursor';
+import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
+
+const log = logger.child({ module: 'refunds' });
 
 const reportCount = { _count: { select: { noShowReports: true } } } as const;
 
@@ -87,4 +90,61 @@ export async function listAdminRefundCases(
     nextCursor:
       rows.length > page.limit && last ? encodeListCursor(last) : null,
   };
+}
+
+export async function closeRefundCase(
+  id: string,
+  adminId: string,
+  note: string | undefined,
+): Promise<AdminRefundCaseItem | null> {
+  const result = await prisma.$transaction(async (tx) => {
+    const [admin] = await tx.$queryRaw<{ role: string }[]>`
+      SELECT role::text AS role FROM "User"
+      WHERE id = ${adminId} AND "deletedAt" IS NULL FOR SHARE`;
+    if (admin?.role !== 'ADMIN') return null;
+
+    const found = await tx.refundCase.findUnique({
+      where: { id },
+      select: { paymentId: true, attempt: { select: { status: true } } },
+    });
+    if (!found) return null;
+    const { paymentId, attempt } = found;
+    await tx.$queryRaw`SELECT id FROM "Payment" WHERE id = ${paymentId} FOR UPDATE`;
+
+    const { count } = await tx.refundCase.updateMany({
+      where: { id, status: 'PENDING' },
+      data: {
+        status: 'DONE',
+        closedAt: new Date(),
+        closedByUserId: adminId,
+        note: note || null,
+      },
+    });
+    const confirmedService = !attempt || attempt.status === 'APPROVED';
+    if (count === 1 && confirmedService) {
+      await tx.payment.updateMany({
+        where: { id: paymentId, status: 'CONFIRMED' },
+        data: { status: 'REFUNDED' },
+      });
+    }
+    const row = await tx.refundCase.findUniqueOrThrow({
+      where: { id },
+      select: adminCaseSelect,
+    });
+    return { row, paymentId, closed: count === 1 };
+  });
+  if (!result) return null;
+
+  if (result.closed) {
+    log.info(
+      {
+        event: 'refund_case_closed',
+        refundCaseId: id,
+        paymentId: result.paymentId,
+        closedByUserId: adminId,
+      },
+      'refund case closed',
+    );
+  }
+  return toAdminItem(result.row);
 }

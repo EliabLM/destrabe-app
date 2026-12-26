@@ -24,6 +24,13 @@ export const refundCaseReasonSchema = z.enum([
   'OPERATOR_NO_SHOW',
 ]);
 
+export const REFUND_NOTE_MAX_LENGTH = 500;
+
+export const closeRefundCaseSchema = z
+  .object({ note: z.string().trim().max(REFUND_NOTE_MAX_LENGTH).optional() })
+  .strict()
+  .prefault({});
+
 export const refundCaseStatusSchema = z.enum(['PENDING', 'DONE']);
 
 export const refundCaseItemSchema = z
@@ -69,6 +76,7 @@ export const listAdminRefundCasesResponseSchema = z
   })
   .strict();
 
+export type CloseRefundCaseInput = z.infer<typeof closeRefundCaseSchema>;
 export type RefundCaseStatus = z.infer<typeof refundCaseStatusSchema>;
 export type AdminRefundCaseItem = z.infer<typeof adminRefundCaseItemSchema>;
 export type ListAdminRefundCasesResponse = z.infer<
