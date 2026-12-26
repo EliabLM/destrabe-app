@@ -75,6 +75,16 @@ describe('Detalle de una devolución', () => {
     expect(screen.queryByText(/Al operador lo han/)).not.toBeOnTheScreen();
   });
 
+  it('los números se leen letra por letra, para compararlos', async () => {
+    await openCase();
+
+    for (const text of [refundCase().id, 'DTB-0412-7F3K9Q']) {
+      expect(screen.getByText(text)).toHaveStyle({
+        fontVariant: ['no-contextual'],
+      });
+    }
+  });
+
   it('en un reporte de no llegada cuenta los dos lados', async () => {
     await openCase(
       refundCase({
