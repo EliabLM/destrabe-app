@@ -1,0 +1,7 @@
+select c.reason, c.status caso, c.note, c."closedAt" is not null con_fecha, u.name cerro, p.status pago from "RefundCase" c join "Payment" p on p.id=c."paymentId" join "User" u on u.id=c."closedByUserId" where p."serviceId"='cmy3s16qi0000lswg7sbulxwm' order by c.reason;
+
+       reason       | caso |         note         | con_fecha |       cerro        |   pago   
+--------------------+------+----------------------+-----------+--------------------+----------
+ OPERATOR_CANCELLED | DONE | Reserva devuelta     | t         | Operador de prueba | REFUNDED
+ DUPLICATE          | DONE | Cobro doble devuelto | t         | Operador de prueba | REFUNDED
+(2 rows)
