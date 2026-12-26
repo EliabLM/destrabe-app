@@ -1,4 +1,5 @@
 import {
+  NO_SHOW_MARGIN_MINUTES,
   QUOTE_AMOUNT_MAX_COP,
   QUOTE_AMOUNT_MIN_COP,
   QUOTE_ARRIVAL_MAX_MINUTES,
@@ -24,6 +25,8 @@ export function amountRangeMessage(amount: number): string | null {
   }
   return null;
 }
+
+export const MINUTES_MISSING_MESSAGE = `Indique en cuánto llega. Con ese tiempo, más ${NO_SHOW_MARGIN_MINUTES} minutos, el cliente puede reportar si no llegó.`;
 
 export function minutesRangeMessage(minutes: number): string | null {
   if (minutes < QUOTE_ARRIVAL_MIN_MINUTES) {

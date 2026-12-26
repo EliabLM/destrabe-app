@@ -15,6 +15,7 @@ import {
   amountRangeMessage,
   digitsOnly,
   isOperatorNotAvailable,
+  MINUTES_MISSING_MESSAGE,
   minutesRangeMessage,
   parseAmount,
 } from '../lib/quoteAmount';
@@ -111,6 +112,7 @@ export function QuoteSheet({
 }: QuoteSheetProps) {
   const [amount, setAmount] = useState('');
   const [minutes, setMinutes] = useState('');
+  const [minutesTouched, setMinutesTouched] = useState(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -121,7 +123,9 @@ export function QuoteSheet({
   const rangeError = value === null ? null : amountRangeMessage(value);
   const validAmount = rangeError ? null : value;
   const arrival = minutes ? Number(minutes) : null;
-  const arrivalError = arrival === null ? null : minutesRangeMessage(arrival);
+  const missingArrival = minutesTouched ? MINUTES_MISSING_MESSAGE : null;
+  const arrivalError =
+    arrival === null ? missingArrival : minutesRangeMessage(arrival);
   const validArrival = arrivalError ? null : arrival;
 
   const handleSend = async () => {
@@ -180,7 +184,9 @@ export function QuoteSheet({
           label="Minutos estimados de llegada *"
           help={`Entre ${QUOTE_ARRIVAL_MIN_MINUTES} y ${QUOTE_ARRIVAL_MAX_MINUTES}, desde que el cliente paga la reserva. Si no llega, el cliente podrá reportarlo ${NO_SHOW_MARGIN_MINUTES} minutos después de ese tiempo.`}
           error={arrivalError}
+          placeholder="Ej.: 25"
           value={minutes}
+          onBlur={() => setMinutesTouched(true)}
           onChangeText={(text) => setMinutes(digitsOnly(text).slice(0, 4))}
           keyboardType="number-pad"
           disabled={submitting}
