@@ -5,6 +5,7 @@ import {
   getAssignedService,
   listOperatorServices,
   type AssignedService,
+  type NoShowReport,
 } from './apiOperatorServices';
 import { distanceKm } from './location';
 import { secureStorage } from './secureStorage';
@@ -18,21 +19,15 @@ export interface Active {
   distanceKm: number | null;
 }
 
-type CancelledService = Pick<
-  AssignedService,
-  'id' | 'type' | 'createdAt' | 'noShowReport'
->;
+type CancelledService = Pick<AssignedService, 'id' | 'type' | 'createdAt'>;
 
 export type Ending =
   | { kind: 'released' | 'completed' }
   | {
-      kind:
-        | 'unpaidCancelled'
-        | 'operatorCancelled'
-        | 'clientCancelled'
-        | 'reported';
+      kind: 'unpaidCancelled' | 'operatorCancelled' | 'clientCancelled';
       service: CancelledService;
-    };
+    }
+  | { kind: 'reported'; service: CancelledService; report: NoShowReport };
 
 export type Current = Active | Ending | null;
 
@@ -51,7 +46,9 @@ async function distanceTo(service: OperatorServiceItem) {
 }
 
 function endingOf(service: AssignedService): Ending {
-  if (service.noShowReport) return { kind: 'reported', service };
+  if (service.noShowReport) {
+    return { kind: 'reported', service, report: service.noShowReport };
+  }
   if (service.cancelledBy === 'OPERATOR') {
     return { kind: 'operatorCancelled', service };
   }

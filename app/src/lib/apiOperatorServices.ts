@@ -5,14 +5,16 @@ import {
 import type { ServiceItem } from '../stores/servicesStore';
 import { api } from './api';
 
+export interface NoShowReport {
+  createdAt: string;
+  arrivalMinutes: number | null;
+  reportableFrom: string;
+}
+
 export interface AssignedService extends Omit<ServiceItem, 'operator'> {
   cancelledAt?: string | null;
   cancelledBy?: string | null;
-  noShowReport?: {
-    createdAt: string;
-    arrivalMinutes: number | null;
-    reportableFrom: string;
-  } | null;
+  noShowReport?: NoShowReport | null;
 }
 
 export async function listOperatorServices(): Promise<OperatorServiceItem[]> {

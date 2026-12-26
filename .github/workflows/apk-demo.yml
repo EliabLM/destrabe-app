@@ -5,6 +5,8 @@
 # - Secretos opcionales del repo:
 #     EXPO_PUBLIC_MAPBOX_TOKEN      sin él, el mapa muestra un marcador de posición.
 #     RNMAPBOX_MAPS_DOWNLOAD_TOKEN  Mapbox ya no lo exige para descargar el SDK.
+# - Variable opcional del repo (no es secreta):
+#     EXPO_PUBLIC_SUPPORT_WHATSAPP  sin ella no aparece "Escribir a Destrabe".
 # - Solo el job `release` puede escribir en el repo.
 
 name: APK demo
@@ -59,6 +61,7 @@ jobs:
         working-directory: app/android
         env:
           EXPO_PUBLIC_MAPBOX_TOKEN: ${{ secrets.EXPO_PUBLIC_MAPBOX_TOKEN }}
+          EXPO_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.EXPO_PUBLIC_SUPPORT_WHATSAPP }}
           RNMAPBOX_MAPS_DOWNLOAD_TOKEN: ${{ secrets.RNMAPBOX_MAPS_DOWNLOAD_TOKEN }}
         run: |
           [ -n "$EXPO_PUBLIC_MAPBOX_TOKEN" ] || echo "::warning::Sin EXPO_PUBLIC_MAPBOX_TOKEN: el APK sale con el marcador de posición del mapa."

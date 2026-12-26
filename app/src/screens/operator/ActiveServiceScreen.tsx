@@ -12,6 +12,7 @@ import {
   Truck,
   WifiOff,
 } from 'lucide-react-native';
+import { NoShowNotice } from '../../components/NoShowNotice';
 import { OperatorAmounts } from '../../components/OperatorAmounts';
 import { ReserveCountdown } from '../../components/ReserveCountdown';
 import { Alert } from '../../components/ui/alert';
@@ -91,8 +92,7 @@ function endingView(ending: Ending) {
       return ENDINGS[ending.kind];
     case 'operatorCancelled':
       return LEFT_BY_OPERATOR;
-    case 'clientCancelled':
-    case 'reported': {
+    case 'clientCancelled': {
       const { type, createdAt } = ending.service;
       return {
         icon: CircleX,
@@ -101,7 +101,7 @@ function endingView(ending: Ending) {
         description: `El servicio de ${serviceTypeLabel(type)} ${createdAt ? `${when(createdAt)} ` : ''}quedó cancelado. Ya no ve los datos del cliente.`,
       } as const;
     }
-    case 'completed':
+    default:
       return null;
   }
 }
@@ -472,6 +472,15 @@ export default function ActiveServiceScreen() {
           description={loadFailure}
           actionLabel="Reintentar"
           onAction={() => void fetchActive()}
+        />
+      );
+    }
+    if (ending?.kind === 'reported') {
+      return (
+        <NoShowNotice
+          serviceId={ending.service.id}
+          report={ending.report}
+          onClose={() => void closeEnding(ending)}
         />
       );
     }

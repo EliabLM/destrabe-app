@@ -33,10 +33,11 @@ cp .env.example .env
 
 Variables **runtime**. La app valida `EXPO_PUBLIC_API_URL` al arrancar; sin `EXPO_PUBLIC_MAPBOX_TOKEN` arranca igual y el mapa muestra un marcador de posición:
 
-| Variable                   | Descripción                   | Ejemplo                 |
-| -------------------------- | ----------------------------- | ----------------------- |
-| `EXPO_PUBLIC_API_URL`      | URL base del backend          | `http://localhost:3000` |
-| `EXPO_PUBLIC_MAPBOX_TOKEN` | Mapbox public token (runtime) | `pk.eyJ1Ijoi...`        |
+| Variable                       | Descripción                                                                                | Ejemplo                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------- |
+| `EXPO_PUBLIC_API_URL`          | URL base del backend                                                                       | `http://localhost:3000` |
+| `EXPO_PUBLIC_MAPBOX_TOKEN`     | Mapbox public token (runtime)                                                              | `pk.eyJ1Ijoi...`        |
+| `EXPO_PUBLIC_SUPPORT_WHATSAPP` | WhatsApp de Destrabe con código de país. Opcional: sin él no aparece "Escribir a Destrabe" | `57XXXXXXXXXX`          |
 
 La siguiente variable es **build-time** (solo necesaria para `npx expo prebuild`):
 
@@ -155,6 +156,8 @@ El workflow `APK demo` (`.github/workflows/apk-demo.yml`) compila el APK contra 
 
 Va firmado con la keystore de debug: sirve para la demo, no para una tienda.
 
+Para que aparezca "Escribir a Destrabe", crea la variable `EXPO_PUBLIC_SUPPORT_WHATSAPP` (no secreto) en Settings → Secrets and variables → Actions → Variables.
+
 Para tener mapa, crea el secreto `EXPO_PUBLIC_MAPBOX_TOKEN` (token público `pk.`) en Settings → Secrets and variables → Actions y vuelve a lanzar el workflow. `RNMAPBOX_MAPS_DOWNLOAD_TOKEN` es opcional.
 
 ## Estilos
@@ -226,8 +229,8 @@ Para validar la app manualmente, necesitas **dos dispositivos o emuladores** (un
    - En la demo, tocar "Simular pago aprobado" (no se cobra dinero)
    - Con una pasarela real, la app consulta cada 3 s hasta la confirmación
 
-8. **Operador completa**:
-   - En "Servicio Activo" → "Marcar completado"
+8. **Operador completa o cancela**:
+   - En "Servicio activo" → "Marcar completado", o "No puedo ir: cancelar"
 
 ### Variables por emulador/dispositivo
 
