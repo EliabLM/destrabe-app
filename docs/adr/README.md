@@ -51,7 +51,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Servicios                       | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | Qué ve un operador antes y después del pago, y al cancelarse        |
 | `app`: pestaña Activo           | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | La lista del operador no admite campos nuevos                       |
 | `app`: pestaña Activo           | [ADR-032](./ADR-032-consultas-periodicas.md)            | Por confirmar o activo consulta el detalle; el resto, al abrir      |
-| `app`: contacto                 | [ADR-059](./ADR-059-contacto-por-whatsapp.md)           | El operador reportado escribe por WhatsApp a un número configurado  |
+| `app`: contacto                 | [ADR-059](./ADR-059-contacto-por-whatsapp.md)           | "Escribir a Destrabe" abre WhatsApp con un número configurado       |
 | Servicios: cercanos             | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | El filtro por distancia usa la ubicación que se muestra             |
 | Servicios: vencimiento          | [ADR-024](./ADR-024-expiracion-por-barrido.md)          | Los servicios vencen con un barrido en Postgres                     |
 | Servicios: por confirmar        | [ADR-050](./ADR-050-liberar-al-operador-sin-pago.md)    | Sin la reserva pagada a tiempo, el operador queda libre             |
@@ -80,6 +80,8 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Devoluciones: pagos tardíos     | [ADR-057](./ADR-057-caso-por-cobro-sin-confirmar.md)    | Cada cobro por devolver abre su caso; el barrido, los que falten    |
 | Devoluciones: administrador     | [ADR-060](./ADR-060-cierre-de-devoluciones.md)          | Qué ve el administrador y qué cambia al cerrar un caso              |
 | Devoluciones: fecha máxima      | [ADR-060](./ADR-060-cierre-de-devoluciones.md)          | 3 días hábiles en Colombia, calculados en `shared`                  |
+| `app`: cancelar y reportar      | [ADR-061](./ADR-061-cancelar-y-devolucion-en-la-app.md) | La cuenta informa; la regla se consulta al tocar y al confirmar     |
+| `app`: Mis devoluciones         | [ADR-061](./ADR-061-cancelar-y-devolucion-en-la-app.md) | Los casos y la fecha máxima salen del backend                       |
 | Cuenta: devolución pendiente    | [ADR-057](./ADR-057-caso-por-cobro-sin-confirmar.md)    | Con una devolución pendiente la cuenta no se elimina                |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado y la hora límite salen del backend, no del navegador      |
 

@@ -1,6 +1,6 @@
 # ADR-032: la app se actualiza con consultas periódicas
 
-**Fecha:** 7 de julio de 2026 (cambio-008; #133, #134, #136, #137, #171, #179, #238, #239 y #250 la amplían)
+**Fecha:** 7 de julio de 2026 (cambio-008; #133, #134, #136, #137, #171, #179, #238, #239, #249 y #250 la amplían)
 **Estado:** Aceptado
 **Aplica a:** `app/src/lib/usePolling.ts`, `app/src/lib/servicesPager.ts`, `app/src/lib/activeService.ts`, `app/src/components/QuoteSheet.tsx` y las pantallas `ServicesListScreen`, `ServiceDetailScreen`, `NearbyServicesScreen`, `PaymentScreen` y `ActiveServiceScreen`
 
@@ -19,6 +19,8 @@ La app pregunta cada cierto tiempo, solo con la pantalla a la vista:
 | Mis servicios | 5 segundos  | Solo para recuperarse de la falta de conexión                             |
 | Pagar reserva | 3 segundos  | Mientras el servicio está por confirmar, o si no cargó por falta de red   |
 | Activo        | 5 segundos  | Con el servicio por confirmar o activo; si no, consulta al abrir          |
+
+Con el servicio pagado, el detalle pide además, una sola vez, los plazos para cancelar y reportar; si falla, lo intenta cada 5 segundos (ADR-061).
 
 Lo propio del pago está en el [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md). Las cuentas regresivas de Mis servicios y de Activo bajan cada segundo sin consultar.
 
