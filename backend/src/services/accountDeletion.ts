@@ -1,12 +1,22 @@
 import type { Prisma } from '@prisma/client';
 import { ConflictError } from '../lib/errors';
 import { prisma } from '../lib/prisma';
+import { owedRefundWhere } from './refundCases';
 
 export class ActiveServiceError extends ConflictError {
   constructor() {
     super(
       'Tiene un servicio activo o por confirmar; termínelo o cancélelo antes de eliminar su cuenta',
       'ACTIVE_SERVICE',
+    );
+  }
+}
+
+export class PendingRefundError extends ConflictError {
+  constructor() {
+    super(
+      'Tiene una devolución pendiente; podrá eliminar su cuenta cuando esté hecha',
+      'PENDING_REFUND',
     );
   }
 }
@@ -60,6 +70,11 @@ export async function deleteAccount(userId: string): Promise<void> {
     if (active > 0) throw new ActiveServiceError();
 
     if (client) {
+      const owed = await tx.payment.count({
+        where: { service: { clientProfileId: client.id }, ...owedRefundWhere },
+      });
+      if (owed > 0) throw new PendingRefundError();
+
       await tx.service.updateMany({
         where: {
           clientProfileId: client.id,

@@ -9,6 +9,13 @@ type OpenedCase = Pick<
   'id' | 'paymentId' | 'attemptId' | 'amount' | 'reason'
 >;
 
+export const owedRefundWhere = {
+  OR: [
+    { refundCases: { some: { status: 'PENDING' } } },
+    { attempts: { some: { status: 'REFUND_PENDING', refundCase: null } } },
+  ],
+} satisfies Prisma.PaymentWhereInput;
+
 export async function openAttemptRefundCase(
   tx: Prisma.TransactionClient,
   attempt: PaymentAttempt,
