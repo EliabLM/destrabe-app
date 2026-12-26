@@ -19,7 +19,7 @@ Sale de `refundDueDate`, en `shared/src/businessDays.ts`. La escribió #247 para
 - `CancelledServiceView`: la vista del servicio que se canceló después de pagar. Se reconoce por `cancelledBy`, que solo escriben esas dos vías (ADR-055).
 - `RefundCard`: la devolución en el detalle.
 - `RefundsScreen`: la lista. La pestaña Cuenta del operador pasa a tener su propia pila para poder abrirla.
-- `SupportButton` y `support.ts`: el enlace de WhatsApp. #250 los puede usar.
+- `SupportButton` y `support.ts`: el botón y el enlace de WhatsApp, que también usa el aviso del operador reportado (#250, ADR-059).
 
 ## Pruebas
 
