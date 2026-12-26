@@ -1,0 +1,40 @@
+POST /services/cmy3t40e30000m5wg5dlqunes/cancel
+Estado: 200
+Enviado: {
+  "expectedRefund": "FULL"
+}
+Recibido: {
+  "id": "cmy3t40e30000m5wg5dlqunes",
+  "clientProfileId": "cmy3t3nwm0001huwghrbgy0tz",
+  "type": "BREAKDOWN",
+  "status": "CANCELLED",
+  "description": "Verificación 249",
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3t41880001m5wg9hd8vb47",
+  "assignedOperatorProfileId": "cmy3t3nzu0003huwgx3f2xuac",
+  "expiresAt": "2026-12-26T02:50:04.050Z",
+  "cancelledAt": "2026-12-26T02:35:07.428Z",
+  "cancelledBy": "CLIENT",
+  "createdAt": "2026-12-26T02:35:04.059Z",
+  "updatedAt": "2026-12-26T02:35:07.429Z",
+  "refundCase": {
+    "id": "cmy3t42zy0004m5wgp27h2w1b",
+    "paymentId": "cmy3t41ro0002m5wg43hvuikl",
+    "attemptId": "cmy3t424v0003m5wgpy30ggya",
+    "amount": 9500,
+    "currency": "COP",
+    "reason": "CLIENT_CANCELLED",
+    "status": "PENDING",
+    "note": null,
+    "closedAt": null,
+    "closedByUserId": null,
+    "createdAt": "2026-12-26T02:35:07.428Z",
+    "updatedAt": "2026-12-26T02:35:07.438Z"
+  }
+}
