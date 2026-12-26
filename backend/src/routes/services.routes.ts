@@ -40,6 +40,7 @@ import {
   closeOpenAttempts,
   PAYMENT_CURRENCY,
 } from '../services/paymentAttempts';
+import { serviceRefundCases } from '../services/refundCases';
 import { releaseUnpaidService } from '../services/serviceRelease';
 import {
   cancelPaidService,
@@ -313,6 +314,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
         ...rest,
         operator: toClientOperatorView(assignedOperator, service.payment),
         refund: toClientRefund(refundable, service.payment?.dueAt),
+        refundCases: await serviceRefundCases(serviceId),
       });
     }
 

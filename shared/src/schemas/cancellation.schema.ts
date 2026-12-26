@@ -1,9 +1,14 @@
 import { z } from 'zod';
+import { ServiceType } from '../types/service';
 
 export const refundOutcomeSchema = z.enum(['FULL', 'NONE']);
 
 export const cancelServiceSchema = z
   .object({ expectedRefund: refundOutcomeSchema })
+  .strict();
+
+export const noShowPreviewSchema = z
+  .object({ reportableFrom: z.string().datetime() })
   .strict();
 
 export const cancellationPreviewSchema = z
@@ -46,9 +51,20 @@ export const refundCaseItemSchema = z
   })
   .strict();
 
+export const serviceRefundCaseSchema = refundCaseItemSchema
+  .extend({ dueDate: z.iso.date() })
+  .strict();
+
+export const clientRefundCaseItemSchema = serviceRefundCaseSchema
+  .extend({
+    serviceType: z.nativeEnum(ServiceType),
+    serviceCreatedAt: z.string().datetime(),
+  })
+  .strict();
+
 export const listRefundCasesResponseSchema = z
   .object({
-    items: z.array(refundCaseItemSchema),
+    items: z.array(clientRefundCaseItemSchema),
     nextCursor: z.string().nullable(),
   })
   .strict();
@@ -83,6 +99,10 @@ export type ListAdminRefundCasesResponse = z.infer<
   typeof listAdminRefundCasesResponseSchema
 >;
 export type RefundCaseItem = z.infer<typeof refundCaseItemSchema>;
+export type RefundCaseReason = z.infer<typeof refundCaseReasonSchema>;
+export type ServiceRefundCase = z.infer<typeof serviceRefundCaseSchema>;
+export type ClientRefundCaseItem = z.infer<typeof clientRefundCaseItemSchema>;
+export type NoShowPreview = z.infer<typeof noShowPreviewSchema>;
 export type ListRefundCasesResponse = z.infer<
   typeof listRefundCasesResponseSchema
 >;
