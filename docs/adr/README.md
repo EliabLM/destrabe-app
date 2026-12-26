@@ -48,9 +48,10 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Invitaciones de operador        | [ADR-028](./ADR-028-invitaciones-de-operador.md)        | Invitación de un solo uso para un teléfono exacto                   |
 | Listas de datos propios         | [ADR-013](./ADR-013-identidad-desde-la-sesion.md)       | La identidad sale de la sesión, nunca de la consulta                |
 | Coordenadas y mapas             | [ADR-010](./ADR-010-coordenadas-en-colombia.md)         | Solo se aceptan puntos dentro de Colombia                           |
-| Servicios                       | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | Qué ve un operador antes y después del pago de la reserva           |
+| Servicios                       | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | Qué ve un operador antes y después del pago, y al cancelarse        |
 | `app`: pestaña Activo           | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | La lista del operador no admite campos nuevos                       |
-| `app`: pestaña Activo           | [ADR-032](./ADR-032-consultas-periodicas.md)            | Por confirmar consulta el detalle; el resto, al abrir               |
+| `app`: pestaña Activo           | [ADR-032](./ADR-032-consultas-periodicas.md)            | Por confirmar o activo consulta el detalle; el resto, al abrir      |
+| `app`: contacto                 | [ADR-059](./ADR-059-contacto-por-whatsapp.md)           | El operador reportado escribe por WhatsApp a un número configurado  |
 | Servicios: cercanos             | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | El filtro por distancia usa la ubicación que se muestra             |
 | Servicios: vencimiento          | [ADR-024](./ADR-024-expiracion-por-barrido.md)          | Los servicios vencen con un barrido en Postgres                     |
 | Servicios: por confirmar        | [ADR-050](./ADR-050-liberar-al-operador-sin-pago.md)    | Sin la reserva pagada a tiempo, el operador queda libre             |

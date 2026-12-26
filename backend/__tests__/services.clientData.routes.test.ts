@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   quoteFindMany: vi.fn(),
   operatorFindUnique: vi.fn(),
   attemptFindMany: vi.fn(),
+  reportFindUnique: vi.fn(),
 }));
 
 vi.mock('../src/lib/auth', () => ({
@@ -22,6 +23,7 @@ vi.mock('../src/lib/prisma', () => ({
     operatorProfile: { findUnique: m.operatorFindUnique },
     quote: { findMany: m.quoteFindMany },
     paymentAttempt: { findMany: m.attemptFindMany },
+    noShowReport: { findUnique: m.reportFindUnique },
   },
 }));
 
@@ -114,7 +116,7 @@ describe('GET /services/:id del operador asignado (#232)', () => {
     },
   );
 
-  it.each([['ACTIVE'], ['COMPLETED'], ['CANCELLED']])(
+  it.each([['ACTIVE'], ['COMPLETED']])(
     'con el pago confirmado y el servicio %s ve el detalle completo',
     async (status) => {
       m.serviceFindUnique.mockResolvedValue(svc(status, 'CONFIRMED'));
@@ -130,6 +132,79 @@ describe('GET /services/:id del operador asignado (#232)', () => {
       expect(res.body.payment.status).toBe('CONFIRMED');
       expect(res.body).not.toHaveProperty('client');
       expect(res.body).not.toHaveProperty('clientProfileId');
+    },
+  );
+});
+
+describe('GET /services/:id del operador de un servicio cancelado (#250)', () => {
+  const cancelledAt = new Date('2026-12-25T11:00:00Z');
+  const detail = async (paymentStatus: string, cancelledBy: string | null) => {
+    m.serviceFindUnique.mockResolvedValue({
+      ...svc('CANCELLED', paymentStatus),
+      cancelledAt,
+      cancelledBy,
+    });
+    as('op-user-a', 'OPERATOR');
+    return request(createApp()).get('/services/svc-1');
+  };
+
+  it.each([
+    ['CONFIRMED', 'OPERATOR'],
+    ['CONFIRMED', 'CLIENT'],
+    ['REFUNDED', 'CLIENT'],
+    ['FAILED', null],
+  ])(
+    'con el pago %s y cancelado por %s no ve los datos del cliente',
+    async (paymentStatus, cancelledBy) => {
+      const res = await detail(paymentStatus, cancelledBy);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        status: 'CANCELLED',
+        originLat: 10.391,
+        originLng: -75.479,
+        destLat: 10.423,
+        destLng: -75.549,
+        cancelledAt: cancelledAt.toISOString(),
+        cancelledBy,
+        noShowReport: null,
+        payment: payment(paymentStatus),
+      });
+      for (const field of HIDDEN_FROM_OPERATOR) {
+        expect(res.body).not.toHaveProperty(field);
+      }
+      expect(JSON.stringify(res.body)).not.toMatch(
+        /Calle|foto\.jpg|10\.391049|75\.479426/,
+      );
+    },
+  );
+
+  it.each([
+    ['los minutos que indicó', 25, 25, '2026-12-25T10:40:00.000Z'],
+    ['null si no indicó, y cuenta 30', null, null, '2026-12-25T10:45:00.000Z'],
+    ['120 si indicó más', 5000, 120, '2026-12-25T12:15:00.000Z'],
+  ])(
+    'si lo reportaron, el motivo trae %s',
+    async (_case, estimatedMinutes, arrivalMinutes, reportableFrom) => {
+      const createdAt = new Date('2026-12-25T12:30:00Z');
+      m.reportFindUnique.mockResolvedValue({
+        createdAt,
+        service: {
+          acceptedQuote: { estimatedMinutes },
+          payment: {
+            confirmedAt: new Date('2026-12-25T10:00:00Z'),
+            updatedAt: new Date('2026-12-25T12:30:00Z'),
+          },
+        },
+      });
+
+      const res = await detail('CONFIRMED', 'CLIENT');
+
+      expect(res.body.noShowReport).toEqual({
+        createdAt: createdAt.toISOString(),
+        arrivalMinutes,
+        reportableFrom,
+      });
     },
   );
 });
@@ -258,10 +333,10 @@ describe('GET /services/:id/quotes del cliente (#232)', () => {
 });
 
 describe('GET /api/operator/services (#232)', () => {
-  const row = (paymentStatus: string | null) => ({
+  const row = (paymentStatus: string | null, status = 'AWAITING_PAYMENT') => ({
     id: 'svc-1',
     type: 'BREAKDOWN',
-    status: 'AWAITING_PAYMENT',
+    status,
     originLat: 10.391049,
     originLng: -75.479426,
     originAddress: 'Calle 1 # 2-3',
@@ -280,10 +355,16 @@ describe('GET /api/operator/services (#232)', () => {
     );
   });
 
-  it.each(['PENDING', 'FAILED', null])(
-    'con el pago %s oculta nombre, teléfono, direcciones y ubicación exacta',
-    async (paymentStatus) => {
-      m.serviceFindMany.mockResolvedValue([row(paymentStatus)]);
+  it.each([
+    ['PENDING', 'AWAITING_PAYMENT'],
+    ['FAILED', 'AWAITING_PAYMENT'],
+    [null, 'AWAITING_PAYMENT'],
+    ['CONFIRMED', 'CANCELLED'],
+    ['REFUNDED', 'CANCELLED'],
+  ])(
+    'con el pago %s y el servicio %s oculta los datos del cliente',
+    async (paymentStatus, status) => {
+      m.serviceFindMany.mockResolvedValue([row(paymentStatus, status)]);
       as('op-user-a', 'OPERATOR');
 
       const res = await request(createApp()).get('/api/operator/services');

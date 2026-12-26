@@ -58,7 +58,30 @@ export function isReservePaid(
   return payment?.status === PaymentStatus.CONFIRMED;
 }
 
+export function seesClientData(service: {
+  status: string;
+  payment?: { status: string } | null;
+}): boolean {
+  return (
+    service.status !== ServiceStatus.CANCELLED && isReservePaid(service.payment)
+  );
+}
+
+export function toOperatorCancelledView(
+  service: ServicePreviewSource & {
+    cancelledAt: Date | null;
+    cancelledBy: string | null;
+  },
+) {
+  return {
+    ...toOperatorPreview(service),
+    cancelledAt: service.cancelledAt,
+    cancelledBy: service.cancelledBy,
+  };
+}
+
 export interface OperatorListSource {
+  status: string;
   originLat: number;
   originLng: number;
   originAddress: string | null;
@@ -69,8 +92,8 @@ export interface OperatorListSource {
   payment: { status: string } | null;
 }
 
-export function maskUnpaidListItem<T extends OperatorListSource>(item: T): T {
-  if (isReservePaid(item.payment)) return item;
+export function maskListItem<T extends OperatorListSource>(item: T): T {
+  if (seesClientData(item)) return item;
   return {
     ...item,
     originLat: roundCoord(item.originLat),

@@ -532,7 +532,9 @@ describe('después de cerrar una devolución (#247)', () => {
   it('el operador no recibe datos del cliente, pero sí el motivo', async () => {
     await seedCase('a', { reason: 'OPERATOR_NO_SHOW' });
     const { createdAt } = await reportNoShow('a');
-    expect((await detail('a', 'op-a')).body.originAddress).toBe('Calle 1');
+    expect((await detail('a', 'op-a')).body).not.toHaveProperty(
+      'originAddress',
+    );
 
     expect((await close('a')).status).toBe(200);
 

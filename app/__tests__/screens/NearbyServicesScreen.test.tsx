@@ -352,6 +352,33 @@ describe('Hoja de cotizar', () => {
     expect(send()).toBeEnabled();
   });
 
+  const minutes = () => screen.getByLabelText('Minutos estimados de llegada *');
+  const MISSING =
+    'Indique en cuánto llega. Con ese tiempo, más 15 minutos, el cliente puede reportar si no llegó.';
+
+  it('sugiere un tiempo y no reclama antes de tocar el campo (#250)', async () => {
+    api();
+    await openSheet();
+    await typeAmount('95000');
+
+    expect(minutes()).toHaveProp('placeholder', 'Ej.: 25');
+    expect(screen.queryByText(MISSING)).not.toBeOnTheScreen();
+  });
+
+  it('si deja vacío el tiempo de llegada, lo pide (#250)', async () => {
+    api();
+    await openSheet();
+    await typeAmount('95000');
+
+    await fireEvent(minutes(), 'blur');
+    expect(screen.getByText(MISSING)).toBeVisible();
+    expect(send()).toBeDisabled();
+
+    await typeMinutes('25');
+    expect(screen.queryByText(MISSING)).not.toBeOnTheScreen();
+    expect(send()).toBeEnabled();
+  });
+
   it.each([
     ['4', 'El tiempo mínimo es de 5 minutos.'],
     ['121', 'El tiempo máximo es de 120 minutos.'],

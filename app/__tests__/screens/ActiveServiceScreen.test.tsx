@@ -48,6 +48,7 @@ const detail = (status: string): Reply => [
   200,
   {
     id: 's1',
+    status: 'ACTIVE',
     payment: {
       id: 'p1',
       status,
@@ -94,6 +95,7 @@ async function open() {
 const button = (name: string) => screen.getByRole('button', { name });
 const complete = () => button('Marcar completado');
 const READY = 'Pago confirmado. Ya puede salir.';
+const LEAVE = 'No puedo ir: cancelar';
 const HINT = 'Podrá completarlo cuando el pago esté confirmado.';
 
 describe('Servicio activo', () => {
@@ -112,7 +114,7 @@ describe('Servicio activo', () => {
     expect(screen.getByText('10.4236, -75.5478')).toBeVisible();
     expect(screen.getByText('Taller El Bosque')).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent(READY);
-    expect(screen.getByText('Reserva pagada')).toBeVisible();
+    expect(screen.getByText('Se actualiza sola')).toBeVisible();
     expect(screen.getByText('Recibe del cliente')).toBeVisible();
     expect(screen.getByText('$85.500')).toBeVisible();
     expect(screen.getByText('Precio')).toBeVisible();
@@ -141,7 +143,6 @@ describe('Servicio activo', () => {
     expect(screen.queryByText('Ana Ruiz')).not.toBeOnTheScreen();
     expect(screen.queryByText('Taller El Bosque')).not.toBeOnTheScreen();
     expect(screen.getByText('Cliente')).toBeVisible();
-    expect(screen.getByText('Reserva pagada')).toBeVisible();
     expect(button('Llamar')).toBeDisabled();
   });
 
@@ -187,6 +188,7 @@ describe('Servicio activo', () => {
     expect(await screen.findByText('Pago pendiente')).toBeVisible();
     expect(complete()).toBeDisabled();
     expect(screen.getByText(HINT)).toBeVisible();
+    expect(screen.queryByText(LEAVE)).not.toBeOnTheScreen();
   });
 
   it('mientras consulta muestra la carga', async () => {
@@ -435,7 +437,7 @@ describe('Activo por confirmar', () => {
     expect(screen.getByText(NOT_YET)).toBeVisible();
   });
 
-  it('al confirmarse el pago muestra al cliente y deja de consultar', async () => {
+  it('al confirmarse el pago muestra al cliente y sigue consultando', async () => {
     waiting();
     await openWaiting();
 
@@ -448,9 +450,11 @@ describe('Activo por confirmar', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(READY);
     expect(screen.getByText('Laura Gómez')).toBeVisible();
     expect(screen.getByText('301 555 0198')).toBeVisible();
-    const after = calls.length;
-    await wait(20_000);
-    expect(calls).toHaveLength(after);
+    const lists = asked(calls, LIST);
+    const details = asked(calls, WAITING_DETAIL);
+    await wait(10_000);
+    expect(asked(calls, WAITING_DETAIL)).toBe(details + 2);
+    expect(asked(calls, LIST)).toBe(lists);
   });
 
   it('si se confirmó pero no cargan los datos, lo intenta otra vez', async () => {
@@ -659,5 +663,445 @@ describe('Retirarse', () => {
 
     expect(screen.getByRole('tab', { name: 'Cercanos' })).toBeSelected();
     expect(screen.getByText(LEFT)).toBeVisible();
+  });
+});
+
+const CANCELLED_AT = new Date(2026, 11, 25, 16, 30).toISOString();
+const cancelledDetail = (
+  cancelledBy: string | null,
+  extra: object = {},
+): Reply => {
+  const [status, body] = waitingDetail('ACTIVE') as [number, object];
+  return [
+    status,
+    {
+      ...body,
+      status: 'CANCELLED',
+      cancelledAt: CANCELLED_AT,
+      cancelledBy,
+      noShowReport: null,
+      ...extra,
+    },
+  ];
+};
+const CLIENT_LEFT = 'El cliente canceló: no siga el viaje';
+const I_LEFT = 'Canceló el servicio';
+
+const paid = (routes: Record<string, Reply> = {}) =>
+  waiting({
+    [LIST]: list(paidItem),
+    [WAITING_DETAIL]: waitingDetail('ACTIVE'),
+    ...routes,
+  });
+
+const press = async (name: string) => {
+  await fireEvent.press(button(name));
+  await wait(0);
+};
+
+async function openTab() {
+  await render(
+    <NavigationContainer>
+      <OperatorTabs />
+    </NavigationContainer>,
+  );
+  await goTo('Activo');
+}
+
+async function openPaid() {
+  paid();
+  await openTab();
+  await screen.findByText('Laura Gómez');
+}
+
+const expectNoClientData = () => {
+  for (const text of ['Laura Gómez', '301 555 0198', '10.4240, -75.5480']) {
+    expect(screen.queryByText(text)).not.toBeOnTheScreen();
+  }
+};
+
+const useClock = () => {
+  beforeEach(() => {
+    featuresStore.setState({ features: ['serviciosOperador'] });
+    jest.useFakeTimers({ now: new Date(2026, 11, 25, 16, 45) });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+};
+
+describe('Activo pagado se actualiza (#250)', () => {
+  useClock();
+
+  it('consulta cada 5 segundos solo con la pestaña a la vista', async () => {
+    await openPaid();
+    const { calls } = paid();
+
+    await wait(10_000);
+    expect(calls).toEqual([WAITING_DETAIL, WAITING_DETAIL]);
+
+    await goTo('Cuenta');
+    const hidden = asked(calls, WAITING_DETAIL);
+    await wait(20_000);
+    expect(asked(calls, WAITING_DETAIL)).toBe(hidden);
+
+    await goTo('Activo');
+    expect(asked(calls, WAITING_DETAIL)).toBe(hidden + 1);
+    expect(screen.getByText('Laura Gómez')).toBeVisible();
+  });
+
+  it('si el cliente cancela, dice que no siga y quita sus datos', async () => {
+    await openPaid();
+
+    const { calls } = paid({ [WAITING_DETAIL]: cancelledDetail('CLIENT') });
+    await wait(5_000);
+
+    expect(screen.getByText(CLIENT_LEFT)).toBeVisible();
+    expect(
+      screen.getByText(
+        /El servicio de Avería .+ quedó cancelado\. Ya no ve los datos del cliente\./,
+      ),
+    ).toBeVisible();
+    expectNoClientData();
+    await wait(20_000);
+    expect(asked(calls, WAITING_DETAIL)).toBe(1);
+
+    await press('Ver servicios cercanos');
+    expect(screen.getByRole('tab', { name: 'Cercanos' })).toBeSelected();
+  });
+
+  it('dice la hora del servicio si es de hoy', async () => {
+    await openPaid();
+    paid({
+      [WAITING_DETAIL]: cancelledDetail('CLIENT', {
+        createdAt: new Date(2026, 11, 25, 15, 42).toISOString(),
+      }),
+    });
+    await wait(5_000);
+
+    expect(
+      screen.getByText(/El servicio de Avería de hoy a las 3:42 p\. m\. quedó/),
+    ).toBeVisible();
+  });
+
+  it('dice la fecha del servicio si es de otro día', async () => {
+    await openPaid();
+    paid({
+      [WAITING_DETAIL]: cancelledDetail('CLIENT', {
+        createdAt: new Date(2026, 11, 24, 23, 50).toISOString(),
+      }),
+    });
+    await wait(5_000);
+
+    expect(
+      screen.getByText(/El servicio de Avería del 24-dic-2026 quedó/),
+    ).toBeVisible();
+  });
+
+  it('si pagó y canceló entre dos consultas, lo trata como pagado', async () => {
+    waiting();
+    await openWaiting();
+
+    waiting({ [WAITING_DETAIL]: cancelledDetail('CLIENT') });
+    await wait(5_000);
+
+    expect(screen.getByText(CLIENT_LEFT)).toBeVisible();
+  });
+
+  it('si no se pudo actualizar, avisa, conserva los datos y se recupera', async () => {
+    await openPaid();
+
+    paid({ [WAITING_DETAIL]: 'offline' });
+    await wait(5_000);
+    expect(screen.getByText(/No pudimos actualizar\./)).toBeVisible();
+    expect(screen.getByText('Laura Gómez')).toBeVisible();
+
+    paid();
+    await wait(5_000);
+    expect(screen.queryByText(/No pudimos actualizar\./)).toBeNull();
+  });
+
+  it('si se completó y la respuesta no llegó, lo confirma', async () => {
+    await openPaid();
+    paid({
+      'PATCH /services/s2/status': 'offline',
+      [WAITING_DETAIL]: waitingDetail('COMPLETED'),
+    });
+
+    await press('Marcar completado');
+    await wait(5_000);
+
+    expect(screen.getByText('Servicio completado')).toBeVisible();
+  });
+});
+
+describe('Cancelar un servicio pagado (#250)', () => {
+  useClock();
+  const CANCEL = 'POST /services/s2/cancel';
+  const ASK = '¿Cancelar el servicio?';
+
+  async function confirm(routes: Record<string, Reply>) {
+    await openPaid();
+    await press(LEAVE);
+    const net = paid(routes);
+    await press('Sí, cancelar');
+    return net;
+  }
+
+  it('dice que al cliente se le devuelve la reserva y deja seguir', async () => {
+    await openPaid();
+    const { calls } = paid();
+
+    await press(LEAVE);
+    expect(screen.getByText(ASK)).toBeVisible();
+    expect(
+      screen.getByText(
+        'Al cliente le devolvemos la reserva completa y le avisamos para que pida otra grúa. Dejará de ver sus datos.',
+      ),
+    ).toBeVisible();
+    await press('Seguir con el servicio');
+
+    expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+    expect(calls).not.toContain(CANCEL);
+    expect(screen.getByText('Laura Gómez')).toBeVisible();
+  });
+
+  it('al cancelar envía la devolución completa y lo confirma', async () => {
+    const { calls, bodies } = await confirm({ [CANCEL]: [200, {}] });
+
+    expect(bodies[calls.indexOf(CANCEL)]).toEqual({ expectedRefund: 'FULL' });
+    expect(screen.getByText(I_LEFT)).toBeVisible();
+    expect(
+      screen.getByText(
+        'Al cliente le devolvemos la reserva. Ya no ve sus datos. Puede cotizar otros servicios.',
+      ),
+    ).toBeVisible();
+    expectNoClientData();
+
+    await press('Ver servicios cercanos');
+    expect(screen.getByRole('tab', { name: 'Cercanos' })).toBeSelected();
+    paid({
+      [LIST]: list({ ...paidItem, status: 'CANCELLED' }),
+      [WAITING_DETAIL]: cancelledDetail('OPERATOR'),
+    });
+    await goTo('Activo');
+    expect(screen.getByText('No tiene un servicio activo')).toBeVisible();
+  });
+
+  it('mientras cancela no se repite, no deja completar ni consulta', async () => {
+    const { calls } = await confirm({ [CANCEL]: 'pending' });
+
+    expect(button('Cancelando…')).toBeDisabled();
+    expect(button('Marcar completado')).toBeDisabled();
+    await wait(10_000);
+
+    expect(calls).toEqual([CANCEL]);
+  });
+
+  it('sin conexión avisa y deja intentar otra vez', async () => {
+    await confirm({ [CANCEL]: 'offline' });
+
+    expect(
+      screen.getByText(/No pudimos confirmar la cancelación\./),
+    ).toBeVisible();
+    expect(button(LEAVE)).toBeEnabled();
+    expect(screen.getByText('Laura Gómez')).toBeVisible();
+  });
+
+  it('si la cancelación llegó pero la respuesta no, lo muestra', async () => {
+    await confirm({ [CANCEL]: 'offline' });
+
+    paid({ [WAITING_DETAIL]: cancelledDetail('OPERATOR') });
+    await wait(5_000);
+
+    expect(screen.getByText(I_LEFT)).toBeVisible();
+  });
+
+  it('si el cliente canceló primero, lo dice', async () => {
+    await confirm({
+      [CANCEL]: [409, { code: 'INVALID_TRANSITION' }],
+      [WAITING_DETAIL]: cancelledDetail('CLIENT'),
+    });
+
+    expect(screen.getByText(CLIENT_LEFT)).toBeVisible();
+  });
+
+  it('si el cliente cancela con la pregunta abierta, la cierra', async () => {
+    await openPaid();
+    await press(LEAVE);
+
+    paid({ [WAITING_DETAIL]: cancelledDetail('CLIENT') });
+    await wait(5_000);
+
+    expect(screen.getByText(CLIENT_LEFT)).toBeVisible();
+    expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+  });
+});
+
+describe('Cancelación con la app cerrada (#250)', () => {
+  useClock();
+  const gone = (id: string, payment = 'CONFIRMED') => ({
+    ...paidItem,
+    id,
+    status: 'CANCELLED',
+    client: { name: null, phoneNumber: null },
+    payment: { status: payment, amount: 95000 },
+  });
+  const openWith = async (
+    id: string,
+    reply: Reply,
+    payment = 'CONFIRMED',
+    others: object[] = [],
+  ) => {
+    const net = waiting({
+      [LIST]: list(gone(id, payment), ...others),
+      [`GET /services/${id}`]: reply,
+    });
+    await openTab();
+    return net;
+  };
+
+  it('al abrir dice que el cliente canceló, hasta que lo cierre', async () => {
+    const reply = cancelledDetail('CLIENT', { id: 'c1' });
+    await openWith('c1', reply);
+    expect(await screen.findByText(CLIENT_LEFT)).toBeVisible();
+
+    await goTo('Cuenta');
+    await goTo('Activo');
+    expect(screen.getByText(CLIENT_LEFT)).toBeVisible();
+
+    await press('Ver servicios cercanos');
+    await goTo('Activo');
+    expect(screen.getByText('No tiene un servicio activo')).toBeVisible();
+  });
+
+  it('también si la devolución ya se hizo', async () => {
+    await openWith('c2', cancelledDetail('CLIENT', { id: 'c2' }), 'REFUNDED');
+
+    expect(await screen.findByText(CLIENT_LEFT)).toBeVisible();
+  });
+
+  it.each([
+    [
+      'hace más de 24 horas',
+      'c3',
+      cancelledDetail('CLIENT', {
+        id: 'c3',
+        cancelledAt: new Date(2026, 11, 24, 16, 44).toISOString(),
+      }),
+    ],
+    ['por él mismo', 'c4', cancelledDetail('OPERATOR', { id: 'c4' })],
+  ])('si se canceló %s, no lo repite', async (_case, id, reply) => {
+    await openWith(id, reply);
+
+    expect(
+      await screen.findByText('No tiene un servicio activo'),
+    ).toBeVisible();
+  });
+
+  it('una solicitud cancelada sin pagar no se consulta', async () => {
+    const { calls } = await openWith('c5', 'offline', 'FAILED');
+
+    expect(
+      await screen.findByText('No tiene un servicio activo'),
+    ).toBeVisible();
+    expect(calls).not.toContain('GET /services/c5');
+  });
+
+  it('un servicio por confirmar tiene prioridad', async () => {
+    await openWith('c6', 'offline', 'CONFIRMED', [waitingItem]);
+
+    expect(await screen.findByText(NOT_YET)).toBeVisible();
+  });
+});
+
+describe('Reportado por no llegar (#250)', () => {
+  useClock();
+  const REPORTED = 'El cliente reportó que usted no llegó';
+  const WRITE = 'Escribir a Destrabe';
+  const reported = (arrivalMinutes: number | null = 25) =>
+    cancelledDetail('CLIENT', {
+      noShowReport: {
+        createdAt: CANCELLED_AT,
+        arrivalMinutes,
+        reportableFrom: new Date(2026, 11, 25, 16, 38).toISOString(),
+      },
+    });
+
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP = '+57 300 000 0000';
+  });
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP;
+  });
+
+  async function openReported(reply = reported()) {
+    await openPaid();
+    paid({ [WAITING_DETAIL]: reply });
+    await wait(5_000);
+  }
+
+  it('dice el motivo y quita los datos del cliente', async () => {
+    await openReported();
+
+    expect(screen.getByText(REPORTED)).toBeVisible();
+    expect(
+      screen.getByText(
+        'El servicio quedó cancelado y al cliente le devolvemos la reserva. Ya no ve sus datos.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'No llegó a tiempo: pasaron los 25 minutos que indicó más 15 de margen (desde las 4:38 p. m.).',
+      ),
+    ).toBeVisible();
+    expectNoClientData();
+  });
+
+  it('si no había indicado minutos, dice cuántos se contaron', async () => {
+    await openReported(reported(null));
+
+    expect(
+      screen.getByText(
+        'No llegó a tiempo: pasaron 30 minutos, porque su cotización no indicaba cuántos, más 15 de margen (desde las 4:38 p. m.).',
+      ),
+    ).toBeVisible();
+  });
+
+  it('deja escribir a Destrabe por WhatsApp', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await openReported();
+
+    expect(screen.getByText(/¿Fue un error\?/)).toBeVisible();
+    await press(WRITE);
+
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL.mock.calls[0]![0]).toMatch(
+      /^https:\/\/wa\.me\/573000000000\?text=.*s2/,
+    );
+    openURL.mockRestore();
+  });
+
+  it('sin número configurado no ofrece escribir', async () => {
+    delete process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP;
+    await openReported();
+
+    expect(screen.getByText(REPORTED)).toBeVisible();
+    expect(screen.queryByRole('button', { name: WRITE })).toBeNull();
+    expect(screen.queryByText(/¿Fue un error\?/)).toBeNull();
+  });
+
+  it('lleva a los servicios cercanos y no lo repite', async () => {
+    await openReported();
+
+    await press('Ver servicios cercanos');
+    expect(screen.getByRole('tab', { name: 'Cercanos' })).toBeSelected();
+
+    paid({
+      [LIST]: list({ ...paidItem, status: 'CANCELLED' }),
+      [WAITING_DETAIL]: reported(),
+    });
+    await goTo('Activo');
+    expect(screen.getByText('No tiene un servicio activo')).toBeVisible();
   });
 });

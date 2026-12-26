@@ -30,9 +30,10 @@ import { lockActiveAccount } from '../services/accountDeletion';
 import { shownOriginWithin } from '../services/nearbyFilter';
 import {
   isOpenForQuotes,
-  isReservePaid,
   toClientOperatorView,
+  seesClientData,
   toClientRefund,
+  toOperatorCancelledView,
   toOperatorPreview,
 } from '../services/serviceAccess';
 import {
@@ -47,6 +48,7 @@ import {
 } from '../services/paidCancellation';
 import {
   previewNoShow,
+  readOperatorReport,
   reportNoShow,
   toNoShowView,
 } from '../services/noShowReport';
@@ -320,13 +322,17 @@ servicesRouter.get('/:id', async (req, res, next) => {
         operatorProfileId !== null &&
         service.assignedOperatorProfileId === operatorProfileId
       ) {
-        if (!isReservePaid(service.payment)) {
+        if (service.status === ServiceStatus.CANCELLED) {
+          return res.json({
+            ...toOperatorCancelledView(service),
+            payment: service.payment,
+            noShowReport: await readOperatorReport(serviceId),
+          });
+        }
+        if (!seesClientData(service)) {
           return res.json({
             ...toOperatorPreview(service),
             payment: service.payment,
-            cancelledAt: service.cancelledAt,
-            cancelledBy: service.cancelledBy,
-            noShowReport: service.noShowReport,
           });
         }
         const {
@@ -380,7 +386,13 @@ servicesRouter.post(
       if (!cancelled) {
         return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
       }
-      res.json({ ...cancelled.service, refundCase: cancelled.refundCase });
+      const { service, refundCase } = cancelled;
+      res.json({
+        ...(sr.user!.role === UserRole.OPERATOR
+          ? toOperatorCancelledView(service)
+          : service),
+        refundCase,
+      });
     } catch (err) {
       next(err);
     }

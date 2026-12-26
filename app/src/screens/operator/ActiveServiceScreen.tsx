@@ -12,6 +12,7 @@ import {
   Truck,
   WifiOff,
 } from 'lucide-react-native';
+import { NoShowNotice } from '../../components/NoShowNotice';
 import { OperatorAmounts } from '../../components/OperatorAmounts';
 import { ReserveCountdown } from '../../components/ReserveCountdown';
 import { Alert } from '../../components/ui/alert';
@@ -24,16 +25,21 @@ import { SkeletonCard } from '../../components/ui/skeleton';
 import { StatusBadge } from '../../components/ui/status-badge';
 import { Text } from '../../components/ui/text';
 import {
-  checkWaiting,
+  checkActive,
   loadActive,
   type Active,
+  type Current,
   type Ending,
 } from '../../lib/activeService';
-import { withdrawFromService } from '../../lib/apiOperatorServices';
+import {
+  cancelPaidService,
+  withdrawFromService,
+} from '../../lib/apiOperatorServices';
 import { updateServiceStatus } from '../../lib/apiServices';
-import { formatDistance, formatTime } from '../../lib/format';
+import { formatDate, formatDistance, formatTime } from '../../lib/format';
 import { canCompleteService } from '../../lib/paymentFlow';
 import { formatMobile, mobileDigits } from '../../lib/phone';
+import { secureStorage } from '../../lib/secureStorage';
 import { serviceTypeLabel } from '../../lib/status';
 import { useCountdown } from '../../lib/useCountdown';
 import { usePolling } from '../../lib/usePolling';
@@ -49,6 +55,14 @@ type Nav = BottomTabNavigationProp<OperatorTabParamList, 'Activo'>;
 
 const POLL_MS = 5_000;
 
+const LEFT_BY_OPERATOR = {
+  icon: CircleX,
+  tone: 'neutral',
+  title: 'Canceló el servicio',
+  description:
+    'Al cliente le devolvemos la reserva. Ya no ve sus datos. Puede cotizar otros servicios.',
+} as const;
+
 const ENDINGS = {
   released: {
     icon: Hourglass,
@@ -57,7 +71,7 @@ const ENDINGS = {
     description:
       'Usted quedó libre. La solicitud volvió a recibir cotizaciones; si quiere, puede cotizarla otra vez.',
   },
-  cancelled: {
+  unpaidCancelled: {
     icon: CircleX,
     tone: 'danger',
     title: 'El cliente canceló la solicitud',
@@ -65,6 +79,32 @@ const ENDINGS = {
       'Fue antes de pagar la reserva, así que no hay servicio. Usted quedó libre para cotizar otros.',
   },
 } as const;
+
+const when = (iso: string) => {
+  const today = new Date(iso).toDateString() === new Date().toDateString();
+  return today ? `de hoy a las ${formatTime(iso)}` : `del ${formatDate(iso)}`;
+};
+
+function endingView(ending: Ending) {
+  switch (ending.kind) {
+    case 'released':
+    case 'unpaidCancelled':
+      return ENDINGS[ending.kind];
+    case 'operatorCancelled':
+      return LEFT_BY_OPERATOR;
+    case 'clientCancelled': {
+      const { type, createdAt } = ending.service;
+      return {
+        icon: CircleX,
+        tone: 'danger',
+        title: 'El cliente canceló: no siga el viaje',
+        description: `El servicio de ${serviceTypeLabel(type)} ${createdAt ? `${when(createdAt)} ` : ''}quedó cancelado. Ya no ve los datos del cliente.`,
+      } as const;
+    }
+    default:
+      return null;
+  }
+}
 
 const coordinates = (lat: number, lng: number, decimals: number) =>
   `${lat.toFixed(decimals)}, ${lng.toFixed(decimals)}`;
@@ -102,6 +142,28 @@ function Job({ service }: { service: Active['service'] }) {
   );
 }
 
+function SelfUpdating() {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <ActivityIndicator size="small" className="text-asfalto" />
+      <Text className="text-caption text-muted-foreground">
+        Se actualiza sola
+      </Text>
+    </View>
+  );
+}
+
+function PollFailure({ error }: { error: unknown }) {
+  return (
+    <Alert variant="danger" icon={WifiOff} title="No pudimos actualizar.">
+      {toUserMessage(error) === OFFLINE_MESSAGE
+        ? 'Revise su internet. '
+        : 'El servidor no respondió. '}
+      Lo intentamos otra vez en 5 segundos.
+    </Alert>
+  );
+}
+
 function Waiting({ active, error }: { active: Active; error?: unknown }) {
   const { service, payment, distanceKm } = active;
   const place = coordinates(service.originLat, service.originLng, 3);
@@ -110,12 +172,7 @@ function Waiting({ active, error }: { active: Active; error?: unknown }) {
   return (
     <ScrollView contentContainerClassName="gap-2.5 p-4">
       {error ? (
-        <Alert variant="danger" icon={WifiOff} title="No pudimos actualizar.">
-          {toUserMessage(error) === OFFLINE_MESSAGE
-            ? 'Revise su internet. '
-            : 'El servidor no respondió. '}
-          Lo intentamos otra vez en 5 segundos.
-        </Alert>
+        <PollFailure error={error} />
       ) : (
         <Alert variant="warning" icon={Hourglass} title="Todavía no salga.">
           El cliente aceptó su cotización y está pagando la reserva. Al pagar,
@@ -126,12 +183,7 @@ function Waiting({ active, error }: { active: Active; error?: unknown }) {
       <Card className="gap-0">
         <View className="flex-row items-center justify-between gap-2 pb-1.5">
           <StatusBadge status={service.status} />
-          <View className="flex-row items-center gap-1.5">
-            <ActivityIndicator size="small" className="text-asfalto" />
-            <Text className="text-caption text-muted-foreground">
-              Se actualiza sola
-            </Text>
-          </View>
+          <SelfUpdating />
         </View>
         <Job service={service} />
         <Row
@@ -155,13 +207,14 @@ function Waiting({ active, error }: { active: Active; error?: unknown }) {
   );
 }
 
-function Confirmed({ active }: { active: Active }) {
+function Confirmed({ active, error }: { active: Active; error?: unknown }) {
   const { service, payment } = active;
   const { name, phoneNumber } = service.client;
   const paid = canCompleteService(payment);
   return (
     <ScrollView contentContainerClassName="gap-3 p-4">
-      {paid && (
+      {Boolean(error) && <PollFailure error={error} />}
+      {paid && !error && (
         <Alert variant="success" title="Pago confirmado.">
           Ya puede salir.
         </Alert>
@@ -169,12 +222,10 @@ function Confirmed({ active }: { active: Active }) {
       <Card className="gap-0">
         <View className="flex-row items-center justify-between gap-2 pb-1.5">
           <StatusBadge status={service.status} />
-          {payment && (
-            <StatusBadge
-              status={payment.status}
-              kind="payment"
-              label={paid ? 'Reserva pagada' : undefined}
-            />
+          {payment && !paid ? (
+            <StatusBadge status={payment.status} kind="payment" />
+          ) : (
+            <SelfUpdating />
           )}
         </View>
         <Row label="Cliente" values={[name]} />
@@ -247,14 +298,31 @@ export default function ActiveServiceScreen() {
   const [completed, setCompleted] = useState(false);
   const [leave, setLeave] = useState<'idle' | 'asking' | 'sending'>('idle');
   const [leaveFailure, setLeaveFailure] = useState<string | null>(null);
+  const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
+  const [cancelFailure, setCancelFailure] = useState<string | null>(null);
   const turn = useRef(0);
   const sending = useRef(false);
   const mayHaveLeft = useRef(false);
 
-  const waiting =
-    ending === null && active?.service.status === 'AWAITING_PAYMENT';
-  const isWaiting = useRef(waiting);
-  isWaiting.current = waiting;
+  const waiting = active?.service.status === 'AWAITING_PAYMENT';
+  const watching =
+    active !== null && !loading && loadFailure === null && !completed;
+  const isWatching = useRef(watching);
+  isWatching.current = watching;
+
+  const show = useCallback((current: Current) => {
+    const ended = current !== null && 'kind' in current;
+    if (ended && current.kind === 'completed') {
+      setCompleted(true);
+      return;
+    }
+    setActive(ended ? null : current);
+    setEnding(ended ? current : null);
+    if (ended || current?.service.status !== 'AWAITING_PAYMENT') {
+      setLeave('idle');
+    }
+    if (ended) setCancel('idle');
+  }, []);
 
   const fetchActive = useCallback(async () => {
     if (!enabled) {
@@ -265,11 +333,11 @@ export default function ActiveServiceScreen() {
     setLoading(true);
     setLoadFailure(null);
     setCompleteFailure(null);
+    setCancelFailure(null);
     try {
       const loaded = await loadActive();
       if (mine !== turn.current) return;
-      setActive(loaded);
-      setEnding(null);
+      show(loaded);
       setLeaveFailure(null);
       mayHaveLeft.current = false;
     } catch (err: unknown) {
@@ -277,11 +345,11 @@ export default function ActiveServiceScreen() {
       setLoadFailure(toUserMessage(err));
     }
     setLoading(false);
-  }, [enabled]);
+  }, [enabled, show]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!isWaiting.current) void fetchActive();
+      if (!isWatching.current) void fetchActive();
     }, [fetchActive]),
   );
 
@@ -294,28 +362,24 @@ export default function ActiveServiceScreen() {
     nav.navigate('Cercanos', { withdrawn: true });
   };
 
-  const refreshWaiting = async () => {
+  const refresh = async () => {
     if (!active) return;
     const mine = ++turn.current;
     try {
-      const result = await checkWaiting(active);
+      const current = await checkActive(active);
       if (mine !== turn.current) return;
-      if (result === 'released' && mayHaveLeft.current) goToNearby();
-      else if (typeof result === 'string') {
-        setLeave('idle');
-        setEnding(result);
-      } else {
-        if (result?.service.status !== 'AWAITING_PAYMENT') setLeave('idle');
-        setActive(result);
-      }
+      const released =
+        current !== null && 'kind' in current && current.kind === 'released';
+      if (released && mayHaveLeft.current) goToNearby();
+      else show(current);
     } catch (err: unknown) {
       if (mine === turn.current) throw err;
     }
   };
   const pollFailure = usePolling(
-    refreshWaiting,
+    refresh,
     POLL_MS,
-    waiting && leave !== 'sending',
+    watching && !completing && leave !== 'sending' && cancel !== 'sending',
   );
 
   const handleWithdraw = async (id: string) => {
@@ -341,9 +405,38 @@ export default function ActiveServiceScreen() {
     }
   };
 
+  const handleCancel = async (service: Active['service']) => {
+    if (sending.current) return;
+    sending.current = true;
+    turn.current += 1;
+    setCancel('sending');
+    setCancelFailure(null);
+    setCompleteFailure(null);
+    try {
+      await cancelPaidService(service.id);
+      show({ kind: 'operatorCancelled', service });
+    } catch (err: unknown) {
+      setCancelFailure(nextStep(err));
+      setCancel('idle');
+    } finally {
+      sending.current = false;
+    }
+  };
+
+  const closeEnding = async (ended: Ending) => {
+    if ('service' in ended) {
+      await secureStorage
+        .setSeenCancellation(ended.service.id)
+        .catch(() => undefined);
+    }
+    nav.navigate('Cercanos');
+  };
+
   const handleComplete = async (id: string) => {
+    turn.current += 1;
     setCompleting(true);
     setCompleteFailure(null);
+    setCancelFailure(null);
     try {
       await updateServiceStatus(id, 'COMPLETED');
       setCompleted(true);
@@ -382,12 +475,22 @@ export default function ActiveServiceScreen() {
         />
       );
     }
-    if (ending) {
+    if (ending?.kind === 'reported') {
+      return (
+        <NoShowNotice
+          serviceId={ending.service.id}
+          report={ending.report}
+          onClose={() => void closeEnding(ending)}
+        />
+      );
+    }
+    const view = ending && endingView(ending);
+    if (view) {
       return (
         <EmptyState
-          {...ENDINGS[ending]}
+          {...view}
           actionLabel="Ver servicios cercanos"
-          onAction={() => nav.navigate('Cercanos')}
+          onAction={() => void closeEnding(ending)}
         />
       );
     }
@@ -437,11 +540,20 @@ export default function ActiveServiceScreen() {
 
     const { service, payment } = active;
     const canComplete = canCompleteService(payment);
+    const cancelling = cancel === 'sending';
     return (
       <>
-        <Confirmed active={active} />
+        <Confirmed active={active} error={pollFailure?.error} />
 
         <View className="gap-2 p-4">
+          {cancelFailure && (
+            <Alert
+              variant="danger"
+              title="No pudimos confirmar la cancelación."
+            >
+              {cancelFailure}
+            </Alert>
+          )}
           {completeFailure && (
             <Alert variant="danger" title="No se completó el servicio.">
               {completeFailure}
@@ -450,13 +562,13 @@ export default function ActiveServiceScreen() {
           <Button
             size="lg"
             loading={completing}
-            disabled={!canComplete}
+            disabled={!canComplete || cancelling}
             onPress={() => void handleComplete(service.id)}
           >
             <Icon
               as={Check}
               className={
-                canComplete && !completing
+                canComplete && !completing && !cancelling
                   ? 'text-primary-foreground'
                   : 'text-disabled-foreground'
               }
@@ -468,7 +580,35 @@ export default function ActiveServiceScreen() {
               Podrá completarlo cuando el pago esté confirmado.
             </Text>
           )}
+          {canComplete && (
+            <Button
+              variant="ghost"
+              loading={cancelling}
+              disabled={completing}
+              onPress={() => setCancel('asking')}
+            >
+              <Text
+                className={
+                  cancelling || completing
+                    ? undefined
+                    : 'text-danger-foreground'
+                }
+              >
+                {cancelling ? 'Cancelando…' : 'No puedo ir: cancelar'}
+              </Text>
+            </Button>
+          )}
         </View>
+        <AlertDialog
+          visible={cancel === 'asking'}
+          title="¿Cancelar el servicio?"
+          description="Al cliente le devolvemos la reserva completa y le avisamos para que pida otra grúa. Dejará de ver sus datos."
+          confirmLabel="Sí, cancelar"
+          confirmVariant="destructive-outline"
+          cancelLabel="Seguir con el servicio"
+          onConfirm={() => void handleCancel(service)}
+          onCancel={() => setCancel('idle')}
+        />
       </>
     );
   };

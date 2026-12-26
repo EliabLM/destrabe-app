@@ -246,6 +246,34 @@ describe('cancela el operador: devolución completa (#243)', () => {
     );
   });
 
+  it('al cancelar deja de recibir los datos del cliente (#250)', async () => {
+    await paidService();
+    await prisma.service.update({
+      where: { id: 'svc-1' },
+      data: { originLat: 4.654321, originAddress: 'Calle 9' },
+    });
+    const detail = () => request(app).get('/services/svc-1').set(as('op-a'));
+    expect((await detail()).body).toMatchObject({
+      originLat: 4.654321,
+      originAddress: 'Calle 9',
+    });
+
+    const cancelled = await cancel('op-a', 'FULL');
+    const after = await detail();
+
+    for (const { body } of [cancelled, after]) {
+      expect(body).toMatchObject({
+        status: 'CANCELLED',
+        cancelledBy: 'OPERATOR',
+        originLat: 4.654,
+      });
+      for (const field of ['originAddress', 'photoUrl', 'clientProfileId']) {
+        expect(body).not.toHaveProperty(field);
+      }
+    }
+    expect(after.body.noShowReport).toBeNull();
+  });
+
   it('el caso no guarda datos personales ni bancarios', async () => {
     await paidService();
     await cancel('op-a', 'FULL');

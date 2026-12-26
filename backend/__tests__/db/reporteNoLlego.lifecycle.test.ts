@@ -361,17 +361,27 @@ describe('quién puede reportar y en qué estado (#245)', () => {
 });
 
 describe('el detalle dice si hubo reporte (#245)', () => {
-  it('null antes; la fecha después, para el cliente, el operador y el admin', async () => {
-    await lateService();
+  it('null antes; la fecha después, y el operador ve además el motivo', async () => {
+    const payment = await lateService();
     expect((await detail('client-1')).body.noShowReport).toBeNull();
     expect((await detail('op-a')).body.noShowReport).toBeNull();
 
     const { body } = await report();
 
     const expected = { createdAt: body.noShowReport.createdAt };
-    for (const user of ['client-1', 'op-a', 'admin-1']) {
+    for (const user of ['client-1', 'admin-1']) {
       expect((await detail(user)).body.noShowReport).toEqual(expected);
     }
+    const { confirmedAt } = await prisma.payment.findUniqueOrThrow({
+      where: { id: payment.id },
+    });
+    expect((await detail('op-a')).body.noShowReport).toEqual({
+      ...expected,
+      arrivalMinutes: ARRIVAL,
+      reportableFrom: new Date(
+        confirmedAt!.getTime() + (ARRIVAL + 15) * MINUTE,
+      ).toISOString(),
+    });
     expect((await detail('op-b')).status).toBe(404);
   });
 });
