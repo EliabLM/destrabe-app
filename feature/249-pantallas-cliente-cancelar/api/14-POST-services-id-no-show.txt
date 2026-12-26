@@ -1,0 +1,8 @@
+POST /services/cmy3t40e30000m5wg5dlqunes/no-show
+Estado: 409
+Enviado: (sin cuerpo)
+Recibido: {
+  "error": "It is too early to report the operator",
+  "code": "REPORT_TOO_EARLY",
+  "reportableFrom": "2026-12-26T03:15:06.598Z"
+}
