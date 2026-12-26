@@ -1,0 +1,15 @@
+POST /services
+Estado: 201
+Enviado: {
+  "type": "TRANSFER",
+  "originLat": 4.66,
+  "originLng": -74.09
+}
+Recibido: {
+  "id": "cmy3o3qoc00040cwgxb6ydw0h",
+  "status": "PENDING",
+  "expiresAt": "2026-12-26T00:29:53.377Z",
+  "type": "TRANSFER",
+  "originLat": 4.66,
+  "originLng": -74.09
+}
