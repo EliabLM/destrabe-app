@@ -1,0 +1,11 @@
+POST /api/admin/refund-cases/cmy3tdxxh0006anwgq3vg7niu/close -> 200
+enviado: {"note":"Transferido el 25 dic; el cliente confirmó por teléfono."}
+recibido: {"id":"cmy3tdxxh0006anwgq3vg7niu","amount":9500,"currency":"COP","reason":"LATE","status":"DONE","note":"Transferido el 25 dic; el cliente confirmó por teléfono.","closedBy":{"id":"d4GUOkXI7a45Y1mbikwnGNeAD21Y3czN","name":"+573002510003"},"serviceId":"cmy3tdxn90002anwgbn0t923r","createdAt":"2026-12-19T15:12:00.000Z","dueDate":"2026-12-23","clientPhone":"+573002510001","reference":"reserva-9c2f64e9-7308-4406-b9f5-046d3f4f4ab3","transactionId":"stub-reserva-9c2f64e9-7308-4406-b9f5-046d3f4f4ab3","clientReports":1,"operatorReports":1,"closedAt":"2026-12-26T02:42:59.276Z"}
+
+POST /api/admin/operator-invitations -> 201
+enviado: {"phoneNumber":"+573105550123"}
+recibido: {"token":"***","expiresAt":"2026-12-27T02:43:05.657Z"}
+
+POST /api/auth/sign-out -> 200
+enviado: null
+recibido: {"success":true}
