@@ -1,0 +1,18 @@
+GET /api/me/refund-cases
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3p32f60004gywg1z34h9tj",
+      "amount": 20000,
+      "currency": "COP",
+      "reason": "SERVICE_CHANGED",
+      "status": "PENDING",
+      "createdAt": "2026-12-26T00:42:21.570Z",
+      "closedAt": null,
+      "serviceId": "cmy3p31xs0000gywgx7t1hyez"
+    }
+  ],
+  "nextCursor": null
+}
