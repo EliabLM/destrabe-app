@@ -1,0 +1,41 @@
+GET /services/cmy3s16qi0000lswg7sbulxwm
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3s16qi0000lswg7sbulxwm",
+  "clientProfileId": "cmy3s11160001hxwgwak8e0jj",
+  "type": "BREAKDOWN",
+  "status": "AWAITING_PAYMENT",
+  "description": null,
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3s16y00001lswg4ac8yu1y",
+  "assignedOperatorProfileId": "cmy3s113k0003hxwgxdl610jy",
+  "expiresAt": "2026-12-26T02:19:52.694Z",
+  "cancelledAt": null,
+  "cancelledBy": null,
+  "createdAt": "2026-12-26T02:04:52.698Z",
+  "updatedAt": "2026-12-26T02:04:53.153Z",
+  "client": {
+    "id": "cmy3s11160001hxwgwak8e0jj",
+    "userId": "cmy3s11050000hxwg6uryretl"
+  },
+  "payment": {
+    "id": "cmy3s173o0002lswgas93rlhj",
+    "status": "PENDING",
+    "amount": 200000,
+    "commission": 20000,
+    "operatorAmount": 180000,
+    "dueAt": "2026-12-26T02:14:53.164Z"
+  },
+  "noShowReport": null,
+  "operator": {
+    "truckType": "plataforma"
+  },
+  "refund": null
+}
