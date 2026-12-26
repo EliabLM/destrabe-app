@@ -213,8 +213,20 @@ model RefundCase {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
+  notice RefundCaseNotice?
+
   @@index([paymentId])
   @@index([status, createdAt])
+}
+
+model RefundCaseNotice {
+  refundCaseId String     @id
+  refundCase   RefundCase @relation(fields: [refundCaseId], references: [id], onDelete: Restrict)
+
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime
+  sentAt        DateTime?
+  createdAt     DateTime  @default(now())
 }
 
 model Message {
