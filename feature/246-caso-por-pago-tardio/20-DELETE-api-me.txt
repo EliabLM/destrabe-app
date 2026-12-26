@@ -1,0 +1,4 @@
+DELETE /api/me
+Estado: 204
+Enviado: (sin cuerpo)
+Recibido: (sin cuerpo)
