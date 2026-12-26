@@ -225,6 +225,7 @@ export async function cancelPaidService(
       from: ServiceStatus.ACTIVE,
       to: ServiceStatus.CANCELLED,
       actor: party.role,
+      where: { assignedOperatorProfileId: party.operatorProfileId },
       data: { cancelledAt: now, cancelledBy: party.role },
     });
     if (!moved) throw new ConflictError('Service changed, try again');
