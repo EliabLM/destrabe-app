@@ -1,0 +1,7 @@
+GET /api/admin/refund-cases
+Estado: 404
+Enviado: (sin cuerpo)
+Recibido: {
+  "error": "Not Found",
+  "code": "NOT_FOUND"
+}
