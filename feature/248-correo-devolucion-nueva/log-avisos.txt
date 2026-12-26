@@ -1,0 +1,2 @@
+{"level":30,"time":"2026-12-26T00:39:13.393Z","service":"destrabe-backend","module":"services","event":"refund_case_opened","serviceId":"cmy3oz09k0000bywgwzjrqqsr","paymentId":"cmy3oz0qb0002bywgamjz3eod","refundCaseId":"cmy3oz1790004bywgkbrisa96","amount":20000,"reason":"OPERATOR_CANCELLED","msg":"refund case opened"}
+{"level":30,"time":"2026-12-26T00:39:40.890Z","service":"destrabe-backend","module":"refundCaseNotice","event":"refund_case_notice","refundCaseId":"cmy3oz1790004bywgkbrisa96","msg":"new refund case (email is not configured)"}
