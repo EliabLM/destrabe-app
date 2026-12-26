@@ -1,0 +1,41 @@
+POST /services/cmy3p8x8200000cwgsu7wg9al/no-show
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3p8x8200000cwgsu7wg9al",
+  "clientProfileId": "cmy3oyb710001c2wgi7fufb14",
+  "type": "BREAKDOWN",
+  "status": "CANCELLED",
+  "description": "Prueba 245",
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3p8xqj00010cwguzgt0gdx",
+  "assignedOperatorProfileId": "cmy3oyb8k0003c2wgucgbdqne",
+  "expiresAt": "2026-12-26T01:01:54.768Z",
+  "cancelledAt": "2026-12-26T00:46:58.490Z",
+  "cancelledBy": "CLIENT",
+  "createdAt": "2026-12-26T00:46:54.771Z",
+  "updatedAt": "2026-12-26T00:46:58.499Z",
+  "refundCase": {
+    "id": "cmy3p903t00040cwgc0ip2dxi",
+    "paymentId": "cmy3p8y6600020cwgr1mvgivb",
+    "attemptId": "cmy3p8yj000030cwgqq8tlefa",
+    "amount": 20000,
+    "currency": "COP",
+    "reason": "OPERATOR_NO_SHOW",
+    "status": "PENDING",
+    "note": null,
+    "closedAt": null,
+    "closedByUserId": null,
+    "createdAt": "2026-12-26T00:46:58.490Z",
+    "updatedAt": "2026-12-26T00:46:58.505Z"
+  },
+  "noShowReport": {
+    "createdAt": "2026-12-26T00:46:58.490Z"
+  }
+}
