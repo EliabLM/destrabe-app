@@ -1,5 +1,5 @@
 import type { AdminRefundCaseItem } from '@destrabe/shared';
-import { formatCop } from './format';
+import { formatCop, formatShortDay } from './format';
 import { serverNow } from './serverClock';
 import type { REFUND_STATUS } from './status';
 
@@ -55,4 +55,9 @@ export function refundAmount({
 }: Pick<AdminRefundCaseItem, 'amount' | 'currency'>): string {
   const pesos = formatCop(amount);
   return currency === 'COP' ? pesos : `${pesos.replace('$', '')} ${currency}`;
+}
+
+export function onDay(value: string): string {
+  const day = formatShortDay(value);
+  return day === 'hoy' ? day : `el ${day}`;
 }

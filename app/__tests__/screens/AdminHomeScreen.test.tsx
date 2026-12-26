@@ -128,7 +128,9 @@ describe('Administración: devoluciones', () => {
     expect(await screen.findByText('Caso #aaabbb')).toBeOnTheScreen();
     expect(option('Pendientes · 2')).toBeChecked();
   });
+});
 
+describe('Administración: sesión', () => {
   it('cerrar sesión pide confirmación', async () => {
     fakeApi({
       [PENDING]: page([]),
