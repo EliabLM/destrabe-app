@@ -318,3 +318,172 @@ describe('lista de devoluciones (#247)', () => {
     },
   );
 });
+
+const close = (
+  key: string,
+  body: Record<string, unknown> = { note: 'Nequi, 23 de marzo' },
+  user = 'admin-1',
+) =>
+  request(app)
+    .post(`${LIST}/case-${key}/close`)
+    .set(as(user))
+    .send(body)
+    .then((res) => res);
+
+const caseRow = (key: string) =>
+  prisma.refundCase.findUniqueOrThrow({ where: { id: `case-${key}` } });
+
+const paymentStatus = async (key: string) =>
+  (await prisma.payment.findUniqueOrThrow({ where: { id: `pay-${key}` } }))
+    .status;
+
+async function expectOpen(key: string) {
+  expect(await caseRow(key)).toMatchObject({
+    status: 'PENDING',
+    closedAt: null,
+    closedByUserId: null,
+    note: null,
+  });
+  expect(await paymentStatus(key)).toBe('CONFIRMED');
+}
+
+describe('quién cierra una devolución (#247)', () => {
+  it('sin sesión responde 401 y nada cambia', async () => {
+    await seedCase('a');
+
+    const res = await request(app).post(`${LIST}/case-a/close`).send({});
+
+    expect(res.status).toBe(401);
+    await expectOpen('a');
+  });
+
+  it.each(['client-1', 'op-a'])(
+    '%s recibe 404, también con un cuerpo inválido, y nada cambia',
+    async (user) => {
+      await seedCase('a');
+
+      for (const body of [{}, { note: 5 }]) {
+        const res = await close('a', body, user);
+        expect(res.status).toBe(404);
+        expect(res.body).toEqual({ error: 'Not Found', code: 'NOT_FOUND' });
+      }
+      await expectOpen('a');
+    },
+  );
+
+  it('quien dejó de ser administrador recibe 404 y nada cambia', async () => {
+    await seedCase('a');
+    await prisma.user.update({
+      where: { id: 'admin-1' },
+      data: { role: 'CLIENT' },
+    });
+
+    expect((await close('a')).status).toBe(404);
+    await expectOpen('a');
+  });
+
+  it('un caso que no existe responde 404', async () => {
+    expect((await close('nada')).status).toBe(404);
+  });
+
+  it.each([{ note: 'x'.repeat(501) }, { note: 5 }, { otro: 'dato' }])(
+    'un cuerpo inválido responde 400 y nada cambia',
+    async (body) => {
+      await seedCase('a');
+
+      expect((await close('a', body)).status).toBe(400);
+      await expectOpen('a');
+    },
+  );
+});
+
+describe('cerrar una devolución (#247)', () => {
+  it('guarda quién, cuándo y la nota, y el pago queda devuelto', async () => {
+    await seedCase('a');
+    const closedAt = daysAfter(2);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(closedAt);
+
+    const res = await close('a', { note: '  Nequi, 25 de marzo ' });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      id: 'case-a',
+      status: 'DONE',
+      closedAt: closedAt.toISOString(),
+      closedBy: { id: 'admin-1', name: 'Ana Admin' },
+      note: 'Nequi, 25 de marzo',
+    });
+    expect(await caseRow('a')).toMatchObject({
+      status: 'DONE',
+      closedAt,
+      closedByUserId: 'admin-1',
+      note: 'Nequi, 25 de marzo',
+    });
+    expect(await paymentStatus('a')).toBe('REFUNDED');
+    expect(idsOf((await list()).body)).toEqual([]);
+    expect(idsOf((await list('?status=DONE')).body)).toEqual(['case-a']);
+  });
+
+  it.each([{}, { note: '   ' }])('admite cerrar sin nota', async (body) => {
+    await seedCase('a');
+
+    const res = await close('a', body);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'DONE', note: null });
+  });
+
+  it('el caso de un pago sin intentos también lo deja devuelto', async () => {
+    await seedCase('a', { attempt: null });
+
+    expect((await close('a')).status).toBe(200);
+    expect(await paymentStatus('a')).toBe('REFUNDED');
+  });
+
+  it.each([
+    ['DUPLICATE', 'CONFIRMED'],
+    ['AMOUNT_MISMATCH', 'PENDING'],
+    ['SERVICE_CHANGED', 'FAILED'],
+    ['LATE', 'FAILED'],
+  ] as const)(
+    'el caso %s no cambia el pago, que sigue %s',
+    async (reason, payment) => {
+      await seedCase('a', { reason, payment, attempt: 'REFUND_PENDING' });
+
+      expect((await close('a')).status).toBe(200);
+      expect((await caseRow('a')).status).toBe('DONE');
+      expect(await paymentStatus('a')).toBe(payment);
+    },
+  );
+
+  it('repetirlo responde el mismo caso y no cambia nada', async () => {
+    await seedCase('a');
+    const first = await close('a');
+    const stored = await caseRow('a');
+
+    const again = await close('a', { note: 'Otra nota' }, 'admin-2');
+
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(first.body);
+    expect(await caseRow('a')).toEqual(stored);
+  });
+
+  it('dos cierres a la vez dejan uno solo', async () => {
+    await seedCase('a');
+
+    const responses = await Promise.all([
+      close('a', { note: 'Uno' }, 'admin-1'),
+      close('a', { note: 'Dos' }, 'admin-2'),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    expect(responses[0]!.body).toEqual(responses[1]!.body);
+    const stored = await caseRow('a');
+    expect([
+      ['admin-1', 'Uno'],
+      ['admin-2', 'Dos'],
+    ]).toContainEqual([stored.closedByUserId, stored.note]);
+    expect(await paymentStatus('a')).toBe('REFUNDED');
+  });
+});
