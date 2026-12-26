@@ -1,0 +1,16 @@
+POST /services
+Estado: 201
+Enviado: {
+  "type": "BREAKDOWN",
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "description": "Prueba 279"
+}
+Recibido: {
+  "id": "cmy3ut9ge0000bvwgqzz35zx8",
+  "status": "PENDING",
+  "expiresAt": "2026-12-26T03:37:41.816Z",
+  "type": "BREAKDOWN",
+  "originLat": 4.65,
+  "originLng": -74.1
+}
