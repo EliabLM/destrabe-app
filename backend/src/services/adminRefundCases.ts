@@ -47,6 +47,16 @@ type AdminCaseRow = Prisma.RefundCaseGetPayload<{
   select: typeof adminCaseSelect;
 }>;
 
+function gatewayReference({
+  reference,
+  transactionId,
+}: NonNullable<AdminCaseRow['attempt']>): string {
+  const extraChargeSuffix = `:${transactionId}`;
+  return reference.endsWith(extraChargeSuffix)
+    ? reference.slice(0, -extraChargeSuffix.length)
+    : reference;
+}
+
 function toAdminItem({
   payment,
   attempt,
@@ -61,7 +71,7 @@ function toAdminItem({
     createdAt: createdAt.toISOString(),
     dueDate: refundDueDate(createdAt),
     clientPhone: client.user.phoneNumber,
-    reference: attempt?.reference ?? null,
+    reference: attempt && gatewayReference(attempt),
     transactionId: attempt?.transactionId ?? null,
     clientReports: client._count.noShowReports,
     operatorReports: assignedOperator?._count.noShowReports ?? null,

@@ -12,7 +12,7 @@ Las devoluciones se hacen a mano, por fuera de la app (ADR-055). El administrado
 
 - **Quien no es administrador recibe 404** (ADR-022), y el rol se revisa antes de validar la petición. Sin sesión, 401. El cierre vuelve a leer el rol dentro de la transacción, como ADR-028, con la fila del administrador bloqueada (`FOR SHARE`).
 - **Dos listas, según `status`:** las pendientes (por defecto), de la más antigua a la más nueva, y las hechas, al revés. Las dos se ordenan por la fecha de apertura del caso y usan el índice `[status, createdAt]`.
-- **Cada caso trae el teléfono del cliente, no su nombre ni su ubicación.** De Wompi trae la referencia del intento y la transacción.
+- **Cada caso trae el teléfono del cliente, no su nombre ni su ubicación.** De Wompi trae la transacción y la referencia que conoce la pasarela: la de un segundo cobro sale sin el sufijo `:<transacción>` que agrega el ADR-051.
 - **Los reportes se cuentan al consultar, desde `NoShowReport`** (ADR-058): los que hizo el cliente y los que recibió el operador asignado hoy al servicio. Sin operador asignado, `operatorReports` es `null`.
 - **La fecha máxima (`dueDate`) se calcula, no se guarda:** el tercer día hábil después del día de apertura en Colombia. No cuentan sábados, domingos ni festivos. `refundDueDate` está en `shared` y calcula los 19 festivos por regla: seis fijos, ocho que pasan al lunes y cinco que dependen de la Pascua. Incluye el 9 de julio (Ley 2578 de 2026).
 - **Cerrar es un cambio condicionado** (ADR-023): bloquea el pago y pasa el caso a `DONE` solo si sigue `PENDING`, con el administrador, la hora y la nota. Repetirlo responde 200 con el caso como quedó la primera vez. Ninguna ruta lo reabre.
