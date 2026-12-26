@@ -1,4 +1,10 @@
 import type { PaymentAttempt, Prisma, RefundCase } from '@prisma/client';
+import type { ListRefundCasesResponse } from '@destrabe/shared';
+import {
+  afterCursor,
+  encodeListCursor,
+  type ListCursor,
+} from '../lib/listCursor';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
 
@@ -63,4 +69,40 @@ export async function openMissingRefundCases(): Promise<number> {
     RETURNING id, "paymentId", "attemptId", amount, reason::text AS reason`;
   opened.forEach(logRefundCaseOpened);
   return opened.length;
+}
+
+export async function listRefundCases(
+  userId: string,
+  page: { limit: number; after: ListCursor | null },
+): Promise<ListRefundCasesResponse> {
+  const rows = await prisma.refundCase.findMany({
+    where: {
+      payment: { service: { client: { userId } } },
+      ...(page.after ? afterCursor(page.after) : {}),
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: page.limit + 1,
+    select: {
+      id: true,
+      amount: true,
+      currency: true,
+      reason: true,
+      status: true,
+      createdAt: true,
+      closedAt: true,
+      payment: { select: { serviceId: true } },
+    },
+  });
+  const items = rows.slice(0, page.limit);
+  const last = items.at(-1);
+  return {
+    items: items.map(({ payment, ...row }) => ({
+      ...row,
+      serviceId: payment.serviceId,
+      createdAt: row.createdAt.toISOString(),
+      closedAt: row.closedAt?.toISOString() ?? null,
+    })),
+    nextCursor:
+      rows.length > page.limit && last ? encodeListCursor(last) : null,
+  };
 }
