@@ -1,0 +1,57 @@
+GET /services/cmy3t40e30000m5wg5dlqunes
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy3t40e30000m5wg5dlqunes",
+  "clientProfileId": "cmy3t3nwm0001huwghrbgy0tz",
+  "type": "BREAKDOWN",
+  "status": "CANCELLED",
+  "description": "Verificación 249",
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3t41880001m5wg9hd8vb47",
+  "assignedOperatorProfileId": "cmy3t3nzu0003huwgx3f2xuac",
+  "expiresAt": "2026-12-26T02:50:04.050Z",
+  "cancelledAt": "2026-12-26T02:35:07.428Z",
+  "cancelledBy": "CLIENT",
+  "createdAt": "2026-12-26T02:35:04.059Z",
+  "updatedAt": "2026-12-26T02:35:07.429Z",
+  "client": {
+    "id": "cmy3t3nwm0001huwghrbgy0tz",
+    "userId": "cmy3t3nu20000huwg0akc7y6z"
+  },
+  "payment": {
+    "id": "cmy3t41ro0002m5wg43hvuikl",
+    "status": "CONFIRMED",
+    "amount": 95000,
+    "commission": 9500,
+    "operatorAmount": 85500,
+    "dueAt": "2026-12-26T02:45:05.835Z"
+  },
+  "noShowReport": null,
+  "operator": {
+    "name": "Operador de prueba",
+    "truckType": "plataforma",
+    "phoneNumber": "+573000000002",
+    "licensePlate": "ABC123"
+  },
+  "refund": null,
+  "refundCases": [
+    {
+      "id": "cmy3t42zy0004m5wgp27h2w1b",
+      "amount": 9500,
+      "currency": "COP",
+      "reason": "CLIENT_CANCELLED",
+      "status": "PENDING",
+      "createdAt": "2026-12-26T02:35:07.428Z",
+      "closedAt": null,
+      "serviceId": "cmy3t40e30000m5wg5dlqunes",
+      "dueDate": "2026-12-30"
+    }
+  ]
+}
