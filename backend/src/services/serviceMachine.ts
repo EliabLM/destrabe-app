@@ -26,6 +26,7 @@ const TRANSITIONS: Record<
   },
   [ServiceStatus.ACTIVE]: {
     [ServiceStatus.COMPLETED]: ['OPERATOR'],
+    [ServiceStatus.CANCELLED]: ['CLIENT', 'OPERATOR'],
   },
   [ServiceStatus.COMPLETED]: {},
   [ServiceStatus.CANCELLED]: {},

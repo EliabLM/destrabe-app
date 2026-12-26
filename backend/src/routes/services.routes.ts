@@ -417,6 +417,16 @@ servicesRouter.patch(
         return res.status(403).json({ error: 'Forbidden', code: 'FORBIDDEN' });
       }
 
+      if (
+        fromStatus === ServiceStatus.ACTIVE &&
+        targetStatus === ServiceStatus.CANCELLED
+      ) {
+        throw new ConflictError(
+          'Paid services are cancelled with POST /services/:id/cancel',
+          'CANCEL_CONFIRMATION_REQUIRED',
+        );
+      }
+
       assertTransition(fromStatus, targetStatus, user.role);
 
       if (fromStatus === ServiceStatus.AWAITING_PAYMENT) {
