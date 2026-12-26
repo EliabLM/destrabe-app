@@ -1,0 +1,8 @@
+GET /services/cmy3o3qoc00040cwgxb6ydw0h/cancellation
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "refund": "FULL",
+  "refundAmount": 20000,
+  "refundableUntil": null
+}
