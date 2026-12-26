@@ -1,0 +1,10 @@
+POST /services/cmy3o3qoc00040cwgxb6ydw0h/quotes
+Estado: 409
+Enviado: {
+  "amount": 150000,
+  "estimatedMinutes": 20
+}
+Recibido: {
+  "error": "Service not accepting quotes",
+  "code": "INVALID_TRANSITION"
+}
