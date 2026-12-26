@@ -1,6 +1,6 @@
 # ADR-021: el operador ve datos aproximados hasta que se paga la reserva
 
-**Fecha:** 16 de noviembre de 2026 (#9; #16, #17, #232, #233, #247 y #261 la amplían)
+**Fecha:** 16 de noviembre de 2026 (#9; #16, #17, #232, #233, #247, #250 y #261 la amplían)
 **Estado:** Aceptado
 **Aplica a:** `backend/src/services/serviceAccess.ts`, `backend/src/services/nearbyFilter.ts`, `GET /services/nearby`, `GET /services/:id` y `GET /api/operator/services`
 
@@ -12,8 +12,9 @@ Cualquier operador podía leer la ubicación exacta, la foto y los datos de un c
 
 - **Operador no asignado:** solo ve servicios abiertos a cotización y en vista previa. Las coordenadas van con 3 decimales, unos 110 metros, suficientes para cotizar. No ve foto, direcciones, pago ni datos del cliente.
 - **Filtro por distancia de `GET /services/nearby`:** una solicitud entra si su origen redondeado a 3 decimales, el mismo que se muestra, está dentro del radio. El operador elige el centro y el radio. Si el filtro usara la ubicación exacta, podría calcularla con búsquedas repetidas.
-- **Operador asignado, con la reserva pagada** (pago `CONFIRMED`): ve el detalle y el pago, y es el único operador que puede cambiar el estado. En su lista recibe además el nombre y el teléfono del cliente, sin ids ni otros datos.
-- **Operador asignado, sin la reserva pagada** (servicio por confirmar, o cancelado que nunca se pagó): ve lo mismo que un operador no asignado, más el pago con sus importes y la hora límite (`dueAt`, ADR-050). No recibe nombre, teléfono, direcciones, foto ni coordenadas exactas, en el detalle ni en la lista. El criterio es el estado del pago, no el del servicio. El detalle trae además `cancelledAt`, `cancelledBy` y `noShowReport`, para que un operador al que ya se le devolvió la reserva al cliente (pago `REFUNDED`, ADR-060) sepa qué pasó.
+- **Operador asignado, con la reserva pagada** (pago `CONFIRMED`) y el servicio activo o completado: ve el detalle y el pago, y es el único operador que puede cambiar el estado. En su lista recibe además el nombre y el teléfono del cliente, sin ids ni otros datos.
+- **Operador asignado, sin la reserva pagada** (servicio por confirmar): ve lo mismo que un operador no asignado, más el pago con sus importes y la hora límite (`dueAt`, ADR-050). No recibe nombre, teléfono, direcciones, foto ni coordenadas exactas, en el detalle ni en la lista. El criterio es el estado del pago, no el del servicio.
+- **Operador asignado, con el servicio cancelado** (#250): lo mismo que sin la reserva pagada, con el pago `CONFIRMED` o `REFUNDED` (ADR-060). Ya no tiene que llegar a ningún lado ni llamar al cliente. El detalle agrega `cancelledAt`, `cancelledBy` y `noShowReport`, para que sepa qué pasó. La respuesta de `POST /services/:id/cancel` sigue la misma regla.
 - **Cliente (y admin):** el detalle trae `operator`. Antes del pago, solo el tipo de grúa; con el pago confirmado, también nombre, teléfono y placa. El nombre espera porque Better Auth guarda el teléfono como `name` cuando la cuenta se crea por OTP y ninguna ruta del backend lo cambia: antes del pago, `name` sería el teléfono.
 
 ## Consecuencias

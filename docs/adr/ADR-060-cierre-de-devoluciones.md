@@ -22,7 +22,7 @@ Las devoluciones se hacen a mano, por fuera de la app (ADR-055). El administrado
 
 ## Consecuencias
 
-- Con el pago `REFUNDED`, el operador asignado deja de ver los datos del cliente y el cliente los del operador, porque la reserva ya no cuenta como pagada (ADR-021). El operador sigue recibiendo `cancelledAt`, `cancelledBy` y `noShowReport`.
+- Con el pago `REFUNDED`, el cliente deja de ver los datos del operador, porque la reserva ya no cuenta como pagada (ADR-021). El operador dejó de ver los del cliente desde la cancelación (#250) y sigue recibiendo `cancelledAt`, `cancelledBy` y `noShowReport`.
 - Si otro operador aceptó después de un cobro tardío, `operatorReports` es del operador actual, no del que estaba cuando se cobró.
 - Un caso cerrado por error se corrige con un SQL revisado.
 - Si cambia la ley de festivos hay que cambiar `businessDays.ts`. La fecha máxima de los casos ya abiertos cambia con ella. Los años anteriores a 2027 también usan la regla del 9 de julio.

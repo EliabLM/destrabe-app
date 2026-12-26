@@ -1,6 +1,6 @@
 # ADR-055: cancelar un servicio pagado abre un caso de devolución
 
-**Fecha:** 25 de diciembre de 2026 (#243); ampliado el mismo día (#245)
+**Fecha:** 25 de diciembre de 2026 (#243); ampliado el mismo día (#245, #250)
 **Estado:** Aceptado
 **Aplica a:** `backend/src/services/paidCancellation.ts`, `GET /services/:id/cancellation`, `POST /services/:id/cancel`, `PATCH /services/:id/status`, `backend/src/services/paymentSettlement.ts`, `CLIENT_REFUND_WINDOW_MINUTES` y `cancelServiceSchema` en `shared`, la tabla `RefundCase` y las columnas `Payment.confirmedAt`, `Service.cancelledAt` y `Service.cancelledBy`
 
@@ -25,7 +25,8 @@ Un servicio activo ya tiene la reserva pagada y no se podía cancelar (ADR-023).
 - Una cancelación sin devolución no crea caso: el pago queda `CONFIRMED` y la reserva no se devuelve.
 - Solo esta vía y el reporte de que el operador no llegó (ADR-058) escriben `cancelledAt` y `cancelledBy`. Cancelar una solicitud o un servicio por confirmar, y el barrido de vencimientos, los dejan vacíos.
 - El servicio cancelado no recibe cotizaciones: cotizar exige `PENDING` o `QUOTED`, y los cercanos solo muestran esos estados.
-- El operador que canceló sigue asignado y, con el pago `CONFIRMED`, sigue viendo los datos del cliente en el detalle (ADR-021), como en un servicio completado, hasta que el administrador cierra la devolución (ADR-060).
+- El operador de un servicio cancelado sigue asignado, pero deja de recibir los datos del cliente (ADR-021, #250), también en la respuesta de cancelar.
+- La app del operador cancela con `expectedRefund: FULL` sin consultar antes `GET /services/:id/cancellation`, porque su devolución es siempre completa. Si la regla cambiara, el servidor respondería 409 sin cancelar.
 - La lista del administrador, el cierre del caso y el paso del pago a `REFUNDED` están en el [ADR-060](./ADR-060-cierre-de-devoluciones.md). El correo está en el [ADR-056](./ADR-056-correo-por-devolucion-nueva.md).
 - Los casos de pagos tardíos o dobles y el bloqueo del borrado de cuenta con una devolución pendiente están en el [ADR-057](./ADR-057-caso-por-cobro-sin-confirmar.md). Ese bloqueo cubre también los casos de una cancelación.
 

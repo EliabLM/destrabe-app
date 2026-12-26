@@ -1,6 +1,6 @@
 # ADR-058: el cliente reporta que el operador no llegó y recupera la reserva
 
-**Fecha:** 25 de diciembre de 2026 (#245)
+**Fecha:** 25 de diciembre de 2026 (#245); ampliado el mismo día (#250)
 **Estado:** Aceptado
 **Aplica a:** `backend/src/services/noShowReport.ts`, `GET` y `POST /services/:id/no-show`, `GET /services/:id`, `NO_SHOW_MARGIN_MINUTES` y `NO_SHOW_DEFAULT_ARRIVAL_MINUTES` en `shared` y la tabla `NoShowReport`
 
@@ -16,7 +16,7 @@ Pasados 5 minutos desde el pago, el cliente que cancela no recupera la reserva (
 - **Solo el cliente dueño.** El operador asignado, otro usuario, un administrador o un servicio que no existe reciben 404 (ADR-022). Un servicio que no está `ACTIVE` con el pago `CONFIRMED` responde 409.
 - **El reporte cierra el servicio con la misma función que la cancelación, `closePaidService`** (ADR-055): bloquea cuentas, pago y servicio en ese orden, exige el estado `ACTIVE` y el operador leído antes de bloquear, y deja `cancelledBy` en `CLIENT`. En esa transacción abre el caso de devolución (`OPERATOR_NO_SHOW`) por la reserva cobrada y guarda el reporte.
 - **El reporte es una fila de `NoShowReport`**: servicio (único), perfil del cliente, perfil del operador y fecha. Los índices por cliente y por operador sirven para contar reportes por persona (ADR-060).
-- **`GET /services/:id` trae `noShowReport` con la fecha, o `null`**, para el cliente, el administrador y el operador asignado, también después de que se devuelve la reserva (ADR-060). Así el operador puede saber que lo reportaron.
+- **`GET /services/:id` trae `noShowReport` con la fecha, o `null`**, para el cliente, el administrador y el operador asignado de un servicio pagado o cancelado, también después de que se devuelve la reserva (ADR-060). Al operador reportado le agrega `arrivalMinutes` (los minutos que se contaron, `null` si la cotización no los traía) y `reportableFrom`, para que la app le diga el motivo (#250). Salen de `noShowReportableFrom`, la misma cuenta que dejó reportar.
 
 ## Consecuencias
 
