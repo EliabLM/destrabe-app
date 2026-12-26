@@ -178,6 +178,25 @@ describe('Eliminar la cuenta', () => {
     expect(button('Eliminar mi cuenta')).toBeEnabled();
   });
 
+  it('con una devolución pendiente explica por qué no puede (#246)', async () => {
+    fakeApi({ 'DELETE /api/me': [409, { code: 'PENDING_REFUND' }] });
+    await open();
+
+    await confirmDelete();
+
+    expect(
+      await screen.findByText('Todavía no puede eliminar su cuenta'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Tiene una devolución pendiente. Necesitamos su teléfono para acordar cómo entregársela. Podrá eliminar su cuenta cuando esté hecha.',
+      ),
+    ).toBeOnTheScreen();
+    await press('Entendido');
+    expect(authStore.getState().token).toBe('token-1');
+    expect(button('Eliminar mi cuenta')).toBeEnabled();
+  });
+
   it.each([
     [
       'offline' as const,

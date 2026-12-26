@@ -14,6 +14,39 @@ export const cancellationPreviewSchema = z
   })
   .strict();
 
+export const refundCaseReasonSchema = z.enum([
+  'OPERATOR_CANCELLED',
+  'CLIENT_CANCELLED',
+  'DUPLICATE',
+  'AMOUNT_MISMATCH',
+  'SERVICE_CHANGED',
+  'LATE',
+]);
+
+export const refundCaseItemSchema = z
+  .object({
+    id: z.string(),
+    serviceId: z.string(),
+    amount: z.number().int(),
+    currency: z.string(),
+    reason: refundCaseReasonSchema,
+    status: z.enum(['PENDING', 'DONE']),
+    createdAt: z.string().datetime(),
+    closedAt: z.string().datetime().nullable(),
+  })
+  .strict();
+
+export const listRefundCasesResponseSchema = z
+  .object({
+    items: z.array(refundCaseItemSchema),
+    nextCursor: z.string().nullable(),
+  })
+  .strict();
+
+export type RefundCaseItem = z.infer<typeof refundCaseItemSchema>;
+export type ListRefundCasesResponse = z.infer<
+  typeof listRefundCasesResponseSchema
+>;
 export type RefundOutcome = z.infer<typeof refundOutcomeSchema>;
 export type CancelServiceInput = z.infer<typeof cancelServiceSchema>;
 export type CancellationPreview = z.infer<typeof cancellationPreviewSchema>;

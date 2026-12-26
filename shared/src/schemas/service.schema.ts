@@ -61,7 +61,7 @@ export const quoteEstimateSchema = z.object({
 export type QuoteEstimateQuery = z.infer<typeof quoteEstimateQuerySchema>;
 export type QuoteEstimate = z.infer<typeof quoteEstimateSchema>;
 
-export const listServicesQuerySchema = z
+const listPageQuerySchema = z
   .object({
     limit: z
       .string()
@@ -75,6 +75,9 @@ export const listServicesQuerySchema = z
       .optional(),
   })
   .strict();
+
+export const listServicesQuerySchema = listPageQuerySchema;
+export const listRefundCasesQuerySchema = listPageQuerySchema;
 
 export const serviceListItemSchema = z
   .object({

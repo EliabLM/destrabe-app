@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
 import { notifyClient } from '../lib/notifications';
 import { canTransition } from '../services/serviceMachine';
+import { openMissingRefundCases } from '../services/refundCases';
 import { releaseUnpaidService } from '../services/serviceRelease';
 import { startPeriodicJob, type PeriodicJob } from './periodic';
 
@@ -70,6 +71,7 @@ export async function releaseOverdueServices(
 export async function sweepServices(): Promise<void> {
   await releaseOverdueServices();
   await expireOverdueServices();
+  await openMissingRefundCases();
 }
 
 export type ServiceExpirySweeper = PeriodicJob;

@@ -14,12 +14,14 @@ const m = vi.hoisted(() => ({
   attemptFindFirst: vi.fn(),
   attemptUpdate: vi.fn(),
   attemptUpsert: vi.fn(),
+  caseCreate: vi.fn(),
   queryRaw: vi.fn(),
   warn: vi.fn(),
+  info: vi.fn(),
 }));
 
 vi.mock('../src/lib/logger', () => ({
-  logger: { child: () => ({ warn: m.warn }) },
+  logger: { child: () => ({ warn: m.warn, info: m.info }) },
 }));
 vi.mock('../src/lib/prisma', () => {
   const tx = {
@@ -35,6 +37,7 @@ vi.mock('../src/lib/prisma', () => {
       update: m.attemptUpdate,
       upsert: m.attemptUpsert,
     },
+    refundCase: { create: m.caseCreate },
     $queryRaw: m.queryRaw,
   };
   return {
@@ -105,6 +108,10 @@ beforeEach(() => {
     ...ATTEMPT,
     ...data,
   }));
+  m.caseCreate.mockImplementation(async ({ data }) => ({
+    id: 'case-1',
+    ...data,
+  }));
 });
 
 describe('settleNotice (#234)', () => {
@@ -148,6 +155,41 @@ describe('settleNotice (#234)', () => {
       }),
       expect.any(String),
     );
+  });
+
+  it('sin operador asignado también bloquea la cuenta del cliente antes del pago (#246)', async () => {
+    given({ operator: null, serviceStatus: 'QUOTED' });
+
+    await settleNotice(NOTICE);
+
+    expect(
+      m.queryRaw.mock.calls.map(([sql]) =>
+        isAccountLock(sql) ? 'cuenta' : 'pago',
+      ),
+    ).toEqual(['cuenta', 'pago']);
+    expect(m.queryRaw.mock.calls[0]![1]).toBe('client-user');
+  });
+
+  it('un cobro por devolver abre su caso (#246)', async () => {
+    given({ serviceStatus: 'CANCELLED' });
+
+    await settleNotice(NOTICE);
+
+    expect(m.caseCreate).toHaveBeenCalledWith({
+      data: {
+        paymentId: 'pay-1',
+        attemptId: 'att-1',
+        amount: 20000,
+        currency: 'COP',
+        reason: 'SERVICE_CHANGED',
+      },
+    });
+  });
+
+  it('un cobro que confirma no abre caso (#246)', async () => {
+    await settleNotice(NOTICE);
+
+    expect(m.caseCreate).not.toHaveBeenCalled();
   });
 
   it('un error de la base al bloquear las cuentas no se toma por cuenta eliminada', async () => {
