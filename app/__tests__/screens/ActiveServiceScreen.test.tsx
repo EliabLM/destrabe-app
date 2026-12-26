@@ -1082,6 +1082,22 @@ describe('Reportado por no llegar (#250)', () => {
     openURL.mockRestore();
   });
 
+  it('si WhatsApp no abre, muestra el número (#249)', async () => {
+    const openURL = jest
+      .spyOn(Linking, 'openURL')
+      .mockRejectedValue(new Error('sin app'));
+    await openReported();
+
+    await press(WRITE);
+
+    expect(
+      await screen.findByText(
+        'No pudimos abrir WhatsApp. Escriba al +573000000000.',
+      ),
+    ).toBeVisible();
+    openURL.mockRestore();
+  });
+
   it('sin número configurado no ofrece escribir', async () => {
     delete process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP;
     await openReported();
