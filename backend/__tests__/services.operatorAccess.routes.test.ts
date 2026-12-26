@@ -41,6 +41,7 @@ vi.mock('../src/lib/prisma', () => ({
     payment: { findUnique: m.paymentFindUnique, upsert: m.paymentCreate },
     quote: { findUnique: m.quoteFindUnique },
     paymentAttempt: { findMany: async () => [] },
+    refundCase: { findMany: async () => [] },
     $queryRaw: m.queryRaw,
     $transaction: m.transaction,
   },

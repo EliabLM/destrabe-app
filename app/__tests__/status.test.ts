@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { PaymentStatus, ServiceStatus } from '@destrabe/shared';
-import { PAYMENT_STATUS, SERVICE_STATUS } from '../src/lib/status';
+import {
+  PaymentStatus,
+  ServiceStatus,
+  refundCaseReasonSchema,
+} from '@destrabe/shared';
+import {
+  PAYMENT_STATUS,
+  REFUND_REASON,
+  REFUND_STATUS,
+  SERVICE_STATUS,
+} from '../src/lib/status';
 
 describe('estados del servicio y del pago (#130)', () => {
   it('cada estado del servicio tiene etiqueta en español y color', () => {
@@ -30,6 +39,16 @@ describe('estados del servicio y del pago (#130)', () => {
     }
     for (const status of Object.values(PaymentStatus)) {
       expect(PAYMENT_STATUS).toHaveProperty(status);
+    }
+  });
+
+  it('cada devolución tiene estado y motivo en español (#249)', () => {
+    expect(REFUND_STATUS).toEqual({
+      PENDING: { label: 'Devolución pendiente', variant: 'warning' },
+      DONE: { label: 'Devuelta', variant: 'success' },
+    });
+    for (const reason of refundCaseReasonSchema.options) {
+      expect(REFUND_REASON).toHaveProperty(reason);
     }
   });
 });

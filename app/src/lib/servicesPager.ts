@@ -1,29 +1,33 @@
 import type { ListServicesResponse } from '@destrabe/shared';
 import { toUserMessage } from './userMessage';
 
-export interface PagerState {
-  items: ListServicesResponse['items'];
+type ServiceItems = ListServicesResponse['items'][number];
+
+export interface PagerState<Item = ServiceItems> {
+  items: Item[];
   nextCursor: string | null;
   initialized: boolean;
   loading: boolean;
   error: string | null;
 }
 
-export function createServicesPager(
+export function createServicesPager<Item extends { id: string } = ServiceItems>(
   identity: () => string | null,
-  fetchPage: (cursor?: string) => Promise<ListServicesResponse>,
-  changed: (state: PagerState) => void = () => {},
+  fetchPage: (
+    cursor?: string,
+  ) => Promise<{ items: Item[]; nextCursor: string | null }>,
+  changed: (state: PagerState<Item>) => void = () => {},
 ) {
   let generation = 0;
   let owner = identity();
-  let state: PagerState = {
+  let state: PagerState<Item> = {
     items: [],
     nextCursor: null,
     initialized: false,
     loading: false,
     error: null,
   };
-  const emit = (next: PagerState) => {
+  const emit = (next: PagerState<Item>) => {
     state = next;
     changed(state);
   };

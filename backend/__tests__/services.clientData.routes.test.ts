@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   operatorFindUnique: vi.fn(),
   attemptFindMany: vi.fn(),
   reportFindUnique: vi.fn(),
+  refundCaseFindMany: vi.fn(),
 }));
 
 vi.mock('../src/lib/auth', () => ({
@@ -24,6 +25,7 @@ vi.mock('../src/lib/prisma', () => ({
     quote: { findMany: m.quoteFindMany },
     paymentAttempt: { findMany: m.attemptFindMany },
     noShowReport: { findUnique: m.reportFindUnique },
+    refundCase: { findMany: m.refundCaseFindMany },
   },
 }));
 
@@ -83,6 +85,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   m.operatorFindUnique.mockResolvedValue({ id: 'op-a' });
   m.attemptFindMany.mockResolvedValue([]);
+  m.refundCaseFindMany.mockResolvedValue([]);
 });
 
 describe('GET /services/:id del operador asignado (#232)', () => {
@@ -313,6 +316,63 @@ describe('GET /services/:id: cobro por devolver (#238)', () => {
     expect(res.status).toBe(200);
     expect(res.body).not.toHaveProperty('refund');
     expect(m.attemptFindMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /services/:id: casos de devolución (#249)', () => {
+  const refundCase = {
+    id: 'case-1',
+    amount: 9500,
+    currency: 'COP',
+    reason: 'OPERATOR_CANCELLED',
+    status: 'PENDING',
+    createdAt: new Date('2026-12-25T20:42:00Z'),
+    closedAt: null,
+    payment: {
+      serviceId: 'svc-1',
+      service: {
+        type: 'BREAKDOWN',
+        createdAt: new Date('2026-12-25T20:00:00Z'),
+      },
+    },
+  };
+
+  beforeEach(() => {
+    m.serviceFindUnique.mockResolvedValue(svc('CANCELLED', 'CONFIRMED'));
+    m.refundCaseFindMany.mockResolvedValue([refundCase]);
+  });
+
+  it.each([
+    ['el cliente', 'client-user', 'CLIENT'],
+    ['el administrador', 'admin-1', 'ADMIN'],
+  ])('%s los recibe con la fecha máxima', async (_who, id, role) => {
+    as(id, role);
+
+    const res = await request(createApp()).get('/services/svc-1');
+
+    expect(res.body.refundCases).toEqual([
+      {
+        id: 'case-1',
+        serviceId: 'svc-1',
+        amount: 9500,
+        currency: 'COP',
+        reason: 'OPERATOR_CANCELLED',
+        status: 'PENDING',
+        createdAt: '2026-12-25T20:42:00.000Z',
+        closedAt: null,
+        dueDate: '2026-12-30',
+      },
+    ]);
+  });
+
+  it('el operador no los recibe', async () => {
+    as('op-user-a', 'OPERATOR');
+
+    const res = await request(createApp()).get('/services/svc-1');
+
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty('refundCases');
+    expect(m.refundCaseFindMany).not.toHaveBeenCalled();
   });
 });
 

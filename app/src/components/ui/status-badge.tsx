@@ -1,6 +1,10 @@
 import * as React from 'react';
 import { View } from 'react-native';
-import { statusStyle, type StatusVariant } from '../../lib/status';
+import {
+  statusStyle,
+  type StatusKind,
+  type StatusVariant,
+} from '../../lib/status';
 import { cn } from '../../lib/utils';
 import { Text } from './text';
 
@@ -37,7 +41,7 @@ const VARIANTS: Record<
 
 interface StatusBadgeProps {
   status: string;
-  kind?: 'service' | 'payment';
+  kind?: StatusKind;
   label?: string;
 }
 

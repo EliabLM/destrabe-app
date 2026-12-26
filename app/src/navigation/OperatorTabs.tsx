@@ -2,10 +2,10 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { List, Power, Truck, User } from 'lucide-react-native';
 import { TabBar } from '../components/TabBar';
-import AccountScreen from '../screens/AccountScreen';
 import AvailableToggleScreen from '../screens/operator/AvailableToggleScreen';
 import NearbyServicesScreen from '../screens/operator/NearbyServicesScreen';
 import ActiveServiceScreen from '../screens/operator/ActiveServiceScreen';
+import { OperatorAccountStack } from './OperatorAccountStack';
 
 export type OperatorTabParamList = {
   Disponible: undefined;
@@ -41,7 +41,11 @@ export function OperatorTabs() {
         component={ActiveServiceScreen}
         options={{ title: 'Servicio activo' }}
       />
-      <Tab.Screen name="Cuenta" component={AccountScreen} />
+      <Tab.Screen
+        name="Cuenta"
+        component={OperatorAccountStack}
+        options={{ headerShown: false }}
+      />
     </Tab.Navigator>
   );
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { supportUrl } from '../src/lib/support';
+import { supportNumber, supportUrl } from '../src/lib/support';
 
 const urlWith = (number: string | undefined) => {
   vi.stubEnv('EXPO_PUBLIC_SUPPORT_WHATSAPP', number);
@@ -31,5 +31,12 @@ describe('contacto por WhatsApp (#250)', () => {
     ['demasiado largo', '5730000000001234'],
   ])('%s no hay enlace', (_case, number) => {
     expect(urlWith(number)).toBeNull();
+  });
+
+  it('sin servicio abre el chat sin mensaje', () => {
+    vi.stubEnv('EXPO_PUBLIC_SUPPORT_WHATSAPP', '+57 300 000 0000');
+
+    expect(supportUrl()).toBe('https://wa.me/573000000000');
+    expect(supportNumber()).toBe('573000000000');
   });
 });

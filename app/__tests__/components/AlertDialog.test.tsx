@@ -53,6 +53,18 @@ describe('AlertDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('atrás solo cierra cuando el segundo botón lleva a otra parte', async () => {
+    const onDismiss = jest.fn();
+    const { element, onConfirm, onCancel } = setup({ onDismiss });
+    await render(element);
+
+    await back();
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it('sin onCancel es un aviso de un botón, y atrás lo acepta', async () => {
     const { element, onConfirm } = setup({
       onCancel: undefined,

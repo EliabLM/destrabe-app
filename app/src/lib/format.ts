@@ -47,3 +47,50 @@ export function formatAgo(iso: string, now: Date = new Date()): string {
   if (minutes < 1) return 'Hace un momento';
   return minutes < 60 ? `Hace ${minutes} min` : formatDate(iso, now);
 }
+
+const LONG_MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+const WEEKDAYS = [
+  'domingo',
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+];
+
+function toLocalDay(value: string): Date {
+  return new Date(value.length === 10 ? `${value}T00:00:00` : value);
+}
+
+export function formatLongDay(value: string, { weekday = true } = {}): string {
+  const date = toLocalDay(value);
+  const day = `${date.getDate()} de ${LONG_MONTHS[date.getMonth()]}`;
+  return weekday ? `${WEEKDAYS[date.getDay()]} ${day}` : day;
+}
+
+export function formatShortDay(value: string, now: Date = new Date()): string {
+  const date = toLocalDay(value);
+  if (date.toDateString() === now.toDateString()) return 'hoy';
+  const day = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return date.getFullYear() === now.getFullYear()
+    ? day
+    : `${day} ${date.getFullYear()}`;
+}
+
+export function timeArticle(iso: string): 'la' | 'las' {
+  return new Date(iso).getHours() % 12 === 1 ? 'la' : 'las';
+}

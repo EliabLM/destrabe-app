@@ -6,6 +6,7 @@ import NewServiceScreen from '../screens/client/NewServiceScreen';
 import ServiceDetailScreen from '../screens/client/ServiceDetailScreen';
 import PaymentScreen from '../screens/client/PaymentScreen';
 import AccountScreen from '../screens/AccountScreen';
+import RefundsScreen from '../screens/RefundsScreen';
 import OperatorInvitationScreen from '../screens/client/OperatorInvitationScreen';
 import { Button } from '../components/ui/button';
 import { Icon } from '../components/ui/icon';
@@ -14,6 +15,7 @@ export type ClientStackParamList = {
   ServicesList: undefined;
   OperatorInvitation: undefined;
   Account: undefined;
+  Refunds: undefined;
   NewService: undefined;
   ServiceDetail: { serviceId: string };
   Payment: { serviceId: string };
@@ -45,6 +47,11 @@ export function ClientStack() {
         name="Account"
         component={AccountScreen}
         options={{ title: 'Cuenta' }}
+      />
+      <Stack.Screen
+        name="Refunds"
+        component={RefundsScreen}
+        options={{ title: 'Mis devoluciones' }}
       />
       <Stack.Screen
         name="OperatorInvitation"

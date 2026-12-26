@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { ConflictError } from '../lib/errors';
 import { prisma } from '../lib/prisma';
-import { owedRefundWhere } from './refundCases';
+import { owedRefundAmount, owedRefundWhere } from './refundCases';
 
 export class ActiveServiceError extends ConflictError {
   constructor() {
@@ -13,10 +13,11 @@ export class ActiveServiceError extends ConflictError {
 }
 
 export class PendingRefundError extends ConflictError {
-  constructor() {
+  constructor(amount: number) {
     super(
       'Tiene una devolución pendiente; podrá eliminar su cuenta cuando esté hecha',
       'PENDING_REFUND',
+      { amount },
     );
   }
 }
@@ -73,7 +74,9 @@ export async function deleteAccount(userId: string): Promise<void> {
       const owed = await tx.payment.count({
         where: { service: { clientProfileId: client.id }, ...owedRefundWhere },
       });
-      if (owed > 0) throw new PendingRefundError();
+      if (owed > 0) {
+        throw new PendingRefundError(await owedRefundAmount(tx, client.id));
+      }
 
       await tx.service.updateMany({
         where: {

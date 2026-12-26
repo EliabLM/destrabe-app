@@ -21,7 +21,7 @@ Para quien usa lector de pantalla o no distingue los colores:
 ## Consecuencias
 
 - Una actualización de react-native-reusables no llega sola: se copia a mano.
-- Una confirmación usa `AlertDialog`, no `Alert.alert`.
+- Una confirmación usa `AlertDialog`, no `Alert.alert`. Si el segundo botón abre otra pantalla, lleva `onDismiss` para que atrás solo cierre.
 - Un formulario corto con teclado va en `Sheet`.
 - Una `ServiceCard` con botones no lleva `onPress`. Con `onPress` toda la tarjeta es un botón, y quedaría un botón dentro de otro.
 - `Toast` se quita solo a los 4 segundos. Por eso un fallo nunca va ahí: va en `Alert`, `AlertDialog` o `EmptyState`, o bajo su campo en `Input`, que no desaparecen solos.

@@ -1,3 +1,5 @@
+import type { RefundCaseReason } from '@destrabe/shared';
+
 export type StatusVariant =
   'warning' | 'info' | 'success' | 'neutral' | 'danger';
 
@@ -23,13 +25,41 @@ export const PAYMENT_STATUS = {
   REFUNDED: { label: 'Pago reembolsado', variant: 'neutral' },
 } as const satisfies Record<string, StatusStyle>;
 
-export function statusStyle(
-  kind: 'service' | 'payment',
-  status: string,
-): StatusStyle {
-  const map: Record<string, StatusStyle> =
-    kind === 'payment' ? PAYMENT_STATUS : SERVICE_STATUS;
-  return map[status] ?? { label: status, variant: 'neutral' };
+export const REFUND_STATUS = {
+  PENDING: { label: 'Devolución pendiente', variant: 'warning' },
+  DONE: { label: 'Devuelta', variant: 'success' },
+} as const satisfies Record<string, StatusStyle>;
+
+export const REFUND_REASON: Record<RefundCaseReason, string> = {
+  OPERATOR_CANCELLED: 'El operador canceló',
+  CLIENT_CANCELLED: 'Usted canceló en los primeros 5 minutos',
+  OPERATOR_NO_SHOW: 'El operador no llegó',
+  LATE: 'Pago que llegó después del plazo',
+  DUPLICATE: 'Pago hecho dos veces',
+  AMOUNT_MISMATCH: 'Pago por un valor distinto',
+  SERVICE_CHANGED: 'Pago que llegó cuando el servicio ya había cambiado',
+};
+
+const RESERVE_REASONS: RefundCaseReason[] = [
+  'OPERATOR_CANCELLED',
+  'CLIENT_CANCELLED',
+  'OPERATOR_NO_SHOW',
+];
+
+export function isReserveRefund(reason: RefundCaseReason): boolean {
+  return RESERVE_REASONS.includes(reason);
+}
+
+export type StatusKind = 'service' | 'payment' | 'refund';
+
+const STATUS: Record<StatusKind, Record<string, StatusStyle>> = {
+  service: SERVICE_STATUS,
+  payment: PAYMENT_STATUS,
+  refund: REFUND_STATUS,
+};
+
+export function statusStyle(kind: StatusKind, status: string): StatusStyle {
+  return STATUS[kind][status] ?? { label: status, variant: 'neutral' };
 }
 
 export function paymentLabel(status: string): string {

@@ -13,13 +13,16 @@ import { PAYMENT_DEADLINE_MINUTES } from '@destrabe/shared';
 import { EmptyState } from '../../components/ui/empty-state';
 import { Skeleton, SkeletonCard } from '../../components/ui/skeleton';
 import { Footer } from '../../components/Footer';
-import { OperatorOnTheWay } from '../../components/OperatorOnTheWay';
+import { ActiveServiceView } from '../../components/ActiveServiceView';
+import { CancelledServiceView } from '../../components/CancelledServiceView';
 import { QuoteCard } from '../../components/QuoteCard';
+import { RefundCard } from '../../components/RefundCard';
 import { ServiceCard } from '../../components/ServiceCard';
 import { Alert } from '../../components/ui/alert';
 import { AlertDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
+import { Strong } from '../../components/ui/strong';
 import { Text } from '../../components/ui/text';
 import { Toast } from '../../components/ui/toast';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -204,10 +207,6 @@ export default function ServiceDetailScreen() {
   }
 
   const { status, payment, operator, refund } = service;
-  const onTheWay =
-    status === 'ACTIVE' && payment?.status === 'CONFIRMED' && operator
-      ? { operator, payment }
-      : null;
   const open = status === 'PENDING' || status === 'QUOTED';
   const accepted = quotes.find((q) => q.id === service.acceptedQuoteId);
   const listed = accepted ? [accepted] : quotes;
@@ -217,38 +216,72 @@ export default function ServiceDetailScreen() {
   const rejected = reserving && payment?.status === 'FAILED';
   const goToPayment = () => nav.navigate('Payment', { serviceId });
 
+  const refunds = (
+    <>
+      {refund && (
+        <Alert
+          variant="warning"
+          title={
+            refund.late
+              ? `Su pago de ${formatCop(refund.amount)} llegó después del plazo.`
+              : `Recibimos ${formatCop(refund.amount)} que no se usaron para este servicio.`
+          }
+        >
+          {refund.late
+            ? 'No se usó para este servicio: lo marcamos para devolución.'
+            : 'Los marcamos para devolución.'}
+          {open && ' Su solicitud sigue recibiendo cotizaciones.'}
+        </Alert>
+      )}
+      {service.refundCases?.map((item) => (
+        <RefundCard key={item.id} refundCase={item} />
+      ))}
+    </>
+  );
+
+  if (status === 'ACTIVE' && payment?.status === 'CONFIRMED' && operator) {
+    return (
+      <SafeAreaView
+        edges={['bottom', 'left', 'right']}
+        className="flex-1 bg-background"
+      >
+        <ActiveServiceView
+          service={service}
+          operator={operator}
+          payment={payment}
+          estimatedMinutes={accepted?.estimatedMinutes}
+          onChanged={fetchServiceAndQuotes}
+        >
+          {refunds}
+        </ActiveServiceView>
+      </SafeAreaView>
+    );
+  }
+  if (status === 'CANCELLED' && service.cancelledBy) {
+    return (
+      <SafeAreaView
+        edges={['bottom', 'left', 'right']}
+        className="flex-1 bg-background"
+      >
+        <CancelledServiceView
+          service={service}
+          onNewService={() => nav.navigate('NewService')}
+        >
+          {refunds}
+        </CancelledServiceView>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView
       edges={['bottom', 'left', 'right']}
       className="flex-1 bg-background"
     >
       <ScrollView contentContainerClassName="gap-3.5 p-4">
-        {onTheWay ? (
-          <OperatorOnTheWay
-            service={service}
-            operator={onTheWay.operator}
-            payment={onTheWay.payment}
-            estimatedMinutes={accepted?.estimatedMinutes}
-          />
-        ) : (
-          <ServiceCard service={service} full />
-        )}
+        <ServiceCard service={service} full />
 
-        {refund && (
-          <Alert
-            variant="warning"
-            title={
-              refund.late
-                ? `Su pago de ${formatCop(refund.amount)} llegó después del plazo.`
-                : `Recibimos ${formatCop(refund.amount)} que no se usaron para este servicio.`
-            }
-          >
-            {refund.late
-              ? 'No se usó para este servicio: lo marcamos para devolución.'
-              : 'Los marcamos para devolución.'}
-            {open && ' Su solicitud sigue recibiendo cotizaciones.'}
-          </Alert>
-        )}
+        {refunds}
         {open && payment && !refund && (
           <Alert
             variant="info"
@@ -260,7 +293,7 @@ export default function ServiceDetailScreen() {
 
         {actionError && <Alert variant="danger">{actionError}</Alert>}
 
-        {onTheWay ? null : listed.length > 0 ? (
+        {listed.length > 0 ? (
           <>
             <SectionTitle>
               {accepted
@@ -412,12 +445,6 @@ export default function ServiceDetailScreen() {
       />
       <Toast message={toast} onDismiss={() => setToast(null)} />
     </SafeAreaView>
-  );
-}
-
-function Strong({ children }: { children: React.ReactNode }) {
-  return (
-    <Text className="font-semibold text-neutral-foreground">{children}</Text>
   );
 }
 

@@ -5,6 +5,8 @@ const tx = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), update: vi.fn() },
   service: { count: vi.fn(), updateMany: vi.fn() },
   payment: { count: vi.fn() },
+  refundCase: { aggregate: vi.fn() },
+  paymentAttempt: { aggregate: vi.fn() },
   clientProfile: { findUnique: vi.fn() },
   operatorProfile: { findUnique: vi.fn(), update: vi.fn() },
   session: { deleteMany: vi.fn() },
@@ -126,9 +128,13 @@ describe('deleteAccount', () => {
 
   it('con una devolución pendiente no cambia nada (#246)', async () => {
     tx.payment.count.mockResolvedValue(1);
-    await expect(deleteAccount('u1')).rejects.toBeInstanceOf(
-      PendingRefundError,
-    );
+    tx.refundCase.aggregate.mockResolvedValue({ _sum: { amount: 9500 } });
+    tx.paymentAttempt.aggregate.mockResolvedValue({
+      _sum: { receivedAmount: null },
+    });
+    const failure = await deleteAccount('u1').catch((err: unknown) => err);
+    expect(failure).toBeInstanceOf(PendingRefundError);
+    expect(failure).toMatchObject({ details: { amount: 9500 } });
     expect(tx.service.updateMany).not.toHaveBeenCalled();
     expect(tx.user.update).not.toHaveBeenCalled();
     expect(tx.session.deleteMany).not.toHaveBeenCalled();

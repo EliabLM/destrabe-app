@@ -8,6 +8,7 @@ import {
   vi,
 } from 'vitest';
 import request from 'supertest';
+import { refundDueDate } from '@destrabe/shared';
 import { prisma, resetDb } from './helpers';
 import { holdRow, race } from './race';
 import { createApp } from '../../src/app';
@@ -396,7 +397,7 @@ describe('eliminar la cuenta con una devolución pendiente (#246)', () => {
     const res = await deleteMe('client-1');
 
     expect(res.status).toBe(409);
-    expect(res.body.code).toBe('PENDING_REFUND');
+    expect(res.body).toMatchObject({ code: 'PENDING_REFUND', amount: 20000 });
     expect(await clientUser()).toMatchObject({
       phoneNumber: CLIENT_PHONE,
       name: 'Clara Cliente',
@@ -413,7 +414,20 @@ describe('eliminar la cuenta con una devolución pendiente (#246)', () => {
     const res = await deleteMe('client-1');
 
     expect(res.status).toBe(409);
-    expect(res.body.code).toBe('PENDING_REFUND');
+    expect(res.body).toMatchObject({ code: 'PENDING_REFUND', amount: 20000 });
+  });
+
+  it('suma todo lo pendiente, con caso o sin él, y no lo ya devuelto (#249)', async () => {
+    const charged = await chargedAfterCancel();
+    await notice(charged.reference, { transactionId: 'tx-2', amount: 7000 });
+    await notice(charged.reference, { transactionId: 'tx-3', amount: 500 });
+    await prisma.refundCase.deleteMany({ where: { amount: 7000 } });
+    await prisma.refundCase.updateMany({
+      where: { amount: 500 },
+      data: { status: 'DONE' },
+    });
+
+    expect((await deleteMe('client-1')).body.amount).toBe(27000);
   });
 
   it('con la devolución hecha se elimina', async () => {
@@ -504,6 +518,58 @@ const myCases = (id: string, query = '') =>
     .set(as(id))
     .then((res) => res);
 
+describe('el detalle del servicio y sus casos (#249)', () => {
+  const detail = (id: string) =>
+    request(app)
+      .get('/services/svc-1')
+      .set(as(id))
+      .then((res) => res);
+
+  it('trae los casos sin la nota, pendientes o hechos', async () => {
+    await chargedAfterCancel();
+    const [refundCase] = await cases();
+
+    const pending = (await detail('client-1')).body;
+
+    expect(pending.refundCases).toEqual([
+      {
+        id: refundCase!.id,
+        serviceId: 'svc-1',
+        amount: 20000,
+        currency: 'COP',
+        reason: 'SERVICE_CHANGED',
+        status: 'PENDING',
+        createdAt: refundCase!.createdAt.toISOString(),
+        closedAt: null,
+        dueDate: refundDueDate(refundCase!.createdAt),
+      },
+    ]);
+
+    await prisma.refundCase.updateMany({
+      data: { status: 'DONE', note: 'Nota interna', closedAt: new Date() },
+    });
+    const done = (await detail('client-1')).body;
+
+    expect(done.refundCases).toMatchObject([{ status: 'DONE' }]);
+    expect(JSON.stringify(done)).not.toContain('Nota interna');
+  });
+
+  it('el operador asignado no los recibe', async () => {
+    const payment = await acceptedService();
+    await notice(await openAttempt(payment.id));
+    await request(app)
+      .post('/services/svc-1/cancel')
+      .set(as('op-a'))
+      .send({ expectedRefund: 'FULL' });
+
+    const res = await detail('op-a');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('CANCELLED');
+    expect(res.body).not.toHaveProperty('refundCases');
+  });
+});
+
 describe('el cliente ve sus casos (#246)', () => {
   it('con el servicio, el valor, el motivo y el estado, sin datos internos', async () => {
     await chargedAfterCancel();
@@ -512,6 +578,9 @@ describe('el cliente ve sus casos (#246)', () => {
       data: { status: 'DONE', note: 'Nota interna', closedAt },
     });
     const [refundCase] = await cases();
+    const service = await prisma.service.findUniqueOrThrow({
+      where: { id: 'svc-1' },
+    });
 
     const res = await myCases('client-1');
 
@@ -527,6 +596,9 @@ describe('el cliente ve sus casos (#246)', () => {
           status: 'DONE',
           createdAt: refundCase!.createdAt.toISOString(),
           closedAt: closedAt.toISOString(),
+          dueDate: refundDueDate(refundCase!.createdAt),
+          serviceType: 'BREAKDOWN',
+          serviceCreatedAt: service.createdAt.toISOString(),
         },
       ],
       nextCursor: null,

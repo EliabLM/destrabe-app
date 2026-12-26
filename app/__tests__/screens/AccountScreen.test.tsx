@@ -178,7 +178,26 @@ describe('Eliminar la cuenta', () => {
     expect(button('Eliminar mi cuenta')).toBeEnabled();
   });
 
-  it('con una devolución pendiente explica por qué no puede (#246)', async () => {
+  it('con una devolución pendiente dice cuánto se le debe (#249)', async () => {
+    fakeApi({
+      'DELETE /api/me': [409, { code: 'PENDING_REFUND', amount: 9500 }],
+    });
+    await open();
+
+    await confirmDelete();
+
+    expect(
+      await screen.findByText('Todavía no puede eliminar su cuenta'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Tiene una devolución pendiente de $9.500. Podrá eliminar su cuenta cuando se la hayamos devuelto.',
+      ),
+    ).toBeOnTheScreen();
+    expect(button('Ver mis devoluciones')).toBeOnTheScreen();
+  });
+
+  it('sin el valor de la devolución explica igual por qué no puede (#246)', async () => {
     fakeApi({ 'DELETE /api/me': [409, { code: 'PENDING_REFUND' }] });
     await open();
 
@@ -189,7 +208,7 @@ describe('Eliminar la cuenta', () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Tiene una devolución pendiente. Necesitamos su teléfono para acordar cómo entregársela. Podrá eliminar su cuenta cuando esté hecha.',
+        'Tiene una devolución pendiente. Podrá eliminar su cuenta cuando se la hayamos devuelto.',
       ),
     ).toBeOnTheScreen();
     await press('Entendido');

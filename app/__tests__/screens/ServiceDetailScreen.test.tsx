@@ -27,7 +27,14 @@ const detail = (
   svc: Reply = [200, service()],
   quotes: Reply = [200, []],
   extra: Record<string, Reply> = {},
-) => fakeApi({ [SERVICE]: svc, [QUOTES]: quotes, ...extra });
+) =>
+  fakeApi({
+    [SERVICE]: svc,
+    [QUOTES]: quotes,
+    'GET /services/s1/cancellation': 'pending',
+    'GET /services/s1/no-show': 'pending',
+    ...extra,
+  });
 
 const quote = (id: string, amount: number, extra: object = {}) => ({
   id,
@@ -470,20 +477,12 @@ describe('Detalle · después de aceptar', () => {
     await open();
 
     expect(await screen.findByText('Jorge Restrepo')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Reserva pagada. El operador ya va en camino.'),
-    ).toBeOnTheScreen();
     for (const value of [
       'Avería · 30-sept-2026',
       'Activo',
-      'Operador de grúa',
-      '300 555 0142',
-      'Grúa de plataforma',
-      'TKM482',
-      '~25 min',
-      'Le paga al operador, directo',
-      '$85.500',
-      'Téngalo listo para cuando llegue. La reserva de $9.500 ya está pagada.',
+      'Grúa de plataforma · Placa TKM482',
+      '300 555 0142 · Llega en ~25 min',
+      'Le paga al operador $85.500, directo. La reserva de $9.500 ya está pagada.',
     ]) {
       expect(screen.getByText(value)).toBeOnTheScreen();
     }

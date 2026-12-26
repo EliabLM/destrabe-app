@@ -12,9 +12,9 @@ Un cobro aprobado que no confirma el servicio queda `REFUND_PENDING` (ADR-051), 
 
 - **El caso se abre en la transacción que deja el intento `REFUND_PENDING`**, con la fila del pago bloqueada. Lleva el valor y la moneda recibidos, y el motivo del intento con el mismo nombre: `DUPLICATE`, `AMOUNT_MISMATCH`, `SERVICE_CHANGED` o `LATE`. `attemptId` es único: máximo un caso por intento.
 - **Los intentos sin caso lo reciben en el barrido (ADR-024), no en la migración.** `openMissingRefundCases` es un solo `INSERT … SELECT` con `ON CONFLICT DO NOTHING`: corre al arrancar y en cada pasada, y repetirlo no duplica ni cambia casos. `createdAt` es la fecha de la última escritura del intento, para que el plazo no empiece de nuevo. Corre al final de la pasada: si falla, los operadores ya se liberaron.
-- **Con una devolución pendiente, `DELETE /api/me` responde 409 `PENDING_REFUND`.** Cuenta los casos `PENDING` de los servicios que pidió la persona y también los intentos `REFUND_PENDING` que aún no tienen caso. El operador del servicio no se bloquea.
+- **Con una devolución pendiente, `DELETE /api/me` responde 409 `PENDING_REFUND`**, con `amount` desde #249 (ADR-061). Cuenta los casos `PENDING` de los servicios que pidió la persona y también los intentos `REFUND_PENDING` que aún no tienen caso. El operador del servicio no se bloquea.
 - **Un aviso de pago bloquea siempre la cuenta del cliente (`FOR SHARE`) antes del pago**, también si el servicio ya no tiene operador, que es lo normal tras el vencimiento. Así se ordena con el borrado (ADR-026).
-- **El cliente lee sus casos en `GET /api/me/refund-cases`**, paginado y con la identidad de la sesión (ADR-013). No exige el rol `CLIENT`, porque quien pasó a operador puede tener casos de antes. No lleva la nota, quién lo cerró ni la transacción.
+- **El cliente lee sus casos en `GET /api/me/refund-cases`**, paginado y con la identidad de la sesión (ADR-013). No exige el rol `CLIENT`, porque quien pasó a operador puede tener casos de antes. No lleva la nota, quién lo cerró ni la transacción. Desde #249 trae la fecha máxima, el tipo y la fecha del servicio (ADR-061).
 
 ## Consecuencias
 
