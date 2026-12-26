@@ -1,0 +1,6 @@
+select c.id, c.reason, c.amount, c.status, c."createdAt", a.status as intento from "RefundCase" c join "PaymentAttempt" a on a.id = c."attemptId" where c."paymentId" = 'cmy3p328p0002gywg784z4uix';
+
+                  id                  |     reason      | amount | status  |        createdAt        |    intento     
+--------------------------------------+-----------------+--------+---------+-------------------------+----------------
+ 5788768c-6e5a-47ed-92de-280875f951c4 | SERVICE_CHANGED |  20000 | PENDING | 2026-12-26 00:42:21.563 | REFUND_PENDING
+(1 row)
