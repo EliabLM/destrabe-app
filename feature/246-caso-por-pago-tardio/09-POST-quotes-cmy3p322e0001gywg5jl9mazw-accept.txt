@@ -1,0 +1,26 @@
+POST /quotes/cmy3p322e0001gywg5jl9mazw/accept
+Estado: 200
+Enviado: {
+  "expectedAmount": 200000
+}
+Recibido: {
+  "id": "cmy3p31xs0000gywgx7t1hyez",
+  "clientProfileId": "cmy3p2yzg0001ecwgqwbcea9z",
+  "type": "BREAKDOWN",
+  "status": "AWAITING_PAYMENT",
+  "description": "Prueba 246",
+  "photoUrl": null,
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3p322e0001gywg5jl9mazw",
+  "assignedOperatorProfileId": "cmy3p2z0z0003ecwg7d3e9i79",
+  "expiresAt": "2026-12-26T00:57:20.937Z",
+  "cancelledAt": null,
+  "cancelledBy": null,
+  "createdAt": "2026-12-26T00:42:20.946Z",
+  "updatedAt": "2026-12-26T00:42:21.327Z"
+}
