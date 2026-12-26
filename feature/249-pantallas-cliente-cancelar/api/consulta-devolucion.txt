@@ -1,0 +1,6 @@
+select s.status, s."cancelledBy", c.reason, c.amount, c.status as devolucion from "Service" s join "Payment" p on p."serviceId"=s.id join "RefundCase" c on c."paymentId"=p.id where s.id='cmy3t40e30000m5wg5dlqunes';
+
+  status   | cancelledBy |      reason      | amount | devolucion 
+-----------+-------------+------------------+--------+------------
+ CANCELLED | CLIENT      | CLIENT_CANCELLED |   9500 | PENDING
+(1 row)
