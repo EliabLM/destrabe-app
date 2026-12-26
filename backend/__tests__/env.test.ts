@@ -459,3 +459,56 @@ describe('parseEnv — Wompi (#236)', () => {
     );
   });
 });
+
+describe('parseEnv — correo de devoluciones (#248)', () => {
+  const base = {
+    NODE_ENV: 'test',
+    BETTER_AUTH_SECRET: 'a'.repeat(32),
+    BETTER_AUTH_URL: 'http://localhost:3000',
+  };
+  const EMAIL = {
+    RESEND_API_KEY: 're_marcador',
+    REFUND_NOTICE_FROM: 'avisos@example.com',
+    REFUND_NOTICE_TO: 'admin@example.com',
+  };
+
+  it('lee la llave, el remitente y el destinatario, recortados', () => {
+    expect(
+      parseEnv({ ...base, ...EMAIL, RESEND_API_KEY: ' re_marcador\n' }),
+    ).toMatchObject(EMAIL);
+  });
+
+  it('sin ninguna variable arranca', () => {
+    expect(parseEnv(base).RESEND_API_KEY).toBeUndefined();
+  });
+
+  it('una variable vacía cuenta como ausente', () => {
+    const env = parseEnv({
+      ...base,
+      RESEND_API_KEY: '',
+      REFUND_NOTICE_FROM: ' ',
+      REFUND_NOTICE_TO: '',
+    });
+
+    expect(env.RESEND_API_KEY).toBeUndefined();
+    expect(env.REFUND_NOTICE_FROM).toBeUndefined();
+    expect(env.REFUND_NOTICE_TO).toBeUndefined();
+  });
+
+  it.each(['REFUND_NOTICE_FROM', 'REFUND_NOTICE_TO'])(
+    'con llave y sin %s no arranca y no muestra valores',
+    (name) => {
+      const input = { ...base, ...EMAIL, [name]: '' };
+
+      expect(() => parseEnv(input)).toThrow(name);
+      expect(() => parseEnv(input)).not.toThrow(/re_marcador|example\.com/);
+    },
+  );
+
+  it('un destinatario que no es un correo impide arrancar', () => {
+    const input = { ...base, ...EMAIL, REFUND_NOTICE_TO: 'no-es-correo' };
+
+    expect(() => parseEnv(input)).toThrow(/REFUND_NOTICE_TO/);
+    expect(() => parseEnv(input)).not.toThrow(/no-es-correo/);
+  });
+});
