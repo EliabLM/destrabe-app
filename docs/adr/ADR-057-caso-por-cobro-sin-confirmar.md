@@ -23,7 +23,7 @@ Un cobro aprobado que no confirma el servicio queda `REFUND_PENDING` (ADR-051), 
 - El barrido no bloquea cuentas. No lo necesita: el borrado ve en una sola consulta el intento sin caso o el caso.
 - Quien vuelva a la imagen anterior deja de abrir estos casos y de bloquear el borrado. Al regresar a esta, el barrido abre los que falten.
 - Quien agregue un motivo a `RefundCaseReason` debe agregarlo a `refundCaseReasonSchema` en `shared`: si falta, el backend no compila.
-- El intento sigue `REFUND_PENDING` cuando el caso está `DONE`. Por eso `refund` en `GET /services/:id` (ADR-051) sigue mostrando el cobro después de la devolución; el estado está en el caso. Ajustarlo es de #247 y #249.
+- El intento sigue `REFUND_PENDING` cuando el caso está `DONE`. `refund` en `GET /services/:id` (ADR-051) no lo cuenta desde entonces (ADR-060).
 
 ## Alternativas descartadas
 

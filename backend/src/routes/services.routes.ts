@@ -302,6 +302,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
         where: {
           payment: { serviceId },
           status: 'REFUND_PENDING',
+          NOT: { refundCase: { is: { status: 'DONE' } } },
           receivedCurrency: PAYMENT_CURRENCY,
         },
         select: { receivedAmount: true, updatedAt: true },
@@ -323,6 +324,9 @@ servicesRouter.get('/:id', async (req, res, next) => {
           return res.json({
             ...toOperatorPreview(service),
             payment: service.payment,
+            cancelledAt: service.cancelledAt,
+            cancelledBy: service.cancelledBy,
+            noShowReport: service.noShowReport,
           });
         }
         const {

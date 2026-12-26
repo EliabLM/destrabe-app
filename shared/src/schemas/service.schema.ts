@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ServiceStatus, ServiceType } from '../types/service';
+import { refundCaseStatusSchema } from './cancellation.schema';
 import {
   acceptedAmountSchema,
   arrivalMinutesSchema,
@@ -78,6 +79,13 @@ const listPageQuerySchema = z
 
 export const listServicesQuerySchema = listPageQuerySchema;
 export const listRefundCasesQuerySchema = listPageQuerySchema;
+export const listAdminRefundCasesQuerySchema = listPageQuerySchema
+  .extend({ status: refundCaseStatusSchema.default('PENDING') })
+  .strict();
+
+export type ListAdminRefundCasesQuery = z.infer<
+  typeof listAdminRefundCasesQuerySchema
+>;
 
 export const serviceListItemSchema = z
   .object({

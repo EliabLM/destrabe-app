@@ -77,6 +77,8 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Devoluciones                    | [ADR-055](./ADR-055-cancelar-un-servicio-pagado.md)     | Un caso por intento; el pago sigue confirmado mientras esté abierto |
 | Devoluciones: correo            | [ADR-056](./ADR-056-correo-por-devolucion-nueva.md)     | Un proceso avisa cada caso pendiente, con reintentos y límite       |
 | Devoluciones: pagos tardíos     | [ADR-057](./ADR-057-caso-por-cobro-sin-confirmar.md)    | Cada cobro por devolver abre su caso; el barrido, los que falten    |
+| Devoluciones: administrador     | [ADR-060](./ADR-060-cierre-de-devoluciones.md)          | Qué ve el administrador y qué cambia al cerrar un caso              |
+| Devoluciones: fecha máxima      | [ADR-060](./ADR-060-cierre-de-devoluciones.md)          | 3 días hábiles en Colombia, calculados en `shared`                  |
 | Cuenta: devolución pendiente    | [ADR-057](./ADR-057-caso-por-cobro-sin-confirmar.md)    | Con una devolución pendiente la cuenta no se elimina                |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado y la hora límite salen del backend, no del navegador      |
 
