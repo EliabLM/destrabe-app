@@ -291,6 +291,19 @@ describe('lista de devoluciones (#247)', () => {
     });
   });
 
+  it('un pago doble trae la referencia que conoce Wompi', async () => {
+    await seedCase('a', { reason: 'DUPLICATE', attempt: 'REFUND_PENDING' });
+    await prisma.paymentAttempt.update({
+      where: { id: 'att-a' },
+      data: { reference: 'ref-a:tx-doble', transactionId: 'tx-doble' },
+    });
+
+    expect((await list()).body.items[0]).toMatchObject({
+      reference: 'ref-a',
+      transactionId: 'tx-doble',
+    });
+  });
+
   it('sin operador, intento ni teléfono responde null en esos datos', async () => {
     await seedCase('a', { operator: null, attempt: null });
     await prisma.user.update({
