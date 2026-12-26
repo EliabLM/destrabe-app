@@ -112,7 +112,7 @@ export async function findParty(
   return null;
 }
 
-type Db = Prisma.TransactionClient | typeof prisma;
+export type Db = Prisma.TransactionClient | typeof prisma;
 
 export interface PaidState {
   paymentId: string;

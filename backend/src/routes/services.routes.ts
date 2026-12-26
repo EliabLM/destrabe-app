@@ -45,6 +45,11 @@ import {
   previewCancellation,
   toCancellationView,
 } from '../services/paidCancellation';
+import {
+  previewNoShow,
+  reportNoShow,
+  toNoShowView,
+} from '../services/noShowReport';
 import { notifyClient } from '../lib/notifications';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
@@ -280,6 +285,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
             dueAt: true,
           },
         },
+        noShowReport: { select: { createdAt: true } },
       },
     });
 
@@ -376,6 +382,41 @@ servicesRouter.post(
     }
   },
 );
+
+servicesRouter.get('/:id/no-show', async (req, res, next) => {
+  try {
+    const reportableFrom = await previewNoShow(
+      req.params.id as string,
+      (req as AuthedRequest).user!,
+    );
+    if (!reportableFrom) {
+      return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
+    }
+    res.json(toNoShowView(reportableFrom));
+  } catch (err) {
+    next(err);
+  }
+});
+
+servicesRouter.post('/:id/no-show', async (req, res, next) => {
+  try {
+    const reported = await reportNoShow(
+      req.params.id as string,
+      (req as AuthedRequest).user!,
+    );
+    if (!reported) {
+      return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
+    }
+    const { service, refundCase, noShowReport } = reported;
+    res.json({
+      ...service,
+      refundCase,
+      noShowReport: { createdAt: noShowReport.createdAt },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 servicesRouter.post(
   '/:id/withdraw',
