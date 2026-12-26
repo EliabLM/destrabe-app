@@ -11,7 +11,7 @@
 
 - Pendientes (al abrir) y Hechas, en el orden que entrega la API.
 - "Pendientes" lleva la cantidad. Si hay más de una página, la cantidad cargada seguida de "+".
-- Cada caso muestra las últimas 6 letras de su número, valor, estado, motivo, fecha en que se pidió y fecha máxima. Las hechas, cuándo se hicieron y la nota.
+- Cada caso muestra los últimos 6 caracteres de su número, valor, estado, motivo, fecha en que se pidió y fecha máxima. Las hechas, cuándo se hicieron y la nota.
 - Un caso pendiente dice "Pasó el plazo" desde el día siguiente a su fecha máxima, en hora de Colombia y con el reloj del servidor.
 - Sin casos, lo dice. Si la carga falla, lo dice y ofrece "Reintentar". Al volver a la pantalla o deslizar hacia abajo, se piden de nuevo.
 

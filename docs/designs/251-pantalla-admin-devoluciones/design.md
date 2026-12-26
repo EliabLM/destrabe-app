@@ -28,6 +28,6 @@ La API calcula `dueDate` con `refundDueDate` de `shared`. La app no repite el c�
 
 ## Diferencias con el Design
 
-- El caso no tiene un número corto como "#12". Se usan las últimas 6 letras de su `id`, y el detalle muestra el `id` completo, que es el del correo.
+- El caso no tiene un número corto como "#12". Se usan los últimos 6 caracteres de su `id`, y el detalle muestra el `id` completo, que es el del correo.
 - La invitación no "llega" al operador: el backend no la envía. La pantalla muestra el código para copiarlo.
 - El detalle agrega el número del caso, la transacción y, si ya se hizo, cuándo y la nota.
