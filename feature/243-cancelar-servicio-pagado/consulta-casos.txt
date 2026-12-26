@@ -1,0 +1,7 @@
+select r.reason, r.status, r.amount, r.currency, r."attemptId" is not null as con_intento, a.status as intento, r.note, r."closedAt" from "RefundCase" r left join "PaymentAttempt" a on a.id = r."attemptId" order by r."createdAt";
+
+       reason       | status  | amount | currency | con_intento | intento  | note | closedAt 
+--------------------+---------+--------+----------+-------------+----------+------+----------
+ CLIENT_CANCELLED   | PENDING |  20000 | COP      | t           | APPROVED |      | 
+ OPERATOR_CANCELLED | PENDING |  20000 | COP      | t           | APPROVED |      | 
+(2 rows)
