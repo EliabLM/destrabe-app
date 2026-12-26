@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  Banknote,
   ChevronRight,
   ExternalLink,
   FileText,
@@ -23,6 +24,7 @@ import { Icon } from '../components/ui/icon';
 import { Text } from '../components/ui/text';
 import { deleteAccount, getMe } from '../lib/apiMe';
 import { legalUrl } from '../lib/legal';
+import { formatCop } from '../lib/format';
 import { displayMobile } from '../lib/phone';
 import { cn } from '../lib/utils';
 import type { ClientStackParamList } from '../navigation/ClientStack';
@@ -31,8 +33,11 @@ import { authStore } from '../stores/authStore';
 const DELETE_FAILED = 'No pudimos eliminar la cuenta.';
 const ACTIVE_SERVICE =
   'Tiene un servicio activo o por confirmar. Termínelo o cancélelo antes de eliminar su cuenta.';
-const PENDING_REFUND =
-  'Tiene una devolución pendiente. Necesitamos su teléfono para acordar cómo entregársela. Podrá eliminar su cuenta cuando esté hecha.';
+
+function pendingRefund(amount: number): string {
+  const owed = amount > 0 ? ` de ${formatCop(amount)}` : '';
+  return `Tiene una devolución pendiente${owed}. Podrá eliminar su cuenta cuando se la hayamos devuelto.`;
+}
 
 function openLegal(slug: LegalDocSlug) {
   const base = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -95,10 +100,15 @@ export default function AccountScreen() {
   const [dialog, setDialog] = useState<
     'logout' | 'delete' | 'active' | 'refund' | null
   >(null);
+  const [owed, setOwed] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
   const close = () => setDialog(null);
+  const openRefunds = () => {
+    close();
+    navigation.navigate('Refunds');
+  };
 
   const doDelete = async () => {
     close();
@@ -109,9 +119,13 @@ export default function AccountScreen() {
       await authStore.getState().clearLocalSession();
     } catch (err: unknown) {
       const { response } = (err ?? {}) as {
-        response?: { status?: number; data?: { code?: string } };
+        response?: {
+          status?: number;
+          data?: { code?: string; amount?: number };
+        };
       };
       if (response?.status === 409) {
+        setOwed(response.data?.amount ?? 0);
         setDialog(
           response.data?.code === 'PENDING_REFUND' ? 'refund' : 'active',
         );
@@ -166,6 +180,13 @@ export default function AccountScreen() {
               onPress={() => navigation.navigate('OperatorInvitation')}
             />
           )}
+          <Row
+            icon={Banknote}
+            label="Mis devoluciones"
+            trailing={ChevronRight}
+            disabled={deleting}
+            onPress={openRefunds}
+          />
           <Row
             icon={FileText}
             label="Términos de uso"
@@ -242,11 +263,21 @@ export default function AccountScreen() {
         onCancel={close}
       />
       <AlertDialog
-        visible={dialog === 'active' || dialog === 'refund'}
+        visible={dialog === 'active'}
         title="Todavía no puede eliminar su cuenta"
-        description={dialog === 'refund' ? PENDING_REFUND : ACTIVE_SERVICE}
+        description={ACTIVE_SERVICE}
         confirmLabel="Entendido"
         onConfirm={close}
+      />
+      <AlertDialog
+        visible={dialog === 'refund'}
+        title="Todavía no puede eliminar su cuenta"
+        description={pendingRefund(owed)}
+        confirmLabel="Entendido"
+        cancelLabel="Ver mis devoluciones"
+        onConfirm={close}
+        onCancel={openRefunds}
+        onDismiss={close}
       />
     </View>
   );

@@ -12,6 +12,7 @@ interface AlertDialogProps {
   onConfirm: () => void;
   confirmVariant?: React.ComponentProps<typeof Button>['variant'];
   onCancel?: () => void;
+  onDismiss?: () => void;
   cancelLabel?: string;
   loading?: boolean;
 }
@@ -25,6 +26,7 @@ export function AlertDialog({
   onConfirm,
   confirmVariant = 'asfalto',
   onCancel,
+  onDismiss,
   cancelLabel = 'Cancelar',
   loading = false,
 }: AlertDialogProps) {
@@ -36,7 +38,7 @@ export function AlertDialog({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={() => {
-        if (!loading) (onCancel ?? onConfirm)();
+        if (!loading) (onDismiss ?? onCancel ?? onConfirm)();
       }}
     >
       <View className="flex-1 justify-center bg-asfalto/55 p-6">
