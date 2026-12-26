@@ -1,0 +1,26 @@
+POST /quotes/cmy3o3qsg00050cwgkeynul0j/accept
+Estado: 200
+Enviado: {
+  "expectedAmount": 200000
+}
+Recibido: {
+  "id": "cmy3o3qoc00040cwgxb6ydw0h",
+  "clientProfileId": "cmy3o3jg20001wtwg9lg4l5c2",
+  "type": "TRANSFER",
+  "status": "AWAITING_PAYMENT",
+  "description": null,
+  "photoUrl": null,
+  "originLat": 4.66,
+  "originLng": -74.09,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3o3qsg00050cwgkeynul0j",
+  "assignedOperatorProfileId": "cmy3o3jhf0003wtwgrez25nkg",
+  "expiresAt": "2026-12-26T00:29:53.377Z",
+  "cancelledAt": null,
+  "cancelledBy": null,
+  "createdAt": "2026-12-26T00:14:53.388Z",
+  "updatedAt": "2026-12-26T00:14:53.722Z"
+}
