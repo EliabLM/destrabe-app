@@ -58,3 +58,7 @@ _Avoid_: Reembolso, reversión
 **Caso de devolución**:
 Registro de una devolución que se debe: valor, motivo, estado (pendiente o hecha) y fechas. El administrador la hace por fuera de la app y la marca como hecha.
 _Avoid_: Ticket, reclamo
+
+**Reporte de no llegada**:
+Aviso del cliente de que el operador no llegó, pasado el tiempo estimado más 15 minutos. Cancela el servicio y abre un caso de devolución por la reserva completa.
+_Avoid_: Queja, denuncia

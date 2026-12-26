@@ -9,6 +9,7 @@ import {
 } from 'vitest';
 import request from 'supertest';
 import { prisma, resetDb } from './helpers';
+import { holdRow } from './race';
 import { createApp } from '../../src/app';
 import { env } from '../../src/lib/env';
 import {
@@ -520,6 +521,38 @@ describe('el servicio cancelado no vuelve a recibir cotizaciones (#243)', () => 
 });
 
 describe('concurrencia (#243)', () => {
+  it.each(['op-a', 'client-1'])(
+    'si el operador asignado cambia mientras %s espera, responde 409 y nada cambia (#245)',
+    async (user) => {
+      const payment = await paidService();
+      const release = await holdRow(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Payment" WHERE id = ${payment.id} FOR UPDATE`;
+        await tx.service.update({
+          where: { id: 'svc-1' },
+          data: { assignedOperatorProfileId: 'op-profile-b' },
+        });
+      });
+      const pending = cancel(user, 'FULL');
+      try {
+        await vi.waitFor(async () => {
+          const [row] = await prisma.$queryRaw<{ count: number }[]>`
+            SELECT count(*)::int AS count FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          expect(row!.count).toBe(1);
+        });
+      } finally {
+        await release();
+      }
+
+      expect((await pending).status).toBe(409);
+      expect(await service()).toMatchObject({
+        status: 'ACTIVE',
+        assignedOperatorProfileId: 'op-profile-b',
+      });
+      expect(await cases()).toEqual([]);
+    },
+  );
+
   it('dos cancelaciones simultáneas crean un solo caso', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       await resetDb();

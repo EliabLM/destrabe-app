@@ -269,6 +269,7 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
             dueAt: true,
           },
         },
+        noShowReport: { select: { createdAt: true } },
       },
     });
   });

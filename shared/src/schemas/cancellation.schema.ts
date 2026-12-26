@@ -21,6 +21,7 @@ export const refundCaseReasonSchema = z.enum([
   'AMOUNT_MISMATCH',
   'SERVICE_CHANGED',
   'LATE',
+  'OPERATOR_NO_SHOW',
 ]);
 
 export const refundCaseItemSchema = z
