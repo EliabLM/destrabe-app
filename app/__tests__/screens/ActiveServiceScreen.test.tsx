@@ -1014,3 +1014,94 @@ describe('Cancelación con la app cerrada (#250)', () => {
     expect(await screen.findByText(NOT_YET)).toBeVisible();
   });
 });
+
+describe('Reportado por no llegar (#250)', () => {
+  useClock();
+  const REPORTED = 'El cliente reportó que usted no llegó';
+  const WRITE = 'Escribir a Destrabe';
+  const reported = (arrivalMinutes: number | null = 25) =>
+    cancelledDetail('CLIENT', {
+      noShowReport: {
+        createdAt: CANCELLED_AT,
+        arrivalMinutes,
+        reportableFrom: new Date(2026, 11, 25, 16, 38).toISOString(),
+      },
+    });
+
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP = '+57 300 000 0000';
+  });
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP;
+  });
+
+  async function openReported(reply = reported()) {
+    await openPaid();
+    paid({ [WAITING_DETAIL]: reply });
+    await wait(5_000);
+  }
+
+  it('dice el motivo y quita los datos del cliente', async () => {
+    await openReported();
+
+    expect(screen.getByText(REPORTED)).toBeVisible();
+    expect(
+      screen.getByText(
+        'El servicio quedó cancelado y al cliente le devolvemos la reserva. Ya no ve sus datos.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'No llegó a tiempo: pasaron los 25 minutos que indicó más 15 de margen (desde las 4:38 p. m.).',
+      ),
+    ).toBeVisible();
+    expectNoClientData();
+  });
+
+  it('si no había indicado minutos, dice cuántos se contaron', async () => {
+    await openReported(reported(null));
+
+    expect(
+      screen.getByText(
+        'No llegó a tiempo: pasaron 30 minutos, porque su cotización no indicaba cuántos, más 15 de margen (desde las 4:38 p. m.).',
+      ),
+    ).toBeVisible();
+  });
+
+  it('deja escribir a Destrabe por WhatsApp', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await openReported();
+
+    expect(screen.getByText(/¿Fue un error\?/)).toBeVisible();
+    await press(WRITE);
+
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL.mock.calls[0]![0]).toMatch(
+      /^https:\/\/wa\.me\/573000000000\?text=.*s2/,
+    );
+    openURL.mockRestore();
+  });
+
+  it('sin número configurado no ofrece escribir', async () => {
+    delete process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP;
+    await openReported();
+
+    expect(screen.getByText(REPORTED)).toBeVisible();
+    expect(screen.queryByRole('button', { name: WRITE })).toBeNull();
+    expect(screen.queryByText(/¿Fue un error\?/)).toBeNull();
+  });
+
+  it('lleva a los servicios cercanos y no lo repite', async () => {
+    await openReported();
+
+    await press('Ver servicios cercanos');
+    expect(screen.getByRole('tab', { name: 'Cercanos' })).toBeSelected();
+
+    paid({
+      [LIST]: list({ ...paidItem, status: 'CANCELLED' }),
+      [WAITING_DETAIL]: reported(),
+    });
+    await goTo('Activo');
+    expect(screen.getByText('No tiene un servicio activo')).toBeVisible();
+  });
+});
