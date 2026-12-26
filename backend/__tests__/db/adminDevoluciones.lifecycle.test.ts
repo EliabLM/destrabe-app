@@ -1,0 +1,320 @@
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import request from 'supertest';
+import type {
+  PaymentAttemptStatus,
+  PaymentStatus,
+  RefundCaseReason,
+  RefundCaseStatus,
+} from '@prisma/client';
+import { listAdminRefundCasesResponseSchema } from '@destrabe/shared';
+import { prisma, resetDb } from './helpers';
+import { createApp } from '../../src/app';
+
+vi.mock('../../src/lib/auth', () => ({
+  auth: {
+    api: {
+      getSession: vi.fn(
+        async ({ headers }: { headers: { authorization?: string } }) => {
+          const id = headers.authorization?.replace('Bearer ', '');
+          if (!id) return null;
+          const role = id.startsWith('op-')
+            ? 'OPERATOR'
+            : id.startsWith('admin-')
+              ? 'ADMIN'
+              : 'CLIENT';
+          return { user: { id, role } };
+        },
+      ),
+    },
+  },
+  authHandler: vi.fn((_req, _res, next) => next()),
+}));
+
+const app = createApp();
+const RESERVE = 20000;
+const CLIENT_PHONE = '+573000000701';
+const OPENED = new Date('2027-03-23T15:00:00.000Z');
+const LIST = '/api/admin/refund-cases';
+
+beforeEach(async () => {
+  await resetDb();
+  await seedPeople();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+afterAll(async () => {
+  await resetDb();
+  await prisma.$disconnect();
+});
+
+const as = (id: string) => ({ Authorization: `Bearer ${id}` });
+
+async function seedPeople() {
+  await prisma.user.createMany({
+    data: [
+      { id: 'client-1', phoneNumber: CLIENT_PHONE },
+      { id: 'client-2', phoneNumber: '+573000000702' },
+      { id: 'op-a', phoneNumber: '+573000000703', role: 'OPERATOR' },
+      {
+        id: 'admin-1',
+        name: 'Ana Admin',
+        phoneNumber: '+573000000704',
+        role: 'ADMIN',
+      },
+      { id: 'admin-2', phoneNumber: '+573000000705', role: 'ADMIN' },
+    ],
+  });
+  await prisma.clientProfile.createMany({
+    data: [
+      { id: 'profile-client-1', userId: 'client-1' },
+      { id: 'profile-client-2', userId: 'client-2' },
+    ],
+  });
+  await prisma.operatorProfile.create({
+    data: {
+      id: 'profile-op-a',
+      userId: 'op-a',
+      truckType: 'grua',
+      licensePlate: 'AAA111',
+    },
+  });
+}
+
+interface CaseOptions {
+  client?: string;
+  operator?: string | null;
+  reason?: RefundCaseReason;
+  status?: RefundCaseStatus;
+  createdAt?: Date;
+  payment?: PaymentStatus;
+  attempt?: PaymentAttemptStatus | null;
+}
+
+async function seedCase(
+  key: string,
+  {
+    client = 'client-1',
+    operator = 'profile-op-a',
+    reason = 'OPERATOR_CANCELLED',
+    status = 'PENDING',
+    createdAt = OPENED,
+    payment = 'CONFIRMED',
+    attempt = 'APPROVED',
+  }: CaseOptions = {},
+) {
+  await prisma.service.create({
+    data: {
+      id: `svc-${key}`,
+      clientProfileId: `profile-${client}`,
+      assignedOperatorProfileId: operator,
+      type: 'BREAKDOWN',
+      status: 'CANCELLED',
+      cancelledAt: createdAt,
+      cancelledBy: 'OPERATOR',
+      originLat: 4.65,
+      originLng: -74.1,
+      originAddress: 'Calle 1',
+      expiresAt: createdAt,
+      payment: {
+        create: {
+          id: `pay-${key}`,
+          amount: 200000,
+          commission: RESERVE,
+          operatorAmount: 180000,
+          status: payment,
+        },
+      },
+    },
+  });
+  if (attempt) {
+    await prisma.paymentAttempt.create({
+      data: {
+        id: `att-${key}`,
+        paymentId: `pay-${key}`,
+        reference: `ref-${key}`,
+        amount: RESERVE,
+        status: attempt,
+        transactionId: `tx-${key}`,
+        receivedAmount: RESERVE,
+        receivedCurrency: 'COP',
+      },
+    });
+  }
+  await prisma.refundCase.create({
+    data: {
+      id: `case-${key}`,
+      paymentId: `pay-${key}`,
+      attemptId: attempt ? `att-${key}` : null,
+      amount: RESERVE,
+      reason,
+      status,
+      createdAt,
+      ...(status === 'DONE'
+        ? { closedAt: createdAt, closedByUserId: 'admin-1' }
+        : {}),
+    },
+  });
+}
+
+const reportNoShow = (key: string, client = 'client-1') =>
+  prisma.noShowReport.create({
+    data: {
+      serviceId: `svc-${key}`,
+      clientProfileId: `profile-${client}`,
+      operatorProfileId: 'profile-op-a',
+    },
+  });
+
+const daysAfter = (days: number) =>
+  new Date(OPENED.getTime() + days * 86_400_000);
+
+const list = (query = '', user = 'admin-1') =>
+  request(app)
+    .get(`${LIST}${query}`)
+    .set(as(user))
+    .then((res) => res);
+
+const idsOf = (body: { items: { id: string }[] }) =>
+  body.items.map(({ id }) => id);
+
+describe('quién consulta las devoluciones (#247)', () => {
+  it('sin sesión responde 401', async () => {
+    expect((await request(app).get(LIST)).status).toBe(401);
+  });
+
+  it.each(['client-1', 'op-a'])(
+    '%s recibe 404, también con una consulta inválida',
+    async (user) => {
+      await seedCase('a');
+
+      for (const query of ['', '?limit=0']) {
+        const res = await list(query, user);
+        expect(res.status).toBe(404);
+        expect(res.body).toEqual({ error: 'Not Found', code: 'NOT_FOUND' });
+      }
+    },
+  );
+});
+
+describe('lista de devoluciones (#247)', () => {
+  it('trae lo necesario para devolver el dinero', async () => {
+    await seedCase('a');
+
+    const res = await list();
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          id: 'case-a',
+          serviceId: 'svc-a',
+          amount: RESERVE,
+          currency: 'COP',
+          reason: 'OPERATOR_CANCELLED',
+          status: 'PENDING',
+          createdAt: OPENED.toISOString(),
+          dueDate: '2027-03-30',
+          clientPhone: CLIENT_PHONE,
+          reference: 'ref-a',
+          transactionId: 'tx-a',
+          clientReports: 0,
+          operatorReports: 0,
+          closedAt: null,
+          closedBy: null,
+          note: null,
+        },
+      ],
+      nextCursor: null,
+    });
+    expect(listAdminRefundCasesResponseSchema.parse(res.body)).toEqual(
+      res.body,
+    );
+  });
+
+  it('pagina las pendientes de la más antigua a la más nueva', async () => {
+    await seedCase('nueva', { createdAt: daysAfter(2) });
+    await seedCase('empate-b', { createdAt: daysAfter(1) });
+    await seedCase('empate-a', { createdAt: daysAfter(1) });
+    await seedCase('vieja');
+    await seedCase('hecha', { status: 'DONE', createdAt: daysAfter(-1) });
+
+    const first = await list('?limit=2');
+    expect(idsOf(first.body)).toEqual(['case-vieja', 'case-empate-a']);
+    const second = await list(`?limit=2&cursor=${first.body.nextCursor}`);
+    expect(idsOf(second.body)).toEqual(['case-empate-b', 'case-nueva']);
+    expect(second.body.nextCursor).toBeNull();
+  });
+
+  it('las hechas van aparte, de la más nueva a la más antigua', async () => {
+    await seedCase('pendiente');
+    await seedCase('hecha-1', { status: 'DONE' });
+    await seedCase('hecha-2', { status: 'DONE', createdAt: daysAfter(1) });
+
+    const first = await list('?status=DONE&limit=1');
+    expect(idsOf(first.body)).toEqual(['case-hecha-2']);
+    expect(first.body.items[0]).toMatchObject({
+      closedAt: daysAfter(1).toISOString(),
+      closedBy: { id: 'admin-1', name: 'Ana Admin' },
+    });
+    const second = await list(
+      `?status=DONE&limit=1&cursor=${first.body.nextCursor}`,
+    );
+    expect(idsOf(second.body)).toEqual(['case-hecha-1']);
+    expect(second.body.nextCursor).toBeNull();
+  });
+
+  it('cuenta los reportes del cliente y los del operador', async () => {
+    await seedCase('a', { reason: 'OPERATOR_NO_SHOW' });
+    await seedCase('b', { status: 'DONE' });
+    await seedCase('c', { client: 'client-2', status: 'DONE' });
+    await reportNoShow('a');
+    await reportNoShow('b');
+    await reportNoShow('c', 'client-2');
+
+    const res = await list();
+
+    expect(res.body.items).toHaveLength(1);
+    expect(res.body.items[0]).toMatchObject({
+      clientReports: 2,
+      operatorReports: 3,
+    });
+  });
+
+  it('sin operador, intento ni teléfono responde null en esos datos', async () => {
+    await seedCase('a', { operator: null, attempt: null });
+    await prisma.user.update({
+      where: { id: 'client-1' },
+      data: { phoneNumber: null, deletedAt: new Date() },
+    });
+
+    const res = await list();
+
+    expect(res.body.items[0]).toMatchObject({
+      clientPhone: null,
+      reference: null,
+      transactionId: null,
+      operatorReports: null,
+      clientReports: 0,
+    });
+  });
+
+  it.each(['?limit=0', '?status=OTRO', '?cursor=abc', '?otro=1'])(
+    'la consulta %s responde 400',
+    async (query) => {
+      const res = await list(query);
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+    },
+  );
+});
