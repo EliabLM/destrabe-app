@@ -130,7 +130,7 @@ serviceQuotesRouter.post(
         };
         const fields = {
           amount: data.amount,
-          estimatedMinutes: data.estimatedMinutes ?? null,
+          estimatedMinutes: data.estimatedMinutes,
           note: data.note ?? null,
         };
         const existing = await tx.quote.findUnique({

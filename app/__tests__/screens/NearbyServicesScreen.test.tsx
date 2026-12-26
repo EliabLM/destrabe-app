@@ -88,6 +88,15 @@ const button = (name: string) => screen.getByRole('button', { name });
 const send = () => button('Enviar cotización');
 const typeAmount = (text: string) =>
   fireEvent.changeText(screen.getByLabelText('Importe *'), text);
+const typeMinutes = (text: string) =>
+  fireEvent.changeText(
+    screen.getByLabelText('Minutos estimados de llegada *'),
+    text,
+  );
+const fillQuote = async () => {
+  await typeAmount('95000');
+  await typeMinutes('25');
+};
 
 async function openSheet() {
   await open();
@@ -245,7 +254,7 @@ describe('Servicios cercanos con la red lenta', () => {
     await fireEvent.press(
       screen.getAllByRole('button', { name: 'Cotizar' })[0]!,
     );
-    await typeAmount('95000');
+    await fillQuote();
     await wait(0);
     await fireEvent.press(send());
     await wait(0);
@@ -321,11 +330,47 @@ describe('Hoja de cotizar', () => {
     ).toBeVisible();
   });
 
+  it('explica para qué se usa el tiempo de llegada (#244)', async () => {
+    api();
+    await openSheet();
+
+    expect(
+      screen.getByText(
+        'Entre 5 y 120, desde que el cliente paga la reserva. Si no llega, el cliente podrá reportarlo 15 minutos después de ese tiempo.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('sin el tiempo de llegada no deja enviar (#244)', async () => {
+    api();
+    await openSheet();
+
+    await typeAmount('95000');
+    expect(send()).toBeDisabled();
+
+    await typeMinutes('25');
+    expect(send()).toBeEnabled();
+  });
+
+  it.each([
+    ['4', 'El tiempo mínimo es de 5 minutos.'],
+    ['121', 'El tiempo máximo es de 120 minutos.'],
+  ])('con %s minutos avisa y no deja enviar (#244)', async (text, message) => {
+    api();
+    await openSheet();
+    await typeAmount('95000');
+
+    await typeMinutes(text);
+
+    expect(screen.getByText(message)).toBeVisible();
+    expect(send()).toBeDisabled();
+  });
+
   it('si no puede calcular lo que recibe, avisa y deja enviar', async () => {
     api({ 'GET /quotes/estimate': 'offline' });
     await openSheet();
 
-    await typeAmount('95000');
+    await fillQuote();
 
     expect(
       await screen.findByText(/No pudimos calcular cuánto recibe\./),
@@ -336,7 +381,7 @@ describe('Hoja de cotizar', () => {
   it('enviando no se puede repetir ni cerrar', async () => {
     api({ [POST]: 'pending' });
     await openSheet();
-    await typeAmount('95000');
+    await fillQuote();
 
     await userEvent.press(send());
 
@@ -348,7 +393,7 @@ describe('Hoja de cotizar', () => {
   it('si falla, avisa en la hoja y conserva el importe', async () => {
     api({ [POST]: 'offline' });
     await openSheet();
-    await typeAmount('95000');
+    await fillQuote();
 
     await userEvent.press(send());
 
@@ -360,11 +405,7 @@ describe('Hoja de cotizar', () => {
   it('al enviar, cierra, avisa y actualiza la lista', async () => {
     const { calls, bodies } = api({ [POST]: [201, {}] });
     await openSheet();
-    await typeAmount('95000');
-    await fireEvent.changeText(
-      screen.getByLabelText('Minutos estimados de llegada'),
-      '25',
-    );
+    await fillQuote();
     await fireEvent.changeText(
       screen.getByLabelText('Nota para el cliente (opcional)'),
       'Voy en camino',
@@ -388,7 +429,7 @@ describe('Hoja de cotizar', () => {
   it('sin estar disponible, lleva a Disponibilidad', async () => {
     api({ [POST]: [409, { code: 'OPERATOR_NOT_AVAILABLE' }] });
     await openSheet();
-    await typeAmount('95000');
+    await fillQuote();
 
     await userEvent.press(send());
 

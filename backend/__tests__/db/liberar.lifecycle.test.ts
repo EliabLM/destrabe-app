@@ -299,7 +299,7 @@ describe('después de liberar se cotiza y se acepta otra vez (#233)', () => {
     const quote = await request(app)
       .post('/services/svc-1/quotes')
       .set(as('op-a'))
-      .send({ amount: 250000 });
+      .send({ amount: 250000, estimatedMinutes: 20 });
     expect(quote.status).toBe(201);
 
     const before = Date.now();

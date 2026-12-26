@@ -193,6 +193,10 @@ describe('Hoja de cotizar', () => {
     await screen.findByText('Servicio s1');
     await press('Cotizar');
     await fireEvent.changeText(screen.getByLabelText('Importe *'), '95000');
+    await fireEvent.changeText(
+      screen.getByLabelText('Minutos estimados de llegada *'),
+      '25',
+    );
   }
 
   it('si no se envió, lo dice y el aviso se quita al reintentar', async () => {

@@ -104,8 +104,20 @@ describe('POST /services/:id/quotes', () => {
     for (const amount of [50000.5, '50000', 49999, 9999, 2000001, 0, -10000]) {
       const res = await request(createApp())
         .post('/services/svc-1/quotes')
-        .send({ amount });
+        .send({ amount, estimatedMinutes: 20 });
       expect(res.status).toBe(400);
+    }
+    expect(m.serviceFindUnique).not.toHaveBeenCalled();
+  });
+
+  it('#244: 400 si falta el tiempo de llegada o está fuera de rango', async () => {
+    as('op-user', 'OPERATOR');
+    for (const estimatedMinutes of [undefined, null, '20', 20.5, 0, 4, 121]) {
+      const res = await request(createApp())
+        .post('/services/svc-1/quotes')
+        .send({ amount: 50000, estimatedMinutes });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
     }
     expect(m.serviceFindUnique).not.toHaveBeenCalled();
   });

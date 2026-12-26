@@ -126,7 +126,7 @@ async function acceptedService() {
   const serviceId = await createService(client);
   const quote = await operator.agent
     .post(`/services/${serviceId}/quotes`)
-    .send({ amount: 200000 });
+    .send({ amount: 200000, estimatedMinutes: 20 });
   expect(quote.status).toBe(201);
   const accept = await client
     .post(`/quotes/${quote.body.id}/accept`)

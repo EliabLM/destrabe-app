@@ -137,10 +137,12 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     const op1 = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
 
-    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 50000 });
+    await op1
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 50000, estimatedMinutes: 20 });
     const res2 = await op2
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 55000 });
+      .send({ amount: 55000, estimatedMinutes: 20 });
 
     expect(res2.status).toBe(201);
     const svc = await prisma.service.findUnique({ where: { id: serviceId } });
@@ -158,12 +160,12 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
 
     const second = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 55000 });
+      .send({ amount: 55000, estimatedMinutes: 20 });
     expect(second.status).toBe(200);
     expect(second.body).toMatchObject({
       id: first.body.id,
       amount: 55000,
-      estimatedMinutes: null,
+      estimatedMinutes: 20,
       note: null,
     });
 
@@ -204,8 +206,12 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
 
     const results = await Promise.all([
-      operator.post(`/services/${serviceId}/quotes`).send({ amount: 50000 }),
-      operator.post(`/services/${serviceId}/quotes`).send({ amount: 60000 }),
+      operator
+        .post(`/services/${serviceId}/quotes`)
+        .send({ amount: 50000, estimatedMinutes: 20 }),
+      operator
+        .post(`/services/${serviceId}/quotes`)
+        .send({ amount: 60000, estimatedMinutes: 20 }),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual([200, 201]);
     expect(await prisma.quote.count({ where: { serviceId } })).toBe(1);
@@ -218,7 +224,7 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
 
     const res = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
 
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('OPERATOR_NOT_AVAILABLE');
@@ -232,10 +238,30 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     for (const amount of [50000.5, 9999, 2000001]) {
       const res = await operator
         .post(`/services/${serviceId}/quotes`)
-        .send({ amount });
+        .send({ amount, estimatedMinutes: 20 });
       expect(res.status).toBe(400);
     }
     expect(await prisma.quote.count()).toBe(0);
+  });
+
+  it('#244: exige el tiempo de llegada entre 5 y 120 minutos', async () => {
+    const { serviceId } = await createPendingService(CLIENT_PHONE);
+    const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
+    const quote = (estimatedMinutes?: number) =>
+      operator
+        .post(`/services/${serviceId}/quotes`)
+        .send({ amount: 50000, estimatedMinutes });
+
+    for (const minutes of [undefined, 4, 121]) {
+      expect((await quote(minutes)).status).toBe(400);
+    }
+    expect(await prisma.quote.count()).toBe(0);
+
+    expect((await quote(5)).status).toBe(201);
+    expect((await quote(120)).status).toBe(200);
+    expect(await prisma.quote.findFirstOrThrow()).toMatchObject({
+      estimatedMinutes: 120,
+    });
   });
 
   it('422 si el operador no tiene OperatorProfile', async () => {
@@ -244,7 +270,7 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
 
     const res = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
 
     expect(res.status).toBe(422);
     expect(res.body.code).toBe('OPERATOR_PROFILE_REQUIRED');
@@ -256,7 +282,7 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
 
     const quoteRes = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
     await client
       .post(`/quotes/${quoteRes.body.id}/accept`)
       .send({ expectedAmount: 50000 });
@@ -264,7 +290,7 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
     const res = await op2
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 60000 });
+      .send({ amount: 60000, estimatedMinutes: 20 });
 
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('INVALID_TRANSITION');
@@ -276,7 +302,7 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
 
     const res = await client2
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
 
     expect(res.status).toBe(403);
   });
@@ -285,7 +311,7 @@ describe('POST /services/:id/quotes (REQ-001/007)', () => {
     const { serviceId } = await createPendingService(CLIENT_PHONE);
     const res = await request(createApp())
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
     expect(res.status).toBe(401);
   });
 });
@@ -296,8 +322,12 @@ describe('GET /services/:id/quotes (REQ-002)', () => {
     const op1 = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
 
-    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 50000 });
-    await op2.post(`/services/${serviceId}/quotes`).send({ amount: 55000 });
+    await op1
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 50000, estimatedMinutes: 20 });
+    await op2
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 55000, estimatedMinutes: 20 });
 
     const res = await client.get(`/services/${serviceId}/quotes`);
 
@@ -314,8 +344,12 @@ describe('GET /services/:id/quotes (REQ-002)', () => {
     const op1 = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const op2 = await authenticateOperatorWithProfile(OPERATOR2_PHONE);
 
-    await op1.post(`/services/${serviceId}/quotes`).send({ amount: 50000 });
-    await op2.post(`/services/${serviceId}/quotes`).send({ amount: 55000 });
+    await op1
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 50000, estimatedMinutes: 20 });
+    await op2
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 55000, estimatedMinutes: 20 });
 
     const res = await op1.get(`/services/${serviceId}/quotes`);
 
@@ -339,7 +373,7 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const quoteRes = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
 
     const res = await client
       .post(`/quotes/${quoteRes.body.id}/accept`)
@@ -390,15 +424,46 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     expect(payment.amount).toBe(30000);
   });
 
+  it.each([null, 1, 1440])(
+    '#244: acepta una cotización anterior con %s minutos de llegada',
+    async (estimatedMinutes) => {
+      const { client, serviceId } = await createPendingService(CLIENT_PHONE);
+      await authenticateOperatorWithProfile(OPERATOR_PHONE);
+      const op = await prisma.operatorProfile.findFirstOrThrow();
+      const previous = await prisma.quote.create({
+        data: {
+          serviceId,
+          operatorProfileId: op.id,
+          amount: 50000,
+          estimatedMinutes,
+        },
+      });
+      await prisma.service.update({
+        where: { id: serviceId },
+        data: { status: ServiceStatus.QUOTED },
+      });
+
+      const list = await client.get(`/services/${serviceId}/quotes`);
+      expect(list.status).toBe(200);
+      expect(list.body[0].estimatedMinutes).toBe(estimatedMinutes);
+
+      const res = await client
+        .post(`/quotes/${previous.id}/accept`)
+        .send({ expectedAmount: 50000 });
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe(ServiceStatus.AWAITING_PAYMENT);
+    },
+  );
+
   it('#62: importe distinto del guardado → 409 QUOTE_CHANGED, sin pago', async () => {
     const { client, serviceId } = await createPendingService(CLIENT_PHONE);
     const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const quoteRes = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
     await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 80000 });
+      .send({ amount: 80000, estimatedMinutes: 20 });
 
     const res = await client
       .post(`/quotes/${quoteRes.body.id}/accept`)
@@ -429,7 +494,7 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const quoteRes = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
 
     await client
       .post(`/quotes/${quoteRes.body.id}/accept`)
@@ -447,7 +512,7 @@ describe('POST /quotes/:id/accept (REQ-003/006)', () => {
     const operator = await authenticateOperatorWithProfile(OPERATOR_PHONE);
     const quoteRes = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
 
     const client2 = await authenticateAs(CLIENT2_PHONE, UserRole.CLIENT);
     const res = await client2
@@ -467,7 +532,7 @@ describe('GET /quotes/estimate (#137)', () => {
     expect(estimate.status).toBe(200);
     const quote = await operator
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 95001 });
+      .send({ amount: 95001, estimatedMinutes: 20 });
     const accepted = await client
       .post(`/quotes/${quote.body.id}/accept`)
       .send({ expectedAmount: 95001 });

@@ -154,11 +154,11 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
     const serviceId = await createService(client);
     const quoteA = await a.agent
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
     expect(quoteA.status).toBe(201);
     const quoteB = await b.agent
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 55000 });
+      .send({ amount: 55000, estimatedMinutes: 20 });
     expect(quoteB.status).toBe(201);
 
     const accept = await client
@@ -231,7 +231,9 @@ describe('DCC-02 — operador no asignado en PENDING/QUOTED', () => {
     expect(pending.body.description).toBe('Llanta pinchada');
     expectPreview(pending.body);
 
-    await a.agent.post(`/services/${serviceId}/quotes`).send({ amount: 50000 });
+    await a.agent
+      .post(`/services/${serviceId}/quotes`)
+      .send({ amount: 50000, estimatedMinutes: 20 });
     const quoted = await b.agent.get(`/services/${serviceId}`);
     expect(quoted.status).toBe(200);
     expect(quoted.body.status).toBe(ServiceStatus.QUOTED);

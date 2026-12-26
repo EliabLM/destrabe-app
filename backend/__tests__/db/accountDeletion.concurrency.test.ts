@@ -428,7 +428,11 @@ describe('#204: eliminar la cuenta a la vez que el operador cotiza', () => {
         request(app)
           .post('/services/svc-pending/quotes')
           .set('Authorization', 'Bearer op-a')
-          .send({ amount: 60000, note: 'Llego en diez minutos' })
+          .send({
+            amount: 60000,
+            estimatedMinutes: 10,
+            note: 'Llego en diez minutos',
+          })
           .then((res) => res),
       () => deleteMe('op-a'),
       release,

@@ -201,7 +201,7 @@ describe('DCC-07 — /services/nearby con varias ofertas', () => {
 
     const quote = await a.agent
       .post(`/services/${serviceId}/quotes`)
-      .send({ amount: 50000 });
+      .send({ amount: 50000, estimatedMinutes: 20 });
     expect(quote.status).toBe(201);
 
     const forB = await b.agent.get('/services/nearby').query(near);
