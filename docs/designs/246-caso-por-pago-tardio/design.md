@@ -16,7 +16,7 @@
 ## D3 — Dónde se abre
 
 - `applyNotice` y `recordExtraCharge` son los dos lugares que escriben `REFUND_PENDING`. Ambos abren el caso con la fila del pago bloqueada.
-- `sweepServices` llama a `openMissingRefundCases` antes de liberar y vencer: corre al arrancar y cada `SERVICE_EXPIRY_SWEEP_SECONDS`.
+- `sweepServices` llama a `openMissingRefundCases` después de liberar y vencer, para que un fallo aquí no retrase la liberación de operadores: corre al arrancar y cada `SERVICE_EXPIRY_SWEEP_SECONDS`.
 
 ## D4 — Bloqueos (ADR-026)
 
