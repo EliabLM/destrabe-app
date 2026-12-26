@@ -497,3 +497,85 @@ describe('eliminar la cuenta a la vez que llega un pago tardío (#246)', () => {
     expect(await cases()).toHaveLength(1);
   });
 });
+
+const myCases = (id: string, query = '') =>
+  request(app)
+    .get(`/api/me/refund-cases${query}`)
+    .set(as(id))
+    .then((res) => res);
+
+describe('el cliente ve sus casos (#246)', () => {
+  it('con el servicio, el valor, el motivo y el estado, sin datos internos', async () => {
+    await chargedAfterCancel();
+    const closedAt = new Date('2026-12-28T15:00:00.000Z');
+    await prisma.refundCase.updateMany({
+      data: { status: 'DONE', note: 'Nota interna', closedAt },
+    });
+    const [refundCase] = await cases();
+
+    const res = await myCases('client-1');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          id: refundCase!.id,
+          serviceId: 'svc-1',
+          amount: 20000,
+          currency: 'COP',
+          reason: 'SERVICE_CHANGED',
+          status: 'DONE',
+          createdAt: refundCase!.createdAt.toISOString(),
+          closedAt: closedAt.toISOString(),
+        },
+      ],
+      nextCursor: null,
+    });
+  });
+
+  it('no ve los de otra persona, ni el operador los de su cliente', async () => {
+    await chargedAfterCancel();
+    await prisma.user.create({
+      data: {
+        id: 'client-2',
+        phoneNumber: '+573000000604',
+        clientProfile: { create: {} },
+      },
+    });
+
+    const empty = { items: [], nextCursor: null };
+    expect((await myCases('client-2')).body).toEqual(empty);
+    expect((await myCases('op-a')).body).toEqual(empty);
+  });
+
+  it('va del más reciente al más antiguo, por páginas', async () => {
+    const charged = await chargedAfterCancel();
+    await notice(charged.reference, { transactionId: 'tx-otra' });
+    const [older, newer] = await prisma.refundCase.findMany({
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const first = await myCases('client-1', '?limit=1');
+    const second = await myCases(
+      'client-1',
+      `?limit=1&cursor=${first.body.nextCursor}`,
+    );
+
+    expect(first.body.items).toMatchObject([{ id: newer!.id }]);
+    expect(second.body).toMatchObject({
+      items: [{ id: older!.id }],
+      nextCursor: null,
+    });
+  });
+
+  it.each(['?userId=client-1', '?limit=0', '?limit=101', '?cursor=abc'])(
+    'rechaza %s con 400',
+    async (query) => {
+      expect((await myCases('client-1', query)).status).toBe(400);
+    },
+  );
+
+  it('sin sesión responde 401', async () => {
+    expect((await request(app).get('/api/me/refund-cases')).status).toBe(401);
+  });
+});
