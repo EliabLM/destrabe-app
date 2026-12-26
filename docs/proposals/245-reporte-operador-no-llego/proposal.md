@@ -26,4 +26,4 @@ La lista del administrador (#247), el correo (#248), las pantallas (#249 a #251)
 
 ## Rollback
 
-La imagen anterior no usa la tabla nueva, pero su cliente de Prisma no conoce el motivo `OPERATOR_NO_SHOW` y falla si lee un caso con él. Esa imagen solo crea casos, no los lista. El servicio reportado sigue cancelado. Quitar la tabla exige un SQL revisado aparte.
+La imagen anterior no usa la tabla nueva, pero su cliente de Prisma no conoce el motivo `OPERATOR_NO_SHOW` y falla si lee un caso con él. Con ella falla `GET /api/me/refund-cases` del cliente que tenga un caso así. El servicio reportado sigue cancelado. Quitar la tabla exige un SQL revisado aparte.

@@ -16,9 +16,9 @@ El spec #228 permite que el cliente reporte que el operador no llegó desde la h
 
 ## Consecuencias
 
-- Quien calcule la hora de reporte (#245) debe contar con minutos nulos y con valores guardados fuera del rango. Para los nulos, el spec #228 usa 30 minutos.
+- La hora de reporte cuenta con minutos nulos y con valores guardados fuera del rango (ADR-058).
 - Una versión anterior de la app que no envíe los minutos recibe 400. La app se publica junto con el backend.
-- Los 15 minutos de margen están escritos en la ayuda de la hoja. Si #245 los pone en una constante, la ayuda debe usarla.
+- La ayuda de la hoja toma los 15 minutos de margen de `NO_SHOW_MARGIN_MINUTES`, la misma constante que usa el backend (#245).
 
 ## Alternativas descartadas
 

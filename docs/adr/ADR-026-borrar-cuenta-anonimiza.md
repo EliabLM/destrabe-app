@@ -1,8 +1,8 @@
 # ADR-026: borrar la cuenta la anonimiza
 
-**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206) y el 25 de diciembre de 2026 (#231, #243, #246)
+**Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206) y el 25 de diciembre de 2026 (#231, #243, #245, #246)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/services/refundCases.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /services/:id/cancel`, `POST /api/operator/profile` y `PATCH /api/operator/location`
+**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/services/refundCases.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /services/:id/cancel`, `POST /services/:id/no-show`, `POST /api/operator/profile` y `PATCH /api/operator/location`
 
 ## Contexto
 
@@ -27,7 +27,7 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 - El operador que atendió uno de esos servicios deja de ver dónde fue y qué se pidió.
 - Las cotizaciones, con su nota, y los pagos no cambian.
 - Las cotizaciones de un operador eliminado siguen en la lista del cliente, pero ya no se pueden aceptar.
-- Otra vía que cree un servicio, lo ponga en `AWAITING_PAYMENT` o `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir. Aplicar un aviso de pago bloquea la cuenta del cliente y la del operador asignado (`FOR SHARE`) antes de tocar el pago (#231); si no hay operador, bloquea la del cliente (#246). Cancelar un servicio pagado toma el mismo bloqueo antes del pago (#243, ADR-055), aunque no pone el servicio en esos estados: abre un caso de devolución, que impide el borrado.
+- Otra vía que cree un servicio, lo ponga en `AWAITING_PAYMENT` o `ACTIVE` o escriba datos personales de una cuenta debe tomar el mismo bloqueo antes de escribir. Aplicar un aviso de pago bloquea la cuenta del cliente y la del operador asignado (`FOR SHARE`) antes de tocar el pago (#231); si no hay operador, bloquea la del cliente (#246). Cancelar un servicio pagado (#243, ADR-055) y reportar que el operador no llegó (#245, ADR-058) toman el mismo bloqueo antes del pago, aunque no ponen el servicio en esos estados: pueden abrir un caso de devolución, que impide el borrado.
 - Otra vía que deje una devolución por hacer debe bloquear la cuenta del cliente antes de escribirla. El barrido de ADR-057 no lo hace, porque solo abre casos de intentos que el borrado ya cuenta.
 - Un cobro que llega después del borrado abre su caso en una cuenta sin teléfono.
 - Los datos que hayan quedado en cuentas eliminadas antes de #204 se conservan: no hubo migración.
