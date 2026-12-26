@@ -7,6 +7,7 @@ import { serviceQuotesRouter, quotesAcceptRouter } from './quotes.routes';
 import { paymentsRouter } from './payments.routes';
 import { operatorRouter } from './operator.routes';
 import { meRouter } from './me.routes';
+import { adminRefundCasesRouter } from './admin.routes';
 import { invitationRouter } from './invitations.routes';
 import { legalRouter } from './legal.routes';
 
@@ -25,6 +26,7 @@ router.use('/payments', paymentsRouter);
 router.use('/api/operator', operatorRouter);
 
 router.use('/api/me', meRouter);
+router.use('/api/admin/refund-cases', adminRefundCasesRouter);
 router.use('/api', invitationRouter);
 
 router.use('/legal', legalRouter);

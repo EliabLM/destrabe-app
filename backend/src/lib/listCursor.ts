@@ -32,8 +32,15 @@ export function decodeListCursor(value: string): ListCursor | null {
   }
 }
 
-export function afterCursor({ createdAt, id }: ListCursor) {
+export function afterCursor(
+  { createdAt, id }: ListCursor,
+  direction: 'asc' | 'desc' = 'desc',
+) {
+  const next = direction === 'asc' ? 'gt' : 'lt';
   return {
-    OR: [{ createdAt: { lt: createdAt } }, { createdAt, id: { lt: id } }],
+    OR: [
+      { createdAt: { [next]: createdAt } },
+      { createdAt, id: { [next]: id } },
+    ],
   };
 }

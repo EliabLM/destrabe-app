@@ -65,15 +65,11 @@ export function isColombianHoliday(isoDate: string): boolean {
 
 function isBusinessDay(time: number): boolean {
   const weekday = new Date(time).getUTCDay();
-  return (
-    weekday !== 0 && weekday !== 6 && !isColombianHoliday(toIsoDate(time))
-  );
+  return weekday !== 0 && weekday !== 6 && !isColombianHoliday(toIsoDate(time));
 }
 
 export function refundDueDate(openedAt: Date): string {
-  let day = Date.parse(
-    toIsoDate(openedAt.getTime() - COLOMBIA_UTC_OFFSET_MS),
-  );
+  let day = Date.parse(toIsoDate(openedAt.getTime() - COLOMBIA_UTC_OFFSET_MS));
   let pending = REFUND_DEADLINE_BUSINESS_DAYS;
   while (pending > 0) {
     day += DAY_MS;

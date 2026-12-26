@@ -24,6 +24,8 @@ export const refundCaseReasonSchema = z.enum([
   'OPERATOR_NO_SHOW',
 ]);
 
+export const refundCaseStatusSchema = z.enum(['PENDING', 'DONE']);
+
 export const refundCaseItemSchema = z
   .object({
     id: z.string(),
@@ -31,7 +33,7 @@ export const refundCaseItemSchema = z
     amount: z.number().int(),
     currency: z.string(),
     reason: refundCaseReasonSchema,
-    status: z.enum(['PENDING', 'DONE']),
+    status: refundCaseStatusSchema,
     createdAt: z.string().datetime(),
     closedAt: z.string().datetime().nullable(),
   })
@@ -44,6 +46,34 @@ export const listRefundCasesResponseSchema = z
   })
   .strict();
 
+export const adminRefundCaseItemSchema = refundCaseItemSchema
+  .extend({
+    dueDate: z.iso.date(),
+    clientPhone: z.string().nullable(),
+    reference: z.string().nullable(),
+    transactionId: z.string().nullable(),
+    clientReports: z.number().int(),
+    operatorReports: z.number().int().nullable(),
+    closedBy: z
+      .object({ id: z.string(), name: z.string().nullable() })
+      .strict()
+      .nullable(),
+    note: z.string().nullable(),
+  })
+  .strict();
+
+export const listAdminRefundCasesResponseSchema = z
+  .object({
+    items: z.array(adminRefundCaseItemSchema),
+    nextCursor: z.string().nullable(),
+  })
+  .strict();
+
+export type RefundCaseStatus = z.infer<typeof refundCaseStatusSchema>;
+export type AdminRefundCaseItem = z.infer<typeof adminRefundCaseItemSchema>;
+export type ListAdminRefundCasesResponse = z.infer<
+  typeof listAdminRefundCasesResponseSchema
+>;
 export type RefundCaseItem = z.infer<typeof refundCaseItemSchema>;
 export type ListRefundCasesResponse = z.infer<
   typeof listRefundCasesResponseSchema
