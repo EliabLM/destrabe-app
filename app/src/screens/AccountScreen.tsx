@@ -29,6 +29,10 @@ import type { ClientStackParamList } from '../navigation/ClientStack';
 import { authStore } from '../stores/authStore';
 
 const DELETE_FAILED = 'No pudimos eliminar la cuenta.';
+const ACTIVE_SERVICE =
+  'Tiene un servicio activo o por confirmar. Termínelo o cancélelo antes de eliminar su cuenta.';
+const PENDING_REFUND =
+  'Tiene una devolución pendiente. Necesitamos su teléfono para acordar cómo entregársela. Podrá eliminar su cuenta cuando esté hecha.';
 
 function openLegal(slug: LegalDocSlug) {
   const base = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -88,9 +92,9 @@ export default function AccountScreen() {
   const vehicle = useVehicle(isOperator);
   const navigation =
     useNavigation<NativeStackNavigationProp<ClientStackParamList>>();
-  const [dialog, setDialog] = useState<'logout' | 'delete' | 'active' | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    'logout' | 'delete' | 'active' | 'refund' | null
+  >(null);
   const [deleting, setDeleting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -104,9 +108,13 @@ export default function AccountScreen() {
       await deleteAccount();
       await authStore.getState().clearLocalSession();
     } catch (err: unknown) {
-      const { response } = (err ?? {}) as { response?: { status?: number } };
+      const { response } = (err ?? {}) as {
+        response?: { status?: number; data?: { code?: string } };
+      };
       if (response?.status === 409) {
-        setDialog('active');
+        setDialog(
+          response.data?.code === 'PENDING_REFUND' ? 'refund' : 'active',
+        );
       } else {
         setFailure(
           response
@@ -234,9 +242,9 @@ export default function AccountScreen() {
         onCancel={close}
       />
       <AlertDialog
-        visible={dialog === 'active'}
+        visible={dialog === 'active' || dialog === 'refund'}
         title="Todavía no puede eliminar su cuenta"
-        description="Tiene un servicio activo o por confirmar. Termínelo o cancélelo antes de eliminar su cuenta."
+        description={dialog === 'refund' ? PENDING_REFUND : ACTIVE_SERVICE}
         confirmLabel="Entendido"
         onConfirm={close}
       />
