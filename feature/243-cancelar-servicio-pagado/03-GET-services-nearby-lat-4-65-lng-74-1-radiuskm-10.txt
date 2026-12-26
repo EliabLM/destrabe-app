@@ -1,0 +1,19 @@
+GET /services/nearby?lat=4.65&lng=-74.1&radiusKm=10
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: [
+  {
+    "id": "cmy3o3jin0004wtwgzy22ws2a",
+    "type": "BREAKDOWN",
+    "status": "PENDING",
+    "description": "Solicitud de prueba",
+    "originLat": 4.65,
+    "originLng": -74.1,
+    "destLat": null,
+    "destLng": null,
+    "expiresAt": "2026-12-27T00:14:44.105Z",
+    "createdAt": "2026-12-26T00:14:44.111Z",
+    "updatedAt": "2026-12-26T00:14:44.111Z",
+    "quoteCount": 0
+  }
+]
