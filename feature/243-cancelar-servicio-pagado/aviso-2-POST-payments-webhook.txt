@@ -1,0 +1,10 @@
+POST /payments/webhook (cabecera x-webhook-token: ***)
+Estado: 200
+Enviado: {
+  "reference": "reserva-4d9c4434-dfde-4587-b04e-36412ad03eba",
+  "transactionId": "verificar-reserva-4d9c4434-dfde-4587-b04e-36412ad03eba",
+  "amount": 20000,
+  "currency": "COP",
+  "status": "CONFIRMED"
+}
+Recibido: {"status":"APPROVED"}
