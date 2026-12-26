@@ -1,0 +1,26 @@
+POST /api/admin/refund-cases/cmy3s17j60006lswgxm716eqw/close
+Estado: 200
+Enviado: {
+  "note": "Reserva devuelta"
+}
+Recibido: {
+  "id": "cmy3s17j60006lswgxm716eqw",
+  "amount": 20000,
+  "currency": "COP",
+  "reason": "OPERATOR_CANCELLED",
+  "status": "DONE",
+  "note": "Reserva devuelta",
+  "closedBy": {
+    "id": "cmy3s111s0002hxwgkl01ywz1",
+    "name": "Operador de prueba"
+  },
+  "serviceId": "cmy3s16qi0000lswg7sbulxwm",
+  "createdAt": "2026-12-26T02:04:53.720Z",
+  "dueDate": "2026-12-30",
+  "clientPhone": "+573000000001",
+  "reference": "reserva-9f437d44-f0a2-41ff-aabe-343cfaf9bdbc",
+  "transactionId": "tx-cmy3s16qi0000lswg7sbulxwm",
+  "clientReports": 0,
+  "operatorReports": 0,
+  "closedAt": "2026-12-26T02:04:54.167Z"
+}
