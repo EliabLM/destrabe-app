@@ -202,6 +202,18 @@ const service = () =>
 const cases = () => prisma.refundCase.findMany();
 const reports = () => prisma.noShowReport.findMany();
 
+const NOT_REPORTABLE = {
+  error: 'Only an active service can be reported',
+  code: 'NOT_REPORTABLE',
+};
+
+async function expectNotReportable() {
+  for (const res of [await preview('client-1'), await report()]) {
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual(NOT_REPORTABLE);
+  }
+}
+
 async function expectUntouched(status = 'ACTIVE') {
   expect((await service()).status).toBe(status);
   expect(await cases()).toEqual([]);
@@ -311,30 +323,28 @@ describe('quién puede reportar y en qué estado (#245)', () => {
     expect((await report('client-1', 'nope')).status).toBe(404);
   });
 
-  it('un servicio por confirmar responde 409', async () => {
+  it('un servicio por confirmar responde 409 NOT_REPORTABLE (#279)', async () => {
     const t0 = new Date();
     await awaitingService(t0);
     at(t0.getTime() + 60 * MINUTE);
 
-    expect((await preview('client-1')).status).toBe(409);
-    expect((await report()).status).toBe(409);
+    await expectNotReportable();
     await expectUntouched('AWAITING_PAYMENT');
   });
 
-  it('un servicio completado responde 409', async () => {
+  it('un servicio completado responde 409 NOT_REPORTABLE (#279)', async () => {
     await lateService();
     expect((await complete()).status).toBe(200);
 
-    expect((await preview('client-1')).status).toBe(409);
-    expect((await report()).status).toBe(409);
+    await expectNotReportable();
     await expectUntouched('COMPLETED');
   });
 
-  it('un servicio cancelado responde 409 y no suma otro caso', async () => {
+  it('un servicio cancelado responde 409 NOT_REPORTABLE y no suma otro caso (#279)', async () => {
     await lateService();
     expect((await cancel('op-a')).status).toBe(200);
 
-    expect((await report()).status).toBe(409);
+    await expectNotReportable();
     expect(await cases()).toHaveLength(1);
     expect(await reports()).toEqual([]);
   });

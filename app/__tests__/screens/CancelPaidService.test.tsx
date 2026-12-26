@@ -372,6 +372,19 @@ describe('Servicio pagado · reportar que no llegó', () => {
       await screen.findByText(/Todavía no puede reportar al operador\./),
     ).toBeOnTheScreen();
   });
+
+  it('si el backend dice que ya no está activo, lo explica', async () => {
+    api({ [REPORT]: [409, { code: 'NOT_REPORTABLE' }] });
+    await ask();
+
+    await press('Sí, reportar y cancelar');
+
+    expect(
+      await screen.findByText(
+        'Ya no puede reportar al operador: el servicio no está activo.',
+      ),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('Servicio cancelado después de pagar', () => {
