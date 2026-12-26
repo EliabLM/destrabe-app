@@ -19,7 +19,8 @@ Un administrador emite una invitación para un teléfono exacto, y esa persona l
 
 En la app:
 
-- **El token solo vive en la memoria de la pantalla.** Se borra tras cada intento y al salir. No se guarda en el teléfono.
+- **Al canjearlo, el token solo vive en la memoria de la pantalla.** Se borra tras cada intento y al salir. No se guarda en el teléfono.
+- **El administrador la emite en la pestaña Invitaciones** y le envía el código al operador por su cuenta (ADR-062).
 - **El rol cambia solo cuando `GET /api/me` lo confirma** para la misma persona. La respuesta del canje no basta.
 
 ## Consecuencias

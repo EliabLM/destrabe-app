@@ -6,7 +6,7 @@ import { OnboardingStack } from './OnboardingStack';
 import { ClientStack } from './ClientStack';
 import { OperatorTabs } from './OperatorTabs';
 import OfflineScreen from '../screens/OfflineScreen';
-import AdminScreen from '../screens/AdminScreen';
+import { AdminStack } from './AdminStack';
 
 export function RootNavigator() {
   const token = authStore((s) => s.token);
@@ -32,7 +32,7 @@ export function RootNavigator() {
   }
 
   if (user.role === 'ADMIN') {
-    return <AdminScreen />;
+    return <AdminStack />;
   }
 
   if (!profileReady) {

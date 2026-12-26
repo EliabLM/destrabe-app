@@ -45,6 +45,7 @@ describe('estados del servicio y del pago (#130)', () => {
   it('cada devolución tiene estado y motivo en español (#249)', () => {
     expect(REFUND_STATUS).toEqual({
       PENDING: { label: 'Devolución pendiente', variant: 'warning' },
+      OVERDUE: { label: 'Pasó el plazo', variant: 'danger' },
       DONE: { label: 'Devuelta', variant: 'success' },
     });
     for (const reason of refundCaseReasonSchema.options) {

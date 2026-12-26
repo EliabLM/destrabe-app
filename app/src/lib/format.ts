@@ -94,3 +94,8 @@ export function formatShortDay(value: string, now: Date = new Date()): string {
 export function timeArticle(iso: string): 'la' | 'las' {
   return new Date(iso).getHours() % 12 === 1 ? 'la' : 'las';
 }
+
+export function formatDayTime(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()} · ${formatTime(iso)}`;
+}

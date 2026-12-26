@@ -1,16 +1,8 @@
 import React from 'react';
-import {
-  render,
-  screen,
-  userEvent,
-  waitFor,
-} from '@testing-library/react-native';
-import { UserRole } from '@destrabe/shared';
+import { render, screen } from '@testing-library/react-native';
 import { RootNavigator } from '../../src/navigation/RootStack';
-import AdminScreen from '../../src/screens/AdminScreen';
 import { EnvErrorScreen } from '../../src/screens/EnvErrorScreen';
 import { authStore } from '../../src/stores/authStore';
-import { fakeApi } from '../helpers/fakeApi';
 
 describe('Arranque', () => {
   it('muestra el logo mientras se valida la sesión', async () => {
@@ -26,30 +18,6 @@ describe('Arranque', () => {
     expect(screen.getByTestId('logo-destrabe')).toBeOnTheScreen();
     expect(screen.getByText('Destrabe')).toBeOnTheScreen();
     expect(screen.getByLabelText('Abriendo Destrabe')).toBeOnTheScreen();
-  });
-});
-
-describe('Cuenta de administrador', () => {
-  it('lo manda al panel y deja cerrar sesión', async () => {
-    authStore.setState({
-      token: 'token-1',
-      user: { id: 'u1', phone: '+573001112233', role: UserRole.ADMIN },
-      hydrated: true,
-    });
-    fakeApi({ 'POST /api/auth/sign-out': [200, {}] });
-    await render(<AdminScreen />);
-
-    expect(
-      screen.getByRole('heading', { name: 'Use el panel de administración' }),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText('Las cuentas de administrador no usan la app móvil.'),
-    ).toBeOnTheScreen();
-    await userEvent.press(
-      screen.getByRole('button', { name: 'Cerrar sesión' }),
-    );
-
-    await waitFor(() => expect(authStore.getState().token).toBeNull());
   });
 });
 

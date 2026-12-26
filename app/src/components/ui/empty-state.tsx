@@ -21,6 +21,7 @@ interface EmptyStateProps {
   description?: string;
   actionLabel?: string;
   onAction?: () => void;
+  actionVariant?: React.ComponentProps<typeof Button>['variant'];
 }
 
 export function EmptyState({
@@ -30,6 +31,7 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  actionVariant,
 }: EmptyStateProps) {
   return (
     <View className="flex-1 items-center justify-center gap-3 p-6">
@@ -50,7 +52,7 @@ export function EmptyState({
         </Text>
       )}
       {actionLabel && (
-        <Button className="mt-2" onPress={onAction}>
+        <Button variant={actionVariant} className="mt-2" onPress={onAction}>
           <Text>{actionLabel}</Text>
         </Button>
       )}

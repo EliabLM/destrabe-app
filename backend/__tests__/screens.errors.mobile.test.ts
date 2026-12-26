@@ -29,15 +29,13 @@ describe('pantallas: sesión y ADMIN', () => {
     expect(code).toContain('Cerrar sesión');
     expect(code).toMatch(/\.logout\(\)/);
   });
-  it('RootStack muestra Sin conexión con Reintentar y el aviso de ADMIN', () => {
+  it('RootStack muestra Sin conexión con Reintentar y AdminStack a un ADMIN', () => {
     const root = read('navigation/RootStack.tsx');
     expect(root).toContain('sessionError');
     expect(root).toContain("'ADMIN'");
     expect(read('screens/OfflineScreen.tsx')).toContain('Reintentar');
     expect(read('screens/OfflineScreen.tsx')).toContain('Cerrar sesión');
-    expect(read('screens/AdminScreen.tsx')).toContain(
-      'Use el panel de administración',
-    );
+    expect(root).toContain('<AdminStack />');
   });
   it('CodeScreen reenvía el código con cuenta atrás', () => {
     const code = read('screens/auth/CodeScreen.tsx');

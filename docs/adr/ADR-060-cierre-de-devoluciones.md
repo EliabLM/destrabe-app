@@ -17,7 +17,7 @@ Las devoluciones se hacen a mano, por fuera de la app (ADR-055). El administrado
 - **La fecha máxima (`dueDate`) se calcula, no se guarda:** el tercer día hábil después del día de apertura en Colombia. No cuentan sábados, domingos ni festivos. `refundDueDate` está en `shared` y calcula los 19 festivos por regla: seis fijos, ocho que pasan al lunes y cinco que dependen de la Pascua. Incluye el 9 de julio (Ley 2578 de 2026).
 - **Cerrar es un cambio condicionado** (ADR-023): bloquea el pago y pasa el caso a `DONE` solo si sigue `PENDING`, con el administrador, la hora y la nota. Repetirlo responde 200 con el caso como quedó la primera vez. Ninguna ruta lo reabre.
 - **El pago pasa de `CONFIRMED` a `REFUNDED` solo si el caso es del cobro que confirmó el servicio:** su intento está `APPROVED`, o el caso no tiene intento (pagos anteriores a #234). Los casos de cobros `REFUND_PENDING` (ADR-051) no cambian el pago.
-- **La nota es opcional**, de hasta 500 caracteres. El backend no revisa si trae datos bancarios; la pantalla debe advertirlo (#251).
+- **La nota es opcional**, de hasta 500 caracteres. El backend no revisa si trae datos bancarios; la pantalla lo advierte (ADR-062).
 - **`refund` en `GET /services/:id` no cuenta los intentos con el caso `DONE`.** El intento sigue `REFUND_PENDING`.
 
 ## Consecuencias

@@ -82,6 +82,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Devoluciones: fecha máxima      | [ADR-060](./ADR-060-cierre-de-devoluciones.md)          | 3 días hábiles en Colombia, calculados en `shared`                  |
 | `app`: cancelar y reportar      | [ADR-061](./ADR-061-cancelar-y-devolucion-en-la-app.md) | La cuenta informa; la regla se consulta al tocar y al confirmar     |
 | `app`: Mis devoluciones         | [ADR-061](./ADR-061-cancelar-y-devolucion-en-la-app.md) | Los casos y la fecha máxima salen del backend                       |
+| `app`: administrador            | [ADR-062](./ADR-062-administracion-en-la-app.md)        | Devoluciones e invitaciones en la app; el caso, por 6 caracteres    |
 | Cuenta: devolución pendiente    | [ADR-057](./ADR-057-caso-por-cobro-sin-confirmar.md)    | Con una devolución pendiente la cuenta no se elimina                |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado y la hora límite salen del backend, no del navegador      |
 
