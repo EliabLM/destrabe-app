@@ -379,3 +379,121 @@ describe('los cobros anteriores reciben su caso (#246)', () => {
     expect(await cases()).toHaveLength(1);
   });
 });
+
+const deleteMe = (id: string) =>
+  request(app)
+    .delete('/api/me')
+    .set(as(id))
+    .then((res) => res);
+
+const clientUser = () =>
+  prisma.user.findUniqueOrThrow({ where: { id: 'client-1' } });
+
+describe('eliminar la cuenta con una devolución pendiente (#246)', () => {
+  it('responde 409 PENDING_REFUND y no cambia nada', async () => {
+    await chargedAfterCancel();
+
+    const res = await deleteMe('client-1');
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('PENDING_REFUND');
+    expect(await clientUser()).toMatchObject({
+      phoneNumber: CLIENT_PHONE,
+      name: 'Clara Cliente',
+      deletedAt: null,
+    });
+    expect(
+      await prisma.service.findUniqueOrThrow({ where: { id: 'svc-1' } }),
+    ).toMatchObject({ originLat: 4.65, originLng: -74.1 });
+  });
+
+  it('también si el cobro todavía no tiene caso', async () => {
+    await chargedWithoutCase();
+
+    const res = await deleteMe('client-1');
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('PENDING_REFUND');
+  });
+
+  it('con la devolución hecha se elimina', async () => {
+    await chargedAfterCancel();
+    await prisma.refundCase.updateMany({ data: { status: 'DONE' } });
+
+    expect((await deleteMe('client-1')).status).toBe(204);
+    expect((await clientUser()).phoneNumber).toBeNull();
+  });
+
+  it('un caso por cancelar un servicio pagado también lo impide, solo al cliente', async () => {
+    const payment = await acceptedService();
+    await notice(await openAttempt(payment.id));
+    const cancelled = await request(app)
+      .post('/services/svc-1/cancel')
+      .set(as('op-a'))
+      .send({ expectedRefund: 'FULL' });
+    expect(cancelled.status).toBe(200);
+
+    expect((await deleteMe('client-1')).body.code).toBe('PENDING_REFUND');
+    expect((await deleteMe('op-a')).status).toBe(204);
+  });
+
+  it('la devolución de otra persona no lo impide', async () => {
+    await chargedAfterCancel();
+    await prisma.user.create({
+      data: {
+        id: 'client-2',
+        phoneNumber: '+573000000604',
+        clientProfile: { create: {} },
+      },
+    });
+
+    expect((await deleteMe('client-2')).status).toBe(204);
+  });
+});
+
+describe('eliminar la cuenta a la vez que llega un pago tardío (#246)', () => {
+  async function released() {
+    const payment = await acceptedService();
+    const reference = await openAttempt(payment.id);
+    await releaseOverdueServices(afterDeadline(payment.dueAt));
+    return { payment, reference };
+  }
+
+  it('si el cobro va primero, el borrado espera y responde 409', async () => {
+    const { payment, reference } = await released();
+    const release = await holdRow(
+      (tx) =>
+        tx.$queryRaw`SELECT id FROM "Payment" WHERE id = ${payment.id} FOR UPDATE`,
+    );
+
+    const [charge, deletion] = await race(
+      () => notice(reference),
+      () => deleteMe('client-1'),
+      release,
+    );
+
+    expect(charge.body.status).toBe('REFUND_PENDING');
+    expect(deletion.status).toBe(409);
+    expect(deletion.body.code).toBe('PENDING_REFUND');
+    expect((await clientUser()).phoneNumber).toBe(CLIENT_PHONE);
+    expect(await cases()).toHaveLength(1);
+  });
+
+  it('si el borrado va primero, el cobro espera y abre su caso', async () => {
+    const { reference } = await released();
+    const release = await holdRow(
+      (tx) =>
+        tx.$queryRaw`SELECT id FROM "Service" WHERE id = 'svc-1' FOR UPDATE`,
+    );
+
+    const [deletion, charge] = await race(
+      () => deleteMe('client-1'),
+      () => notice(reference),
+      release,
+    );
+
+    expect(deletion.status).toBe(204);
+    expect(charge.body.status).toBe('REFUND_PENDING');
+    expect(await cases()).toHaveLength(1);
+  });
+});

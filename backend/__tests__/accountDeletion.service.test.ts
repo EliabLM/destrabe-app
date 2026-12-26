@@ -4,6 +4,7 @@ const tx = vi.hoisted(() => ({
   $queryRaw: vi.fn(),
   user: { findUnique: vi.fn(), update: vi.fn() },
   service: { count: vi.fn(), updateMany: vi.fn() },
+  payment: { count: vi.fn() },
   clientProfile: { findUnique: vi.fn() },
   operatorProfile: { findUnique: vi.fn(), update: vi.fn() },
   session: { deleteMany: vi.fn() },
@@ -18,6 +19,7 @@ vi.mock('../src/lib/prisma', () => ({
 import {
   ActiveServiceError,
   deleteAccount,
+  PendingRefundError,
 } from '../src/services/accountDeletion';
 
 beforeEach(() => {
@@ -30,6 +32,7 @@ beforeEach(() => {
   tx.clientProfile.findUnique.mockResolvedValue({ id: 'c1' });
   tx.operatorProfile.findUnique.mockResolvedValue({ id: 'o1' });
   tx.service.count.mockResolvedValue(0);
+  tx.payment.count.mockResolvedValue(0);
 });
 
 describe('deleteAccount', () => {
@@ -119,6 +122,23 @@ describe('deleteAccount', () => {
     );
     expect(tx.user.update).not.toHaveBeenCalled();
     expect(tx.session.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('con una devolución pendiente no cambia nada (#246)', async () => {
+    tx.payment.count.mockResolvedValue(1);
+    await expect(deleteAccount('u1')).rejects.toBeInstanceOf(
+      PendingRefundError,
+    );
+    expect(tx.service.updateMany).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(tx.session.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('sin perfil de cliente no busca devoluciones (#246)', async () => {
+    tx.clientProfile.findUnique.mockResolvedValue(null);
+    await deleteAccount('u1');
+    expect(tx.payment.count).not.toHaveBeenCalled();
+    expect(tx.user.update).toHaveBeenCalled();
   });
 
   it('una cuenta ya borrada no hace nada', async () => {
