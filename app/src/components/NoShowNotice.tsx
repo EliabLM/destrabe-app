@@ -1,18 +1,18 @@
 import React from 'react';
-import { Linking, ScrollView } from 'react-native';
-import { CircleAlert, ExternalLink, MessageSquare } from 'lucide-react-native';
+import { ScrollView } from 'react-native';
+import { CircleAlert } from 'lucide-react-native';
 import {
   NO_SHOW_DEFAULT_ARRIVAL_MINUTES,
   NO_SHOW_MARGIN_MINUTES,
 } from '@destrabe/shared';
 import type { NoShowReport } from '../lib/apiOperatorServices';
 import { formatTime } from '../lib/format';
-import { supportUrl } from '../lib/support';
+import { supportNumber } from '../lib/support';
+import { SupportButton } from './SupportButton';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { EmptyState } from './ui/empty-state';
-import { Icon } from './ui/icon';
 import { Text } from './ui/text';
 
 function reason({ arrivalMinutes, reportableFrom }: NoShowReport) {
@@ -34,7 +34,6 @@ export function NoShowNotice({
   report,
   onClose,
 }: NoShowNoticeProps) {
-  const url = supportUrl(serviceId);
   return (
     <ScrollView contentContainerClassName="gap-3.5 p-4">
       <EmptyState
@@ -49,16 +48,12 @@ export function NoShowNotice({
         </Text>
         <Text>{reason(report)}</Text>
       </Card>
-      {url && (
+      {supportNumber() && (
         <>
           <Alert title="¿Fue un error?">
             Escríbanos por WhatsApp y cuéntenos qué pasó. Lo revisamos.
           </Alert>
-          <Button variant="outline" onPress={() => void Linking.openURL(url)}>
-            <Icon as={MessageSquare} />
-            <Text>Escribir a Destrabe</Text>
-            <Icon as={ExternalLink} size={18} />
-          </Button>
+          <SupportButton serviceId={serviceId} />
         </>
       )}
       <Button onPress={onClose}>
