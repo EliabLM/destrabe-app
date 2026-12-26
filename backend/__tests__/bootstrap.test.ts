@@ -169,6 +169,32 @@ describe('limpieza de caducados (#25)', () => {
   });
 });
 
+describe('correo de devoluciones (#248)', () => {
+  it('arranca con cualquier pasarela, cada 30 segundos, y se detiene al cerrar', async () => {
+    const stop = vi.fn().mockResolvedValue(undefined);
+    const startNotices = vi.fn(() => ({ stop }));
+    running = startServer(
+      {
+        PORT: 0,
+        NODE_ENV: 'test',
+        SERVICE_EXPIRY_SWEEP_SECONDS: 60,
+        PAYMENT_GATEWAY: 'stub',
+      },
+      undefined,
+      undefined,
+      undefined,
+      startNotices,
+    );
+    await once(running.server, 'listening');
+    expect(startNotices).toHaveBeenCalledWith(30_000);
+    expect(running.refundNotices).toBeDefined();
+
+    await running.close();
+    running = undefined;
+    expect(stop).toHaveBeenCalledOnce();
+  });
+});
+
 describe('close', () => {
   it('waits for the sweep in progress before closing the server', async () => {
     let finishSweep: () => void = () => {};
