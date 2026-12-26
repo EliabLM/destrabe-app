@@ -28,6 +28,10 @@ installShutdownHandlers(
         name: 'payment-return-checks',
         close: () => waitForBackgroundChecks(),
       },
+      {
+        name: 'refund-case-notices',
+        close: () => running.refundNotices.stop(),
+      },
     ],
     disconnectDb: () => prisma.$disconnect(),
   }),
