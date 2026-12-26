@@ -1,0 +1,9 @@
+PATCH /services/cmy3o3qoc00040cwgxb6ydw0h/status
+Estado: 409
+Enviado: {
+  "status": "CANCELLED"
+}
+Recibido: {
+  "error": "Paid services are cancelled with POST /services/:id/cancel",
+  "code": "CANCEL_CONFIRMATION_REQUIRED"
+}
