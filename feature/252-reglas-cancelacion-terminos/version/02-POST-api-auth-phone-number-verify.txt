@@ -1,0 +1,11 @@
+POST /api/auth/phone-number/verify
+Estado: 400
+Enviado: {
+  "phoneNumber": "+573000000252",
+  "code": "***",
+  "acceptedTermsVersion": "2026-12-25"
+}
+Recibido: {
+  "message": "Debe aceptar los términos de uso y el aviso de privacidad",
+  "code": "TERMS_NOT_ACCEPTED"
+}
