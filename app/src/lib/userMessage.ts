@@ -30,6 +30,8 @@ const CODE_MESSAGES: Record<string, string> = {
   PAYMENT_PENDING: 'El pago debe confirmarse antes de completar el servicio.',
   REPORT_TOO_EARLY:
     'Todavía no puede reportar al operador. Espere a la hora indicada.',
+  NOT_REPORTABLE:
+    'Ya no puede reportar al operador: el servicio no está activo.',
   PAYMENT_EXPIRED: 'Se venció el plazo para pagar la reserva.',
   ALREADY_PROCESSED: 'Este pago ya fue procesado.',
   PAYMENT_GATEWAY_ERROR:
