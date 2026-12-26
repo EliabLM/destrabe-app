@@ -4,7 +4,7 @@
 
 ## D1 — Fecha máxima
 
-Sale de `refundDueDate`, en `shared/src/businessDays.ts`. La escribió #247 para la lista del administrador; esta rama trae sus dos commits para no repetirla. Devuelve un día `AAAA-MM-DD`, no una hora: así la fecha no cambia con la zona del teléfono.
+Sale de `refundDueDate`, en `shared/src/businessDays.ts`. La escribió #247 para la lista del administrador (ADR-060) y aquí se reutiliza. Devuelve un día `AAAA-MM-DD`, no una hora: así la fecha no cambia con la zona del teléfono.
 
 ## D2 — Backend
 
