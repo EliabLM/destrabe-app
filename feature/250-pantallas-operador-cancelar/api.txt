@@ -1,0 +1,160 @@
+# Antes de cancelar: ve la ubicación exacta
+GET /services/:id (operador asignado) -> 200
+{
+  "id": "cmy3s53yd0001rdwgy1tz0vql",
+  "type": "BREAKDOWN",
+  "status": "ACTIVE",
+  "description": "Carro varado, no enciende.",
+  "photoUrl": null,
+  "originLat": 10.4236,
+  "originLng": -75.5278,
+  "originAddress": null,
+  "destLat": null,
+  "destLng": null,
+  "destAddress": null,
+  "acceptedQuoteId": "cmy3s53zf0002rdwgmt7vv8zz",
+  "assignedOperatorProfileId": "cmy3s3q3c0000plwgvw506idu",
+  "expiresAt": "2026-12-26T02:22:55.717Z",
+  "cancelledAt": null,
+  "cancelledBy": null,
+  "createdAt": "2026-12-26T02:07:55.717Z",
+  "updatedAt": "2026-12-26T02:07:56.040Z",
+  "payment": {
+    "id": "cmy3s54200003rdwg7glmtcmp",
+    "status": "CONFIRMED",
+    "amount": 95000,
+    "commission": 9500,
+    "operatorAmount": 85500,
+    "dueAt": "2026-12-26T02:17:55.839Z"
+  },
+  "noShowReport": null
+}
+
+# Canceló el operador
+GET /services/:id (operador asignado) -> 200
+{
+  "id": "cmy3s53yd0001rdwgy1tz0vql",
+  "type": "BREAKDOWN",
+  "status": "CANCELLED",
+  "description": "Carro varado, no enciende.",
+  "originLat": 10.424,
+  "originLng": -75.528,
+  "destLat": null,
+  "destLng": null,
+  "expiresAt": "2026-12-26T02:22:55.717Z",
+  "createdAt": "2026-12-26T02:07:55.717Z",
+  "updatedAt": "2026-12-26T02:08:11.100Z",
+  "cancelledAt": "2026-12-26T02:08:11.099Z",
+  "cancelledBy": "OPERATOR",
+  "payment": {
+    "id": "cmy3s54200003rdwg7glmtcmp",
+    "status": "CONFIRMED",
+    "amount": 95000,
+    "commission": 9500,
+    "operatorAmount": 85500,
+    "dueAt": "2026-12-26T02:17:55.839Z"
+  },
+  "noShowReport": null
+}
+
+# Reportado por no llegar
+GET /services/:id (operador asignado) -> 200
+{
+  "id": "cmy3s5n2a000brdwgjxhb8t3y",
+  "type": "BREAKDOWN",
+  "status": "CANCELLED",
+  "description": "Batería descargada.",
+  "originLat": 10.424,
+  "originLng": -75.528,
+  "destLat": null,
+  "destLng": null,
+  "expiresAt": "2026-12-26T02:23:20.482Z",
+  "createdAt": "2026-12-26T02:08:20.482Z",
+  "updatedAt": "2026-12-26T02:08:21.221Z",
+  "cancelledAt": "2026-12-26T02:08:21.220Z",
+  "cancelledBy": "CLIENT",
+  "payment": {
+    "id": "cmy3s5n5s000drdwgbgiyp4zx",
+    "status": "CONFIRMED",
+    "amount": 95000,
+    "commission": 9500,
+    "operatorAmount": 85500,
+    "dueAt": "2026-12-26T02:18:20.608Z"
+  },
+  "noShowReport": {
+    "createdAt": "2026-12-26T02:08:21.220Z",
+    "arrivalMinutes": 25,
+    "reportableFrom": "2026-12-26T02:07:21.169Z"
+  }
+}
+
+# Lista del operador con los tres cancelados
+GET /api/operator/services?limit=3 -> 200
+{
+  "items": [
+    {
+      "id": "cmy3s5n2a000brdwgjxhb8t3y",
+      "type": "BREAKDOWN",
+      "status": "CANCELLED",
+      "originLat": 10.424,
+      "originLng": -75.528,
+      "originAddress": null,
+      "destLat": null,
+      "destLng": null,
+      "destAddress": null,
+      "description": "Batería descargada.",
+      "payment": {
+        "status": "CONFIRMED",
+        "amount": 95000
+      },
+      "createdAt": "2026-12-26T02:08:20.482Z",
+      "client": {
+        "name": null,
+        "phoneNumber": null
+      }
+    },
+    {
+      "id": "cmy3s5gyb0006rdwgcitwcp20",
+      "type": "BREAKDOWN",
+      "status": "CANCELLED",
+      "originLat": 10.424,
+      "originLng": -75.528,
+      "originAddress": null,
+      "destLat": null,
+      "destLng": null,
+      "destAddress": null,
+      "description": "Llanta pinchada.",
+      "payment": {
+        "status": "CONFIRMED",
+        "amount": 95000
+      },
+      "createdAt": "2026-12-26T02:08:12.563Z",
+      "client": {
+        "name": null,
+        "phoneNumber": null
+      }
+    },
+    {
+      "id": "cmy3s53yd0001rdwgy1tz0vql",
+      "type": "BREAKDOWN",
+      "status": "CANCELLED",
+      "originLat": 10.424,
+      "originLng": -75.528,
+      "originAddress": null,
+      "destLat": null,
+      "destLng": null,
+      "destAddress": null,
+      "description": "Carro varado, no enciende.",
+      "payment": {
+        "status": "CONFIRMED",
+        "amount": 95000
+      },
+      "createdAt": "2026-12-26T02:07:55.717Z",
+      "client": {
+        "name": null,
+        "phoneNumber": null
+      }
+    }
+  ],
+  "nextCursor": null
+}
