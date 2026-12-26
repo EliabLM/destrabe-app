@@ -11,6 +11,14 @@ const TEST_DEFAULTS = {
   PAYMENT_WEBHOOK_TOKEN: 'test-webhook-token',
 } as const;
 
+const blankAsAbsent = (value: unknown) =>
+  typeof value === 'string' && !value.trim() ? undefined : value;
+
+const optionalEmail = z.preprocess(
+  blankAsAbsent,
+  z.string().trim().pipe(z.email()).optional(),
+);
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -34,6 +42,9 @@ const envSchema = z.object({
   WOMPI_INTEGRITY_SECRET: z.string().trim().optional(),
   WOMPI_EVENTS_SECRET: z.string().trim().optional(),
   WOMPI_PRIVATE_KEY: z.string().trim().optional(),
+  RESEND_API_KEY: z.preprocess(blankAsAbsent, z.string().trim().optional()),
+  REFUND_NOTICE_FROM: optionalEmail,
+  REFUND_NOTICE_TO: optionalEmail,
   CORS_ORIGIN: z.string().default('*'),
   TRUST_PROXY: z.string().trim().min(1).default('loopback,uniquelocal'),
   SMS_LIMIT_PHONE_15MIN: z.coerce.number().int().positive().default(3),
@@ -175,6 +186,14 @@ export function parseEnv(
         nodeEnv +
         ' environment. Set PAYMENT_WEBHOOK_TOKEN in your .env file.',
     );
+  }
+
+  if (parsed.RESEND_API_KEY) {
+    for (const name of ['REFUND_NOTICE_FROM', 'REFUND_NOTICE_TO'] as const) {
+      if (!parsed[name]) {
+        throw new Error(`${name} is required when RESEND_API_KEY is set`);
+      }
+    }
   }
 
   if (parsed.OTP_TEST_NUMBERS.length > 0 && !parsed.OTP_TEST_CODE) {

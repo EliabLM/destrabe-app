@@ -15,7 +15,7 @@ Tabla `RefundCaseNotice`: `refundCaseId` (clave primaria, `Restrict` a `RefundCa
 `sendRefundCaseNotices({ clock, signal })`, una pasada:
 
 1. Lee hasta 20 casos `PENDING` sin fila de aviso, o con `sentAt` nulo, `nextAttemptAt` vencido y menos de 6 intentos, del más antiguo al más nuevo.
-2. Toma cada caso con un `INSERT … ON CONFLICT DO UPDATE … WHERE` que suma el intento y fija el siguiente. Si no devuelve fila, otra pasada lo tomó.
+2. Toma cada caso escribiendo el intento y la hora del siguiente: la primera vez crea la fila (la clave primaria deja pasar a una sola pasada) y después la actualiza solo si el conteo no cambió. Si no escribe nada, otra pasada lo tomó.
 3. Envía. Si sale bien, fija `sentAt`. Si falla, deja `refund_case_notice_failed` en el log; en el último intento, `refund_case_notice_gave_up`.
 
 El intento se cuenta antes de enviar: si el proceso muere a mitad, el caso se reintenta y la clave de idempotencia evita el segundo correo. Las esperas suman menos de 24 horas para no salir de esa ventana.
