@@ -333,9 +333,6 @@ servicesRouter.get('/:id', async (req, res, next) => {
           return res.json({
             ...toOperatorPreview(service),
             payment: service.payment,
-            cancelledAt: service.cancelledAt,
-            cancelledBy: service.cancelledBy,
-            noShowReport: service.noShowReport,
           });
         }
         const {
