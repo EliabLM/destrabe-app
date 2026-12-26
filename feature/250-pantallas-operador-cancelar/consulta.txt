@@ -1,0 +1,20 @@
+# canceló el operador
+ servicio  | cancelo  |    motivo_caso     | devolucion | reportado |   pago    
+-----------+----------+--------------------+------------+-----------+-----------
+ CANCELLED | OPERATOR | OPERATOR_CANCELLED |       9500 | f         | CONFIRMED
+(1 row)
+
+
+# canceló el cliente
+ servicio  | cancelo |   motivo_caso    | devolucion | reportado |   pago    
+-----------+---------+------------------+------------+-----------+-----------
+ CANCELLED | CLIENT  | CLIENT_CANCELLED |       9500 | f         | CONFIRMED
+(1 row)
+
+
+# reportado
+ servicio  | cancelo |   motivo_caso    | devolucion | reportado |   pago    
+-----------+---------+------------------+------------+-----------+-----------
+ CANCELLED | CLIENT  | OPERATOR_NO_SHOW |       9500 | t         | CONFIRMED
+(1 row)
+
