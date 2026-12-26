@@ -1,0 +1,6 @@
+select s.status, s."cancelledBy", r."createdAt" = s."cancelledAt" as misma_hora, r."operatorProfileId" = s."assignedOperatorProfileId" as operador_ok, r."clientProfileId" = s."clientProfileId" as cliente_ok, c.reason, c.status as caso, c.amount, p.status as pago from "Service" s join "NoShowReport" r on r."serviceId" = s.id join "Payment" p on p."serviceId" = s.id join "RefundCase" c on c."paymentId" = p.id where s.id = 'cmy3p8x8200000cwgsu7wg9al';
+
+  status   | cancelledBy | misma_hora | operador_ok | cliente_ok |      reason      |  caso   | amount |   pago    
+-----------+-------------+------------+-------------+------------+------------------+---------+--------+-----------
+ CANCELLED | CLIENT      | t          | t           | t          | OPERATOR_NO_SHOW | PENDING |  20000 | CONFIRMED
+(1 row)
