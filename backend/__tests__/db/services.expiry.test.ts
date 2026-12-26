@@ -8,6 +8,7 @@ import {
   beforeEach,
   afterAll,
 } from 'vitest';
+import type { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
@@ -76,6 +77,7 @@ type Agent = ReturnType<typeof request.agent>;
 const CLIENT_PHONE = '+573001110001';
 const OPERATOR_A_PHONE = '+573001110002';
 const OPERATOR_B_PHONE = '+573001110003';
+const OPEN_ORIGIN_INDEX = 'Service_open_origin_geog_idx';
 const ORIGIN = { lat: 10.391049, lng: -75.479426 };
 
 async function authenticateAs(
@@ -128,6 +130,52 @@ async function seedService(status: ServiceStatus, expiresInMs: number) {
       expiresAt: new Date(Date.now() + expiresInMs),
     },
   });
+}
+
+async function seedManyServices(open: number, closed: number) {
+  const user = await prisma.user.create({
+    data: { phoneNumber: '+573009800001' },
+  });
+  const client = await prisma.clientProfile.create({
+    data: { userId: user.id },
+  });
+  await prisma.service.createMany({
+    data: Array.from({ length: open + closed }, (_, i) => ({
+      clientProfileId: client.id,
+      type: ServiceType.BREAKDOWN,
+      status: i < open ? ServiceStatus.PENDING : ServiceStatus.COMPLETED,
+      originLat: ORIGIN.lat + (i % 50) * 0.0001,
+      originLng: ORIGIN.lng,
+      expiresAt: new Date(Date.now() + 15 * 60_000),
+    })),
+  });
+}
+
+async function explainNearby(tx: Prisma.TransactionClient) {
+  const plan = await tx.$queryRaw<Array<{ 'QUERY PLAN': string }>>`
+    EXPLAIN
+    SELECT s.id FROM "Service" s
+    WHERE ${shownOriginWithin(ORIGIN, 5000)}
+      AND s.status IN ('PENDING'::"ServiceStatus", 'QUOTED'::"ServiceStatus")
+      AND s."expiresAt" > NOW()
+  `;
+  return plan.map((row) => row['QUERY PLAN']).join('\n');
+}
+
+async function explainWithoutOtherIndexes(tx: Prisma.TransactionClient) {
+  const others = await tx.$queryRaw<Array<{ name: string }>>`
+    SELECT indexrelid::regclass::text AS name FROM pg_index
+    WHERE indrelid = '"Service"'::regclass
+      AND NOT indisprimary
+      AND indexrelid IS DISTINCT FROM to_regclass(${`"${OPEN_ORIGIN_INDEX}"`})
+  `;
+  await tx.$executeRawUnsafe('SAVEPOINT all_indexes');
+  for (const { name } of others) {
+    await tx.$executeRawUnsafe(`DROP INDEX ${name}`);
+  }
+  const plan = await explainNearby(tx);
+  await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT all_indexes');
+  return plan;
 }
 
 async function statusOf(id: string) {
@@ -227,19 +275,35 @@ describe('DCC-07 — /services/nearby con varias ofertas', () => {
     expect(res.body).toHaveLength(0);
   });
 
-  it('la consulta puede usar el índice parcial de servicios abiertos', async () => {
-    await seedService(ServiceStatus.PENDING, 15 * 60_000);
-    const plan = await prisma.$transaction(async (tx) => {
-      await tx.$executeRawUnsafe('SET LOCAL enable_seqscan = off');
-      return tx.$queryRaw<Array<{ 'QUERY PLAN': string }>>`
-        EXPLAIN
-        SELECT s.id FROM "Service" s
-        WHERE ${shownOriginWithin(ORIGIN, 5000)}
-          AND s.status IN ('PENDING'::"ServiceStatus", 'QUOTED'::"ServiceStatus")
-          AND s."expiresAt" > NOW()
-      `;
-    });
-    const text = plan.map((row) => row['QUERY PLAN']).join('\n');
-    expect(text).toContain('Service_open_origin_geog_idx');
+  it.each([
+    { open: 0, closed: 0, analyze: false },
+    { open: 0, closed: 0, analyze: true },
+    { open: 1, closed: 0, analyze: false },
+    { open: 1, closed: 0, analyze: true },
+    { open: 5, closed: 1000, analyze: false },
+    { open: 5, closed: 1000, analyze: true },
+    { open: 1000, closed: 5, analyze: false },
+    { open: 1000, closed: 5, analyze: true },
+  ])(
+    'la consulta puede usar el índice parcial con $open abiertos, $closed cerrados y ANALYZE $analyze',
+    async ({ open, closed, analyze }) => {
+      await seedManyServices(open, closed);
+      const plan = await prisma.$transaction(async (tx) => {
+        if (analyze) await tx.$executeRawUnsafe('ANALYZE "Service"');
+        await tx.$executeRawUnsafe('SET LOCAL enable_seqscan = off');
+        return explainWithoutOtherIndexes(tx);
+      });
+      expect(plan).toContain(OPEN_ORIGIN_INDEX);
+    },
+  );
+
+  it('el índice parcial cubre solo los servicios PENDING y QUOTED', async () => {
+    const [index] = await prisma.$queryRaw<Array<{ predicate: string }>>`
+      SELECT pg_get_expr(indpred, indrelid) AS predicate FROM pg_index
+      WHERE indexrelid = to_regclass(${`"${OPEN_ORIGIN_INDEX}"`})
+    `;
+    expect(index?.predicate).toBe(
+      `(status = ANY (ARRAY['PENDING'::"ServiceStatus", 'QUOTED'::"ServiceStatus"]))`,
+    );
   });
 });
