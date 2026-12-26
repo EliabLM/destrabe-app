@@ -1,0 +1,6 @@
+select c.id, c.reason, c.status, n.attempts, n."sentAt" is not null as avisado from "RefundCase" c left join "RefundCaseNotice" n on n."refundCaseId"=c.id where c.id='cmy3oz1790004bywgkbrisa96';
+
+            id             |       reason       | status  | attempts | avisado 
+---------------------------+--------------------+---------+----------+---------
+ cmy3oz1790004bywgkbrisa96 | OPERATOR_CANCELLED | PENDING |        1 | t
+(1 row)
