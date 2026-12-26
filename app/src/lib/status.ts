@@ -27,6 +27,7 @@ export const PAYMENT_STATUS = {
 
 export const REFUND_STATUS = {
   PENDING: { label: 'Devolución pendiente', variant: 'warning' },
+  OVERDUE: { label: 'Pasó el plazo', variant: 'danger' },
   DONE: { label: 'Devuelta', variant: 'success' },
 } as const satisfies Record<string, StatusStyle>;
 
