@@ -29,7 +29,7 @@ Hay un `Payment` por servicio y conserva su `id` al reintentar y al aceptar otra
 - Los pagos anteriores a #234 no tienen intentos. La migración no los inventa.
 - La imagen anterior no cierra intentos al cancelar o liberar. Si se vuelve a ella y luego a esta, un intento de otra aceptación que siga abierto confirma solo si su valor es el de la reserva actual.
 - El cliente ve en `GET /services/:id` un campo `refund` con la suma en pesos de los cobros `REFUND_PENDING` y si todos llegaron después de la hora límite (#238). Compara la fecha del intento con el `dueAt` actual, no el motivo: tras el barrido el motivo es `SERVICE_CHANGED`. Si el cliente ya aceptó otra cotización, la hora límite es la nueva y el aviso deja de decir que llegó tarde. Un cobro en otra moneda no aparece. El operador no recibe el campo.
-- Nada gestiona todavía la devolución: es de #228.
+- Una cancelación con devolución de un servicio pagado no usa `REFUND_PENDING`: abre un caso de devolución (`RefundCase`, ADR-055) y deja el intento `APPROVED`. Los casos de los cobros `REFUND_PENDING`, la lista y el cierre son de #246 y #247.
 
 ## Alternativas descartadas
 

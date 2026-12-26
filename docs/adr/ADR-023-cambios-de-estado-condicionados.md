@@ -1,8 +1,8 @@
 # ADR-023: cada cambio de estado exige el estado de origen
 
-**Fecha:** 6 de diciembre de 2026 (#16, #81, #23, #169); ampliado el 25 de diciembre de 2026 (#231) y el 26 de diciembre de 2026 (#233, #234)
+**Fecha:** 6 de diciembre de 2026 (#16, #81, #23, #169); ampliado el 25 de diciembre de 2026 (#231, #243) y el 26 de diciembre de 2026 (#233, #234)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/routes/services.routes.ts`, `backend/src/routes/quotes.routes.ts`, `backend/src/routes/payments.routes.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/services/serviceRelease.ts` y `backend/src/services/serviceMachine.ts`
+**Aplica a:** `backend/src/routes/services.routes.ts`, `backend/src/routes/quotes.routes.ts`, `backend/src/routes/payments.routes.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/services/serviceRelease.ts`, `backend/src/services/paidCancellation.ts` y `backend/src/services/serviceMachine.ts`
 
 ## Contexto
 
@@ -21,7 +21,7 @@ Desde #231 (ADR-048) aceptar una cotización ya no activa el servicio. Lo deja p
 - **Al cancelar un servicio por confirmar, el pago se escribe antes que el servicio.** El pago `PENDING` o `FAILED` pasa a `FAILED`, así su fila queda bloqueada y una confirmación simultánea espera. Si la confirmación llegó primero, la cancelación responde 409. Solo cancela el cliente dueño, sin flag.
 - **Reabrir un pago rechazado bloquea primero su fila** (`FOR UPDATE`) y solo lo reabre si el servicio sigue por confirmar. Así se ordena con la cancelación sobre la misma fila.
 - **Liberar un servicio por confirmar (ADR-050) pasa `AWAITING_PAYMENT → QUOTED` o `→ PENDING`.** Es de `system` (el barrido) y de `OPERATOR` (el retiro). `PATCH /services/:id/status` no le deja al operador otro destino que `COMPLETED`, así que solo se llega por esas dos vías. Bloquea el pago antes que el servicio, como cancelar.
-- **Un servicio `ACTIVE` ya está pagado y no se cancela.** Cancelar después de pagar es del spec #228.
+- **Un servicio `ACTIVE` se cancela solo con `POST /services/:id/cancel` (ADR-055).** Bloquea cuentas, pago y servicio, en ese orden, y escribe `ACTIVE → CANCELLED` con el estado de origen. `PATCH /services/:id/status` responde 409 `CANCEL_CONFIRMATION_REQUIRED`.
 - **El webhook y la simulación aplican el resultado con la misma función**, `applyNotice`. Un webhook repetido responde el estado del intento sin cambiar nada.
 
 ## Consecuencias
