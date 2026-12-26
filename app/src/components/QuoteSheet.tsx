@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Route, Wrench } from 'lucide-react-native';
 import {
+  NO_SHOW_MARGIN_MINUTES,
   QUOTE_AMOUNT_MAX_COP,
   QUOTE_AMOUNT_MIN_COP,
   QUOTE_ARRIVAL_MAX_MINUTES,
@@ -177,7 +178,7 @@ export function QuoteSheet({
         {!rangeError && <Estimate amount={validAmount} />}
         <Input
           label="Minutos estimados de llegada *"
-          help={`Entre ${QUOTE_ARRIVAL_MIN_MINUTES} y ${QUOTE_ARRIVAL_MAX_MINUTES}, desde que el cliente paga la reserva. Si no llega, el cliente podrá reportarlo 15 minutos después de ese tiempo.`}
+          help={`Entre ${QUOTE_ARRIVAL_MIN_MINUTES} y ${QUOTE_ARRIVAL_MAX_MINUTES}, desde que el cliente paga la reserva. Si no llega, el cliente podrá reportarlo ${NO_SHOW_MARGIN_MINUTES} minutos después de ese tiempo.`}
           error={arrivalError}
           value={minutes}
           onChangeText={(text) => setMinutes(digitsOnly(text).slice(0, 4))}
