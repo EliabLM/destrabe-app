@@ -1,0 +1,7 @@
+POST /services/cmy3p8x8200000cwgsu7wg9al/no-show
+Estado: 409
+Enviado: (sin cuerpo)
+Recibido: {
+  "error": "Only an active service can be cancelled this way",
+  "code": "INVALID_TRANSITION"
+}
