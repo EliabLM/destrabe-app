@@ -4,6 +4,7 @@ const TOKEN_KEY = 'destrabe.token';
 const USER_ID_KEY = 'destrabe.userId';
 const FEATURES_KEY = 'destrabe.features';
 const WELCOMED_KEY = 'destrabe.welcomed';
+const SEEN_CANCELLATION_KEY = 'destrabe.seenCancellation';
 
 export const secureStorage = {
   async getToken(): Promise<string | null> {
@@ -62,6 +63,18 @@ export const secureStorage = {
 
   async setWelcomed(userId: string): Promise<void> {
     await SecureStore.setItemAsync(`${WELCOMED_KEY}.${userId}`, '1');
+  },
+
+  async getSeenCancellation(): Promise<string | null> {
+    try {
+      return await SecureStore.getItemAsync(SEEN_CANCELLATION_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  async setSeenCancellation(serviceId: string): Promise<void> {
+    await SecureStore.setItemAsync(SEEN_CANCELLATION_KEY, serviceId);
   },
 
   async clearAll(): Promise<void> {

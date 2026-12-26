@@ -1,9 +1,16 @@
 import type { OperatorServiceItem } from '@destrabe/shared';
 import type { ServiceItem } from '../stores/servicesStore';
 import { getMe } from './apiMe';
-import { listOperatorServices } from './apiOperatorServices';
-import { getService } from './apiServices';
+import {
+  getAssignedService,
+  listOperatorServices,
+  type AssignedService,
+} from './apiOperatorServices';
 import { distanceKm } from './location';
+import { secureStorage } from './secureStorage';
+import { serverNow } from './serverClock';
+
+const NOTICE_MS = 24 * 60 * 60 * 1000;
 
 export interface Active {
   service: OperatorServiceItem;
@@ -11,7 +18,23 @@ export interface Active {
   distanceKm: number | null;
 }
 
-export type Ending = 'released' | 'cancelled';
+type CancelledService = Pick<
+  AssignedService,
+  'id' | 'type' | 'createdAt' | 'noShowReport'
+>;
+
+export type Ending =
+  | { kind: 'released' | 'completed' }
+  | {
+      kind:
+        | 'unpaidCancelled'
+        | 'operatorCancelled'
+        | 'clientCancelled'
+        | 'reported';
+      service: CancelledService;
+    };
+
+export type Current = Active | Ending | null;
 
 async function distanceTo(service: OperatorServiceItem) {
   const profile = await getMe().then(
@@ -27,38 +50,70 @@ async function distanceTo(service: OperatorServiceItem) {
   );
 }
 
-export async function loadActive(): Promise<Active | null> {
+function endingOf(service: AssignedService): Ending {
+  if (service.noShowReport) return { kind: 'reported', service };
+  if (service.cancelledBy === 'OPERATOR') {
+    return { kind: 'operatorCancelled', service };
+  }
+  return {
+    kind: service.cancelledBy ? 'clientCancelled' : 'unpaidCancelled',
+    service,
+  };
+}
+
+async function unseenCancellation(
+  services: OperatorServiceItem[],
+): Promise<Ending | null> {
+  const last = services.find(
+    ({ status, payment }) =>
+      status === 'CANCELLED' &&
+      (payment?.status === 'CONFIRMED' || payment?.status === 'REFUNDED'),
+  );
+  if (!last || (await secureStorage.getSeenCancellation()) === last.id) {
+    return null;
+  }
+  const service = await getAssignedService(last.id);
+  const ending = endingOf(service);
+  const recent =
+    serverNow() - Date.parse(service.cancelledAt ?? '') < NOTICE_MS;
+  const byClient =
+    ending.kind === 'clientCancelled' || ending.kind === 'reported';
+  return recent && byClient ? ending : null;
+}
+
+export async function loadActive(): Promise<Current> {
   const services = await listOperatorServices();
   const service =
     services.find((item) => item.status === 'ACTIVE') ??
     services.find((item) => item.status === 'AWAITING_PAYMENT');
-  if (!service) return null;
+  if (!service) return unseenCancellation(services);
   const [{ payment }, distance] = await Promise.all([
-    getService(service.id),
+    getAssignedService(service.id),
     service.status === 'AWAITING_PAYMENT' ? distanceTo(service) : null,
   ]);
   return { service, payment, distanceKm: distance };
 }
 
-export async function checkWaiting(
-  active: Active,
-): Promise<Active | Ending | null> {
-  let current: ServiceItem;
+export async function checkActive(active: Active): Promise<Current> {
+  const waiting = active.service.status === 'AWAITING_PAYMENT';
+  let current: AssignedService;
   try {
-    current = await getService(active.service.id);
+    current = await getAssignedService(active.service.id);
   } catch (err: unknown) {
     const status = (err as { response?: { status?: number } }).response?.status;
-    if (status === 404) return 'released';
+    if (status === 404 && waiting) return { kind: 'released' };
     throw err;
   }
   switch (current.status) {
-    case 'AWAITING_PAYMENT':
+    case active.service.status:
       return { ...active, payment: current.payment };
     case 'PENDING':
     case 'QUOTED':
-      return 'released';
+      return { kind: 'released' };
     case 'CANCELLED':
-      return 'cancelled';
+      return endingOf(current);
+    case 'COMPLETED':
+      return { kind: 'completed' };
     default:
       return loadActive();
   }
