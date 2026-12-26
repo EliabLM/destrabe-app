@@ -1,0 +1,6 @@
+GET /services/cmy3p8x8200000cwgsu7wg9al/no-show
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "reportableFrom": "2026-12-26T00:46:56.946Z"
+}
