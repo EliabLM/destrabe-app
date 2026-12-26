@@ -11,6 +11,7 @@ import {
   findParty,
   lockAccounts,
   logRefundCase,
+  NotActiveError,
   readPaidState,
   type Db,
   type PaidCancellation,
@@ -75,6 +76,12 @@ class ReportTooEarlyError extends ConflictError {
   }
 }
 
+class NotReportableError extends ConflictError {
+  constructor() {
+    super('Only an active service can be reported', 'NOT_REPORTABLE');
+  }
+}
+
 async function findReporter(
   serviceId: string,
   user: Requester,
@@ -84,7 +91,11 @@ async function findReporter(
 }
 
 async function readReportable(db: Db, serviceId: string, lock: boolean) {
-  const paid = await readPaidState(db, serviceId, lock);
+  const paid = await readPaidState(db, serviceId, lock).catch(
+    (err: unknown) => {
+      throw err instanceof NotActiveError ? new NotReportableError() : err;
+    },
+  );
   const service = await db.service.findUniqueOrThrow({
     where: { id: serviceId },
     select: {
