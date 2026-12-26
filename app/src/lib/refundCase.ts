@@ -1,14 +1,13 @@
-import type { AdminRefundCaseItem } from '@destrabe/shared';
+import type { AdminRefundCaseItem, RefundCaseReason } from '@destrabe/shared';
 import { formatCop, formatShortDay } from './format';
 import { serverNow } from './serverClock';
-import type { REFUND_STATUS } from './status';
+import { REFUND_REASON, type REFUND_STATUS } from './status';
 
-type Reason = AdminRefundCaseItem['reason'];
 type Deadline = Pick<AdminRefundCaseItem, 'status' | 'dueDate'>;
 
 const COLOMBIA_UTC_OFFSET_MS = 5 * 3_600_000;
 
-export const REFUND_REASON_SHORT: Record<Reason, string> = {
+export const REFUND_REASON_SHORT: Record<RefundCaseReason, string> = {
   OPERATOR_CANCELLED: 'El operador canceló',
   CLIENT_CANCELLED: 'El cliente canceló',
   OPERATOR_NO_SHOW: 'No llegó',
@@ -18,14 +17,9 @@ export const REFUND_REASON_SHORT: Record<Reason, string> = {
   SERVICE_CHANGED: 'El servicio cambió',
 };
 
-export const REFUND_REASON_DETAIL: Record<Reason, string> = {
-  OPERATOR_CANCELLED: 'El operador canceló',
-  CLIENT_CANCELLED: 'El cliente canceló a tiempo',
-  OPERATOR_NO_SHOW: 'El cliente reportó que el operador no llegó',
-  LATE: 'Pago que llegó después del plazo',
-  DUPLICATE: 'Pago hecho dos veces',
-  AMOUNT_MISMATCH: 'Pago por un valor distinto',
-  SERVICE_CHANGED: 'Pago que llegó cuando el servicio ya había cambiado',
+export const REFUND_REASON_DETAIL: Record<RefundCaseReason, string> = {
+  ...REFUND_REASON,
+  CLIENT_CANCELLED: 'El cliente canceló en los primeros 5 minutos',
 };
 
 export function caseNumber(id: string): string {

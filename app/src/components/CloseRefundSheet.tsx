@@ -13,6 +13,7 @@ import { Button } from './ui/button';
 import { Icon } from './ui/icon';
 import { Input } from './ui/input';
 import { Sheet } from './ui/sheet';
+import { Strong } from './ui/strong';
 import { Text } from './ui/text';
 
 interface CloseRefundSheetProps {
@@ -56,11 +57,8 @@ export function CloseRefundSheet({
       dismissible={!submitting}
     >
       <Text className="text-neutral-foreground">
-        Confirme que ya devolvió{' '}
-        <Text className="font-semibold text-neutral-foreground">
-          {refundAmount(refundCase)}
-        </Text>{' '}
-        al cliente. Esta acción no se deshace.
+        Confirme que ya devolvió <Strong>{refundAmount(refundCase)}</Strong> al
+        cliente. Esta acción no se deshace.
       </Text>
       <View className="gap-1.5">
         <Input

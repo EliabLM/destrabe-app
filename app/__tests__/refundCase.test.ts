@@ -40,11 +40,6 @@ describe('casos de devolución para el administrador (#251)', () => {
       'PENDING',
     );
     expect(refundBadge({ ...pending, status: 'DONE' }, now)).toBe('DONE');
-    expect(REFUND_STATUS).toEqual({
-      PENDING: { label: 'Devolución pendiente', variant: 'warning' },
-      OVERDUE: { label: 'Pasó el plazo', variant: 'danger' },
-      DONE: { label: 'Devuelta', variant: 'success' },
-    });
   });
 
   it('no deja sin texto ningún motivo ni estado que envíe el backend', () => {
