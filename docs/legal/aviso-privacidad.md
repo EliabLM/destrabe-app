@@ -2,7 +2,7 @@
 
 # Aviso de privacidad y política de tratamiento de datos personales
 
-Versión 2026-12-25 · Vigente desde el 25 de diciembre de 2026
+Versión 2026-12-26 · Vigente desde el 26 de diciembre de 2026
 
 > Borrador para revisión de Eliab. Los textos entre corchetes son marcadores que se deben completar.
 
@@ -19,6 +19,7 @@ Contacto: eliablopez@hotmail.com
 - Fotos que adjunta a un servicio o a su perfil de operador.
 - Datos del vehículo del operador: tipo de grúa y placa.
 - Datos del servicio y de la reserva: estado, valor, reserva, mensajes y calificaciones.
+- Datos de cancelaciones, reportes de no llegada y devoluciones: fecha, motivo, valor, estado y quién canceló o reportó.
 - Datos técnicos mínimos: dirección IP y tipo de dispositivo de sus sesiones.
 
 No pedimos datos sensibles ni datos de menores de edad. Los datos de tarjetas y de las cuentas con que paga la reserva los trata la pasarela de pagos, no Destrabe. El pago del resto del precio al operador se hace entre usted y él, y Destrabe no lo recibe ni guarda esos datos.
@@ -29,6 +30,7 @@ No pedimos datos sensibles ni datos de menores de edad. Los datos de tarjetas y 
 - Conectar a clientes con operadores de grúa cercanos y gestionar cotizaciones, servicios y el cobro de la reserva.
 - Calcular la reserva y cobrarla por la pasarela de pagos.
 - Compartir con el operador su nombre, su teléfono, las direcciones y la ubicación exacta del servicio, y con usted los datos del operador (nombre, teléfono y placa). Esto solo ocurre cuando se confirma el pago de la reserva. Antes de ese pago, el operador no ve esos datos.
+- Gestionar las devoluciones, lo que incluye llamarlo para acordar a dónde enviar el dinero.
 - Enviarle avisos sobre sus servicios.
 - Prevenir fraudes y abusos, y atender consultas, reclamos y obligaciones legales.
 
@@ -42,7 +44,7 @@ Usted tiene derecho a:
 - revocar la autorización que dio;
 - pedir prueba de la autorización y presentar quejas ante la Superintendencia de Industria y Comercio.
 
-Puede eliminar su cuenta desde la app (Cuenta → Eliminar mi cuenta). Quitamos su teléfono, nombre, foto y ubicaciones, y, de sus solicitudes, las direcciones, la descripción y la foto. Conservamos, sin datos que lo identifiquen directamente, los servicios, cotizaciones y pagos, porque son registros financieros que debemos mantener.
+Puede eliminar su cuenta desde la app (Cuenta → Eliminar mi cuenta). No puede hacerlo mientras tenga un servicio por confirmar o activo, o una devolución pendiente. Quitamos su teléfono, nombre, foto y ubicaciones, y, de sus solicitudes, las direcciones, la descripción y la foto. Conservamos, sin datos que lo identifiquen directamente, los servicios, cotizaciones y pagos, porque son registros financieros que debemos mantener.
 
 ## 5. Consultas y reclamos
 
