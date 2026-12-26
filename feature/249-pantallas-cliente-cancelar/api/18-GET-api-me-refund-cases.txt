@@ -1,0 +1,21 @@
+GET /api/me/refund-cases
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [
+    {
+      "id": "cmy3t42zy0004m5wgp27h2w1b",
+      "amount": 9500,
+      "currency": "COP",
+      "reason": "CLIENT_CANCELLED",
+      "status": "PENDING",
+      "createdAt": "2026-12-26T02:35:07.428Z",
+      "closedAt": null,
+      "serviceId": "cmy3t40e30000m5wg5dlqunes",
+      "dueDate": "2026-12-30",
+      "serviceType": "BREAKDOWN",
+      "serviceCreatedAt": "2026-12-26T02:35:04.059Z"
+    }
+  ],
+  "nextCursor": null
+}
