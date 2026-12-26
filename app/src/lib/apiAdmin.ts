@@ -30,3 +30,18 @@ export async function closeRefundCase(
   );
   return adminRefundCaseItemSchema.parse(res.data);
 }
+
+export interface IssuedInvitation {
+  token: string;
+  expiresAt: string;
+}
+
+export async function issueOperatorInvitation(
+  phoneNumber: string,
+): Promise<IssuedInvitation> {
+  const res = await api.post<IssuedInvitation>(
+    '/api/admin/operator-invitations',
+    { phoneNumber },
+  );
+  return res.data;
+}
