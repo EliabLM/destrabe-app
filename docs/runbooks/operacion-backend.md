@@ -31,6 +31,17 @@ FROM "PaymentAttempt" WHERE status = 'REFUND_PENDING' ORDER BY "updatedAt";
 
 Una línea `payment_unknown_reference` es un aviso con una referencia que no existe, con su valor y moneda: no tiene fila y hay que buscar la transacción en la pasarela.
 
+## Correo de devoluciones nuevas
+
+Cada caso de devolución pendiente genera un correo con su número (ADR-056). Para enviarlo, en Coolify: `RESEND_API_KEY`, `REFUND_NOTICE_FROM` (de un dominio verificado en Resend) y `REFUND_NOTICE_TO`. Con la llave y sin alguna de las otras dos, el contenedor no arranca y el log nombra la variable. Sin la llave, cada caso deja una línea `refund_case_notice` y cuenta como avisado: configurarla después no envía los anteriores.
+
+Una línea `refund_case_notice_failed` es un intento fallido, con el motivo; se reintenta solo. `refund_case_notice_gave_up` es un caso que agotó los 6 intentos. Corrija la causa y, para volver a intentarlo:
+
+```sql
+UPDATE "RefundCaseNotice" SET attempts = 0, "nextAttemptAt" = NOW()
+WHERE "refundCaseId" = '<número del caso>' AND "sentAt" IS NULL;
+```
+
 ## Pasarela de pago
 
 `PAYMENT_GATEWAY` elige la pasarela: `stub` (por defecto, pago simulado) o `wompi` (ADR-052). Para usar Wompi, en Coolify:
@@ -61,5 +72,5 @@ El workflow `Imagen` (`.github/workflows/build-push.yml`) publica al fusionar en
 
 - La imagen arranca con `backend/docker-entrypoint.sh`: aplica las migraciones y, si terminan bien, hace `exec node`. Node queda como PID 1 y recibe las señales.
 - Con `SIGTERM` o `SIGINT` el proceso deja de aceptar conexiones, espera las peticiones en curso, cierra los procesos de fondo registrados en `steps` (`backend/src/server.ts`), desconecta Prisma y sale con 0. Si algo falla sale con 1; si tarda más de 8 s, fuerza la salida con 1 (Docker manda `SIGKILL` a los 10 s).
-- Hoy `steps` tiene el barrido de expiración de servicios (DCC-07) y la limpieza de `Verification` y `Session` caducadas (#25, cada hora): ambos se detienen antes de cerrar la BD. Un proceso de fondo nuevo se añade ahí.
+- Hoy `steps` tiene el barrido de expiración de servicios (DCC-07), la limpieza de `Verification` y `Session` caducadas (#25, cada hora), la consulta de pagos en Wompi (ADR-053) y los avisos de devoluciones (ADR-056): todos se detienen antes de cerrar la BD. Un proceso de fondo nuevo se añade ahí.
 - La imagen declara `HEALTHCHECK` contra `/health/live` con `node` (la base slim no trae `curl` ni `wget`). El job "Imagen Docker" del CI arranca la imagen con Postgres y comprueba `/health/live`, `/health/ready`, PID 1 `node`, estado `healthy` y que `docker stop` sale con 0 en menos de 10 s con `shutdown complete` en el log.

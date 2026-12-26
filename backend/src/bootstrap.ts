@@ -11,6 +11,10 @@ import {
   PAYMENT_CHECK_EVERY_MS,
   startPaymentCheck,
 } from './jobs/paymentCheck.job';
+import {
+  REFUND_NOTICE_EVERY_MS,
+  startRefundCaseNotices,
+} from './jobs/refundCaseNotice.job';
 import type { PeriodicJob } from './jobs/periodic';
 
 export interface RunningServer {
@@ -18,6 +22,7 @@ export interface RunningServer {
   expirySweeper: ServiceExpirySweeper;
   authCleanup: AuthCleanup;
   paymentCheck: PeriodicJob;
+  refundNotices: PeriodicJob;
   close(): Promise<void>;
 }
 
@@ -34,6 +39,8 @@ export function startServer(
   startCleanup: () => AuthCleanup = () => startAuthCleanup(),
   startCheck: (intervalMs: number) => PeriodicJob = (ms) =>
     startPaymentCheck(ms),
+  startNotices: (intervalMs: number) => PeriodicJob = (ms) =>
+    startRefundCaseNotices(ms),
 ): RunningServer {
   const app = createApp();
   const server = app.listen(env.PORT, () => {
@@ -60,17 +67,20 @@ export function startServer(
     env.PAYMENT_GATEWAY === 'wompi'
       ? startCheck(PAYMENT_CHECK_EVERY_MS)
       : { stop: async () => {} };
+  const refundNotices = startNotices(REFUND_NOTICE_EVERY_MS);
 
   return {
     server,
     expirySweeper,
     authCleanup,
     paymentCheck,
+    refundNotices,
     close: async () => {
       await Promise.all([
         expirySweeper.stop(),
         authCleanup.stop(),
         paymentCheck.stop(),
+        refundNotices.stop(),
       ]);
       await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));

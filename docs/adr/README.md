@@ -74,6 +74,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | Pagos: regreso del checkout     | [ADR-053](./ADR-053-consultar-el-pago-en-wompi.md)      | La vuelta del navegador solo dispara la consulta                    |
 | Servicios: cancelar pagado      | [ADR-055](./ADR-055-cancelar-un-servicio-pagado.md)     | El backend decide la devolución y la confirma al cancelar           |
 | Devoluciones                    | [ADR-055](./ADR-055-cancelar-un-servicio-pagado.md)     | Un caso por intento; el pago sigue confirmado mientras esté abierto |
+| Devoluciones: correo            | [ADR-056](./ADR-056-correo-por-devolucion-nueva.md)     | Un proceso avisa cada caso pendiente, con reintentos y límite       |
 | Pagos: app                      | [ADR-034](./ADR-034-verificar-el-pago-en-la-app.md)     | El estado y la hora límite salen del backend, no del navegador      |
 
 ## Agregar uno

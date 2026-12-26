@@ -26,7 +26,7 @@ Un servicio activo ya tiene la reserva pagada y no se podía cancelar (ADR-023).
 - Solo esta vía escribe `cancelledAt` y `cancelledBy`. Cancelar una solicitud o un servicio por confirmar, y el barrido de vencimientos, los dejan vacíos.
 - El servicio cancelado no recibe cotizaciones: cotizar exige `PENDING` o `QUOTED`, y los cercanos solo muestran esos estados.
 - El operador que canceló sigue asignado y, con el pago `CONFIRMED`, sigue viendo los datos del cliente en el detalle (ADR-021), como en un servicio completado.
-- La lista, el cierre del caso, el paso del pago a `REFUNDED`, el correo, los casos de pagos tardíos o dobles y el bloqueo del borrado de cuenta con una devolución pendiente son de #245 a #248. Hasta entonces, borrar la cuenta tras una cancelación con caso no se impide.
+- La lista, el cierre del caso, el paso del pago a `REFUNDED`, los casos de pagos tardíos o dobles y el bloqueo del borrado de cuenta con una devolución pendiente son de #245 a #247. El correo está en el [ADR-056](./ADR-056-correo-por-devolucion-nueva.md). Hasta entonces, borrar la cuenta tras una cancelación con caso no se impide.
 
 ## Alternativas descartadas
 
