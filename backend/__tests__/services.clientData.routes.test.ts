@@ -226,6 +226,7 @@ describe('GET /services/:id: cobro por devolver (#238)', () => {
       payment: { serviceId: 'svc-1' },
       status: 'REFUND_PENDING',
       receivedCurrency: 'COP',
+      NOT: { refundCase: { is: { status: 'DONE' } } },
     });
   });
 

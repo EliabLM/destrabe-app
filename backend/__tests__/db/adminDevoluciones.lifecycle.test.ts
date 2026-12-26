@@ -487,3 +487,68 @@ describe('cerrar una devolución (#247)', () => {
     expect(await paymentStatus('a')).toBe('REFUNDED');
   });
 });
+
+const detail = (key: string, user: string) =>
+  request(app)
+    .get(`/services/svc-${key}`)
+    .set(as(user))
+    .then((res) => res);
+
+describe('después de cerrar una devolución (#247)', () => {
+  it('el detalle del cliente deja de mostrar el cobro por devolver', async () => {
+    await seedCase('a', { reason: 'LATE', attempt: 'REFUND_PENDING' });
+    await prisma.paymentAttempt.create({
+      data: {
+        paymentId: 'pay-a',
+        reference: 'ref-a-2',
+        amount: 5000,
+        status: 'REFUND_PENDING',
+        receivedAmount: 5000,
+        receivedCurrency: 'COP',
+      },
+    });
+    expect((await detail('a', 'client-1')).body.refund.amount).toBe(25000);
+
+    expect((await close('a')).status).toBe(200);
+
+    expect((await detail('a', 'client-1')).body.refund.amount).toBe(5000);
+    await prisma.paymentAttempt.delete({ where: { reference: 'ref-a-2' } });
+    expect((await detail('a', 'client-1')).body.refund).toBeNull();
+  });
+
+  it('el operador no recibe datos del cliente, pero sí el motivo', async () => {
+    await seedCase('a', { reason: 'OPERATOR_NO_SHOW' });
+    const { createdAt } = await reportNoShow('a');
+    expect((await detail('a', 'op-a')).body.originAddress).toBe('Calle 1');
+
+    expect((await close('a')).status).toBe(200);
+
+    const res = await detail('a', 'op-a');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      status: 'CANCELLED',
+      cancelledAt: OPENED.toISOString(),
+      cancelledBy: 'OPERATOR',
+      noShowReport: { createdAt: createdAt.toISOString() },
+      payment: { status: 'REFUNDED' },
+    });
+    expect(res.body).not.toHaveProperty('originAddress');
+    expect(res.body).not.toHaveProperty('client');
+  });
+
+  it('el cliente puede eliminar su cuenta', async () => {
+    await seedCase('a');
+    const remove = () =>
+      request(app)
+        .delete('/api/me')
+        .set(as('client-1'))
+        .then((res) => res);
+    const blocked = await remove();
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.code).toBe('PENDING_REFUND');
+
+    expect((await close('a')).status).toBe(200);
+
+    expect((await remove()).status).toBe(204);
+  });
+});
