@@ -1,0 +1,7 @@
+GET /api/me/refund-cases
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "items": [],
+  "nextCursor": null
+}
