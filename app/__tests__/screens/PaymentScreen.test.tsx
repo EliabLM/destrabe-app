@@ -60,7 +60,13 @@ const service = ({
 ];
 
 const api = (svc: Reply = service(), extra: Record<string, Reply> = {}) =>
-  fakeApi({ [SERVICE]: svc, [QUOTES]: [200, []], ...extra });
+  fakeApi({
+    [SERVICE]: svc,
+    [QUOTES]: [200, []],
+    'GET /services/s1/cancellation': 'pending',
+    'GET /services/s1/no-show': 'pending',
+    ...extra,
+  });
 
 const open = () =>
   render(
