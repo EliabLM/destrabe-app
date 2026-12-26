@@ -1,0 +1,9 @@
+POST /services/cmy3usm740000ulwgeizrdyre/cancel
+Estado: 409
+Enviado: {
+  "expectedRefund": "FULL"
+}
+Recibido: {
+  "error": "Only an active service can be cancelled this way",
+  "code": "INVALID_TRANSITION"
+}
