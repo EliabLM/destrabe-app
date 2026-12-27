@@ -1,4 +1,4 @@
-import { PaymentStatus, ServiceStatus } from '@destrabe/shared';
+import { PaymentStatus, ServiceStatus, UserRole } from '@destrabe/shared';
 import { isPastDeadline } from './serviceRelease';
 
 const COORD_DECIMALS = 3;
@@ -20,6 +20,30 @@ export function isOpenForQuotes(
       service.status === ServiceStatus.QUOTED) &&
     service.expiresAt.getTime() > now.getTime()
   );
+}
+
+export interface PhotoViewer {
+  role: string;
+  isOwner: boolean;
+  operatorProfileId: string | null;
+}
+
+export function canSeePhotos(
+  service: {
+    status: string;
+    expiresAt: Date;
+    assignedOperatorProfileId: string | null;
+  },
+  viewer: PhotoViewer,
+  now: Date = new Date(),
+): boolean {
+  if (viewer.isOwner || viewer.role === UserRole.ADMIN) return true;
+  if (viewer.role !== UserRole.OPERATOR) return false;
+  const assigned =
+    viewer.operatorProfileId !== null &&
+    service.assignedOperatorProfileId === viewer.operatorProfileId;
+  if (assigned) return service.status !== ServiceStatus.CANCELLED;
+  return isOpenForQuotes(service, now);
 }
 
 export interface ServicePreviewSource {

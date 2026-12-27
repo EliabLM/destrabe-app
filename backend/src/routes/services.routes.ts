@@ -54,6 +54,7 @@ import {
   toNoShowView,
 } from '../services/noShowReport';
 import { notifyClient } from '../lib/notifications';
+import { photoStorageOf } from './photos.routes';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
@@ -289,12 +290,14 @@ servicesRouter.get('/:id', async (req, res, next) => {
           },
         },
         noShowReport: { select: { createdAt: true } },
+        photos: { select: { id: true }, orderBy: { createdAt: 'asc' } },
       },
     });
 
     if (!service) {
       return res.status(404).json({ error: 'Not Found', code: 'NOT_FOUND' });
     }
+    const photos = photoStorageOf(req) ? service.photos : [];
 
     const isOwner = service.client.userId === user.id;
     const isAdmin = user.role === UserRole.ADMIN;
@@ -312,6 +315,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
       });
       return res.json({
         ...rest,
+        photos,
         operator: toClientOperatorView(assignedOperator, service.payment),
         refund: toClientRefund(refundable, service.payment?.dueAt),
         refundCases: await serviceRefundCases(serviceId),
