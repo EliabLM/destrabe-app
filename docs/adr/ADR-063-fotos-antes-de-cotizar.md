@@ -1,0 +1,26 @@
+# ADR-063: el operador ve las fotos y la distancia antes de cotizar
+
+**Fecha:** 27 de diciembre de 2026 (#284)
+**Estado:** Aceptado, pendiente de implementar en #284
+**Aplica a:** la vista previa del operador (`toOperatorPreview`), `GET /services/nearby` y `GET /services/:id`
+
+## Contexto
+
+El ADR-021 oculta la foto hasta que se paga la reserva. Así el operador cotiza sin saber si el vehículo está chocado o en un sótano, y la foto no le sirve a nadie.
+
+## Decisión
+
+- **La vista previa incluye las fotos de la solicitud**, además del tipo de vehículo, la marca y la línea, y los kilómetros. Un servicio cancelado deja de mostrar las fotos al operador.
+- **La app avisa al cliente antes de agregar una foto** que la verán los operadores cercanos, y le pide evitar personas y placas.
+- **Los kilómetros se calculan con los puntos redondeados a 3 decimales**, los mismos que ve el operador. Con los exactos, la distancia permitiría acercarse a la ubicación real.
+- Lo demás del ADR-021 sigue igual: nombre, teléfono, direcciones y ubicación exacta esperan el pago. Los puntos de referencia, también.
+
+## Consecuencias
+
+- Una foto puede mostrar una placa o una fachada aunque la app advierta. Se acepta ese riesgo a cambio de cotizaciones con mejor información.
+- Los kilómetros tienen el margen del redondeo, unos 110 metros por punto.
+
+## Alternativas descartadas
+
+- Mostrar la foto solo después del pago: llega tarde para cotizar.
+- Revisar o difuminar las fotos en el backend: agrega un proceso pesado y puede fallar.
