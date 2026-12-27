@@ -1,7 +1,7 @@
 # ADR-021: el operador ve datos aproximados hasta que se paga la reserva
 
 **Fecha:** 16 de noviembre de 2026 (#9; #16, #17, #232, #233, #247, #250 y #261 la amplían)
-**Estado:** Aceptado
+**Estado:** Aceptado. [ADR-063](./ADR-063-fotos-antes-de-cotizar.md) cambia lo que dice de la foto al implementar #284
 **Aplica a:** `backend/src/services/serviceAccess.ts`, `backend/src/services/nearbyFilter.ts`, `GET /services/nearby`, `GET /services/:id` y `GET /api/operator/services`
 
 ## Contexto

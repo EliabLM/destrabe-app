@@ -52,6 +52,8 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `app`: pestaña Activo           | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | La lista del operador no admite campos nuevos                       |
 | `app`: pestaña Activo           | [ADR-032](./ADR-032-consultas-periodicas.md)            | Por confirmar o activo consulta el detalle; el resto, al abrir      |
 | `app`: contacto                 | [ADR-059](./ADR-059-contacto-por-whatsapp.md)           | "Escribir a Destrabe" abre WhatsApp con un número configurado       |
+| Servicios: vista previa         | [ADR-063](./ADR-063-fotos-antes-de-cotizar.md)          | Fotos, vehículo y kilómetros antes de cotizar (#284)                |
+| Fotos                           | [ADR-064](./ADR-064-fotos-en-bucket-privado.md)         | Bucket privado, entregadas por la API y borradas a los 90 días      |
 | Servicios: cercanos             | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | El filtro por distancia usa la ubicación que se muestra             |
 | Servicios: vencimiento          | [ADR-024](./ADR-024-expiracion-por-barrido.md)          | Los servicios vencen con un barrido en Postgres                     |
 | Servicios: por confirmar        | [ADR-050](./ADR-050-liberar-al-operador-sin-pago.md)    | Sin la reserva pagada a tiempo, el operador queda libre             |

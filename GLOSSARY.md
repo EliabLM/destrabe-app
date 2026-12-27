@@ -18,6 +18,26 @@ _Avoid_: Conductor, proveedor, vendedor
 Pedido de grúa de un cliente que todavía recibe cotizaciones.
 _Avoid_: Orden, pedido
 
+**Varada**:
+Servicio para un vehículo que no puede seguir y necesita grúa ahora.
+_Avoid_: Emergencia, avería
+
+**Traslado**:
+Servicio para llevar un vehículo de un lugar a otro sin que esté varado.
+_Avoid_: Viaje, envío
+
+**Recogida**:
+Punto donde el operador carga el vehículo.
+_Avoid_: Origen (en los textos de la app), punto de partida
+
+**Destino**:
+Punto a donde el operador lleva el vehículo. Toda solicitud tiene uno, aunque sea aproximado.
+_Avoid_: Entrega, llegada
+
+**Punto de referencia**:
+Indicación corta que escribe el cliente para encontrar la recogida o el destino. No es una dirección.
+_Avoid_: Dirección, nota
+
 **Cotización**:
 Precio completo que un operador ofrece por una solicitud.
 _Avoid_: Oferta, puja
@@ -32,6 +52,28 @@ _Avoid_: Vencimiento (es el de la solicitud), expiración del pago
 
 **Servicio activo**:
 Servicio con la reserva pagada, que el operador va a atender o está atendiendo.
+
+## Vehículo y grúa
+
+**Vehículo**:
+Lo que el cliente necesita mover. Nunca es la grúa.
+_Avoid_: Carro (para todos los tipos)
+
+**Tipo de vehículo**:
+Una de cinco opciones: moto, automóvil, camioneta o SUV, van o microbús, y camión o bus. No son las clases del RUNT.
+_Avoid_: Clase, categoría
+
+**Marca y línea**:
+Nombre comercial del vehículo, como "Chevrolet Spark".
+_Avoid_: Modelo (en la tarjeta de propiedad es el año)
+
+**Grúa**:
+Vehículo con el que el operador presta el servicio.
+_Avoid_: Vehículo del operador
+
+**Vehículos que carga**:
+Tipos de vehículo que el operador acepta. Solo recibe solicitudes de esos tipos.
+_Avoid_: Capacidad, tipo de grúa
 
 ## Dinero
 
