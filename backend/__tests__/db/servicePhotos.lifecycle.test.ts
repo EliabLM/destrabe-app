@@ -556,3 +556,70 @@ describe('bucket caído', () => {
     expect(await prisma.servicePhoto.count()).toBe(0);
   });
 });
+
+describe('fotos en las vistas', () => {
+  const NEARBY = '/services/nearby?lat=10.391&lng=-75.479&radiusKm=5';
+
+  it('la vista previa y los cercanos indican qué fotos hay, en orden', async () => {
+    const client = await login(UserRole.CLIENT);
+    const op = await operator();
+    const serviceId = await createService(client);
+    const first = await uploadOk(client, serviceId);
+    const second = await uploadOk(client, serviceId);
+
+    const preview = await op.get(`/services/${serviceId}`);
+    expect(preview.status).toBe(200);
+    expect(preview.body.photos).toEqual([{ id: first }, { id: second }]);
+    expect(preview.body).not.toHaveProperty('photoUrl');
+
+    const nearby = await op.get(NEARBY);
+    expect(nearby.status).toBe(200);
+    expect(nearby.body).toHaveLength(1);
+    expect(nearby.body[0].photos).toEqual([{ id: first }, { id: second }]);
+  });
+
+  it('una solicitud sin fotos trae la lista vacía en los cercanos', async () => {
+    const client = await login(UserRole.CLIENT);
+    const op = await operator();
+    await createService(client);
+    const nearby = await op.get(NEARBY);
+    expect(nearby.body[0].photos).toEqual([]);
+  });
+
+  it('sin bucket, los cercanos y la vista previa no traen fotos', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    await uploadOk(client, serviceId);
+    const op = await login(UserRole.OPERATOR, null);
+
+    expect((await op.get(`/services/${serviceId}`)).body.photos).toEqual([]);
+    expect((await op.get(NEARBY)).body[0].photos).toEqual([]);
+  });
+
+  it('el operador asignado las ve antes y después del pago, y no al cancelarse', async () => {
+    const client = await login(UserRole.CLIENT);
+    const assigned = await operator();
+    const serviceId = await createService(client);
+    const photoId = await uploadOk(client, serviceId);
+    await acceptQuote(client, assigned, serviceId);
+
+    const unpaid = await assigned.get(`/services/${serviceId}`);
+    expect(unpaid.body.photos).toEqual([{ id: photoId }]);
+
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { serviceId },
+    });
+    await settleSimulatedPayment(payment.id, 'CONFIRMED');
+    const paid = await assigned.get(`/services/${serviceId}`);
+    expect(paid.body.photos).toEqual([{ id: photoId }]);
+
+    const cancel = await assigned.post(`/services/${serviceId}/cancel`).send({
+      expectedRefund: 'FULL',
+    });
+    expect(cancel.status).toBe(200);
+    expect(cancel.body.photos).toEqual([]);
+    const cancelled = await assigned.get(`/services/${serviceId}`);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.photos).toEqual([]);
+  });
+});
