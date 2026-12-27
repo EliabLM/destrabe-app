@@ -118,6 +118,73 @@ const QUERY = { lat: 4.65, lng: -74.1 };
 const FAR_LAT = 4.65 + 0.09;
 
 describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
+  it('400 sin destino en una varada y no crea el servicio', async () => {
+    const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
+
+    const res = await client.post('/services').send({
+      type: ServiceType.BREAKDOWN,
+      originLat: QUERY.lat,
+      originLng: QUERY.lng,
+    });
+
+    expect(res.status).toBe(400);
+    expect(await prisma.service.count()).toBe(0);
+  });
+
+  it('400 sin destino en un traslado', async () => {
+    const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
+
+    const res = await client.post('/services').send({
+      type: ServiceType.TRANSFER,
+      originLat: QUERY.lat,
+      originLng: QUERY.lng,
+    });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('guarda el destino de una varada', async () => {
+    const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
+
+    const res = await client.post('/services').send({
+      type: ServiceType.BREAKDOWN,
+      originLat: QUERY.lat,
+      originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
+    });
+
+    expect(res.status).toBe(201);
+    const svc = await prisma.service.findFirstOrThrow();
+    expect([svc.destLat, svc.destLng]).toEqual([4.7, -74.05]);
+  });
+
+  it('una solicitud anterior sin destino se sigue viendo', async () => {
+    const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
+    const user = await prisma.user.findFirstOrThrow({
+      where: { phoneNumber: CLIENT_PHONE },
+    });
+    const cp = await prisma.clientProfile.create({ data: { userId: user.id } });
+    const old = await prisma.service.create({
+      data: {
+        clientProfileId: cp.id,
+        type: ServiceType.BREAKDOWN,
+        status: ServiceStatus.PENDING,
+        originLat: QUERY.lat,
+        originLng: QUERY.lng,
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+    });
+
+    const list = await client.get('/services');
+    const detail = await client.get(`/services/${old.id}`);
+
+    expect(list.status).toBe(200);
+    expect(list.body.items[0]).toMatchObject({ destLat: null, destLng: null });
+    expect(detail.status).toBe(200);
+    expect(detail.body).toMatchObject({ destLat: null, destLng: null });
+  });
+
   it('201 con status PENDING + ClientProfile lazy upsert', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
 
