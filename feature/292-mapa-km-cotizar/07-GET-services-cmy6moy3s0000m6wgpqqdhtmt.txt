@@ -1,0 +1,18 @@
+GET /services/cmy6moy3s0000m6wgpqqdhtmt
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "id": "cmy6moy3s0000m6wgpqqdhtmt",
+  "type": "BREAKDOWN",
+  "status": "PENDING",
+  "description": "Prueba #292: no prende",
+  "originLat": 4.65,
+  "originLng": -74.1,
+  "destLat": 4.7,
+  "destLng": -74.05,
+  "distanceMeters": 7850,
+  "distanceKind": "STRAIGHT_LINE",
+  "expiresAt": "2026-12-28T02:13:42.072Z",
+  "createdAt": "2026-12-28T01:58:42.088Z",
+  "updatedAt": "2026-12-28T01:58:42.088Z"
+}
