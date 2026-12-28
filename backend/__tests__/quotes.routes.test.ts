@@ -228,7 +228,13 @@ describe('GET /services/:id/quotes', () => {
 
   it('dueño ve todas; operador solo las suyas; sin perfil, lista vacía', async () => {
     m.serviceFindUnique.mockResolvedValue(service('QUOTED'));
-    m.quoteFindMany.mockResolvedValue([{ id: 'q-1', amount: 95000 }]);
+    m.quoteFindMany.mockResolvedValue([
+      {
+        id: 'q-1',
+        amount: 95000,
+        operator: { truckType: 'Grúa', rating: 4, photoKey: null },
+      },
+    ]);
 
     as('client-user', 'CLIENT');
     expect((await get()).body).toMatchObject([{ id: 'q-1' }]);
@@ -248,13 +254,26 @@ describe('GET /services/:id/quotes', () => {
   it('#238: el dueño ve la reserva y el pago directo; el operador no', async () => {
     m.serviceFindUnique.mockResolvedValue(service('QUOTED'));
     m.operatorFindUnique.mockResolvedValue(operator());
-    m.quoteFindMany.mockResolvedValue([{ id: 'q-1', amount: 95000 }]);
+    m.quoteFindMany.mockResolvedValueOnce([
+      {
+        id: 'q-1',
+        amount: 95000,
+        operator: { truckType: 'Grúa', rating: 4, photoKey: 'x' },
+      },
+    ]);
 
     as('client-user', 'CLIENT');
     expect((await get()).body).toEqual([
-      { id: 'q-1', amount: 95000, commission: 9500, operatorAmount: 85500 },
+      {
+        id: 'q-1',
+        amount: 95000,
+        commission: 9500,
+        operatorAmount: 85500,
+        operator: { truckType: 'Grúa', rating: 4, hasPhoto: false },
+      },
     ]);
 
+    m.quoteFindMany.mockResolvedValue([{ id: 'q-1', amount: 95000 }]);
     as('op-user', 'OPERATOR');
     expect((await get()).body).toEqual([{ id: 'q-1', amount: 95000 }]);
   });

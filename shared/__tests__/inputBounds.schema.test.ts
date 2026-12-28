@@ -167,14 +167,13 @@ describe('esquemas de operador', () => {
     vehicleTypes: ['CAR'],
   };
 
-  it('createOperatorProfileSchema valida coordenadas, textos y photoUrl', () => {
+  it('createOperatorProfileSchema valida coordenadas y textos, e ignora photoUrl', () => {
     expect(createOperatorProfileSchema.safeParse(profile).success).toBe(true);
     for (const extra of [
       { lastLatitude: 91 },
       { lastLongitude: -181 },
       { lastLatitude: Infinity },
       { lastLongitude: NaN },
-      { photoUrl: 'http://cdn.example.com/f.jpg' },
       { truckType: 'a'.repeat(61) },
       { licensePlate: 'a'.repeat(21) },
     ]) {
@@ -182,6 +181,15 @@ describe('esquemas de operador', () => {
         createOperatorProfileSchema.safeParse({ ...profile, ...extra }).success,
       ).toBe(false);
     }
+  });
+
+  it('createOperatorProfileSchema descarta photoUrl', () => {
+    const parsed = createOperatorProfileSchema.safeParse({
+      ...profile,
+      photoUrl: 'https://cdn.example.com/f.jpg',
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).not.toHaveProperty('photoUrl');
   });
 
   it('updateLocationSchema rechaza coordenadas fuera de rango', () => {

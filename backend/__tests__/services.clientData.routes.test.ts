@@ -70,6 +70,8 @@ function svc(status: string, paymentStatus: string | null) {
     updatedAt: new Date('2026-12-25T10:00:00Z'),
     payment: paymentStatus ? payment(paymentStatus) : null,
     assignedOperator: {
+      id: 'op-a',
+      photoKey: null,
       truckType: 'Plataforma',
       licensePlate: 'ABC123',
       user: { name: 'Luis Mora', phoneNumber: '+573001230000' },
@@ -238,7 +240,11 @@ describe('GET /services/:id del cliente (#232)', () => {
     const res = await request(createApp()).get('/services/svc-1');
 
     expect(res.status).toBe(200);
-    expect(res.body.operator).toEqual({ truckType: 'Plataforma' });
+    expect(res.body.operator).toEqual({
+      id: 'op-a',
+      truckType: 'Plataforma',
+      hasPhoto: false,
+    });
     expect(res.body).not.toHaveProperty('assignedOperator');
     expect(JSON.stringify(res.body)).not.toMatch(/Luis|3001230000|ABC123/);
   });
@@ -251,6 +257,8 @@ describe('GET /services/:id del cliente (#232)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.operator).toEqual({
+      id: 'op-a',
+      hasPhoto: false,
       name: 'Luis Mora',
       truckType: 'Plataforma',
       phoneNumber: '+573001230000',
@@ -391,6 +399,7 @@ describe('GET /services/:id/quotes del cliente (#232)', () => {
     expect(m.quoteFindMany.mock.calls[0][0].include.operator.select).toEqual({
       truckType: true,
       rating: true,
+      photoKey: true,
     });
   });
 });

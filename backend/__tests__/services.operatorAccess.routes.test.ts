@@ -269,6 +269,8 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
         client: true,
         assignedOperator: {
           select: {
+            id: true,
+            photoKey: true,
             truckType: true,
             licensePlate: true,
             user: { select: { name: true, phoneNumber: true } },
