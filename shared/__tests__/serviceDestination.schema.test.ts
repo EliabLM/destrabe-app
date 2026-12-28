@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { COLOMBIA_ONLY_MESSAGE, createServiceSchema } from '../src';
 
-const pickup = { originLat: 10.391, originLng: -75.479 };
+const pickup = {
+  originLat: 10.391,
+  originLng: -75.479,
+  vehicleType: 'CAR',
+  vehicleDescription: 'Chevrolet Spark',
+};
 const dest = { destLat: 10.4, destLng: -75.5 };
 
 describe('REQ-MU-001: el destino es obligatorio', () => {

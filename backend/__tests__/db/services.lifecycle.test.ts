@@ -122,6 +122,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
 
     const res = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -135,6 +137,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
 
     const res = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.TRANSFER,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -147,6 +151,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
 
     const res = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
