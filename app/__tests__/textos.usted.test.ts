@@ -105,6 +105,20 @@ describe('textos en usted y con el vocabulario del Design', () => {
     expect(found('app/app.json', jsonTexts(config))).toEqual([]);
   });
 
+  it('los permisos de la cámara y de las fotos (app.json) están en español', () => {
+    const { plugins } = (
+      JSON.parse(read('app/app.json')) as { expo: { plugins: unknown[] } }
+    ).expo;
+    const entry = plugins.find(
+      (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker',
+    ) as [string, Record<string, unknown>] | undefined;
+    expect(entry?.[1]).toMatchObject({
+      cameraPermission: expect.stringMatching(/cámara.*vehículo/),
+      photosPermission: expect.stringMatching(/fotos.*vehículo/),
+      microphonePermission: false,
+    });
+  });
+
   it.each(files('docs/legal'))('%s', (file) => {
     expect(found(file, read(file).split('\n'))).toEqual([]);
   });
