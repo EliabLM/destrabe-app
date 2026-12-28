@@ -16,7 +16,16 @@ afterEach(() => {
   }
 });
 
-export function fakeApi(routes: Record<string, Reply>) {
+const NO_PHOTOS: Reply = [
+  200,
+  { available: false, maxPerService: 3, maxBytes: 5 * 1024 * 1024 },
+];
+
+export function fakeApi(given: Record<string, Reply>) {
+  const routes: Record<string, Reply> = {
+    'GET /api/photos': NO_PHOTOS,
+    ...given,
+  };
   const calls: string[] = [];
   const bodies: unknown[] = [];
   api.defaults.adapter = async (config) => {

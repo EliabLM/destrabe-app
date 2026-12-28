@@ -1,4 +1,5 @@
 import React from 'react';
+import { Dimensions } from 'react-native';
 import {
   act,
   fireEvent,
@@ -9,6 +10,7 @@ import {
 import { NavigationContainer } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { OperatorTabs } from '../../src/navigation/OperatorTabs';
+import { authStore } from '../../src/stores/authStore';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
 jest.mock('expo-location', () => ({
@@ -465,5 +467,79 @@ describe('Hoja de cotizar', () => {
     ).toBeVisible();
     await userEvent.press(button('Ir a Disponibilidad'));
     expect(screen.getByRole('tab', { name: 'Disponible' })).toBeSelected();
+  });
+});
+
+describe('Fotos del cliente en la vista previa', () => {
+  const withPhotos = [
+    { ...service('s1', 'BREAKDOWN', 0), photos: [{ id: 'p1' }, { id: 'p2' }] },
+    { ...service('s2', 'TRANSFER', 2), photos: [] },
+  ];
+  const width = Dimensions.get('window').width;
+
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_MAPBOX_TOKEN = 'pk.prueba';
+    gps(true);
+    authStore.setState({ token: 'token-1' });
+  });
+
+  it('muestra las miniaturas de la solicitud que las tiene y las pide con la sesión', async () => {
+    api({ [NEARBY]: [200, withPhotos] });
+    await open();
+
+    expect(await screen.findByText('Fotos del cliente')).toBeVisible();
+    expect(button('Ampliar foto 1')).toBeVisible();
+    expect(button('Ampliar foto 2')).toBeVisible();
+    expect(screen.getAllByText('Fotos del cliente')).toHaveLength(1);
+    expect(screen.getAllByTestId('photo-image')[0]!.props.source).toEqual({
+      uri: 'http://localhost:3000/services/s1/photos/p1',
+      headers: { Authorization: 'Bearer token-1' },
+    });
+  });
+
+  it('una solicitud sin fotos no muestra nada extra', async () => {
+    api();
+    await open();
+    await screen.findByText('Servicio s1');
+
+    expect(screen.queryByText('Fotos del cliente')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ampliar foto/ })).toBeNull();
+  });
+
+  it('al tocar una foto la abre a pantalla completa, con la otra a un deslizamiento', async () => {
+    api({ [NEARBY]: [200, withPhotos] });
+    await open();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'Ampliar foto 2' }),
+    );
+
+    expect(await screen.findByText('Foto del cliente · 2 de 2')).toBeVisible();
+    expect(
+      screen.getByText('Pellizque para acercar. Deslice para ver la otra.'),
+    ).toBeVisible();
+
+    fireEvent(screen.getByTestId('photo-pages'), 'momentumScrollEnd', {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 0 },
+        layoutMeasurement: { width, height: 600 },
+      },
+    });
+    expect(await screen.findByText('Foto del cliente · 1 de 2')).toBeVisible();
+
+    await userEvent.press(button('Cerrar'));
+    expect(screen.queryByText('Foto del cliente · 1 de 2')).toBeNull();
+  });
+
+  it('una foto que no carga muestra un marcador y no rompe la pantalla', async () => {
+    api({ [NEARBY]: [200, withPhotos] });
+    await open();
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'Ampliar foto 1' }),
+    );
+
+    fireEvent(screen.getAllByTestId('photo-full')[0]!, 'error');
+
+    expect(await screen.findByText('No pudimos cargar la foto.')).toBeVisible();
+    expect(button('Cerrar')).toBeVisible();
   });
 });
