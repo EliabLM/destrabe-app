@@ -1,0 +1,5 @@
+POST /services/cmy6jcj6s0004wuwgv1ntiotk/photos (cliente)
+Estado: 400
+etag: W/"57-a4ZKhvOzva1xJxQb7hp0JfScW14"
+Enviado: <image/jpeg, 15 bytes>
+Recibido: {"error":"El archivo no es una imagen JPEG, PNG o WebP válida","code":"INVALID_IMAGE"}
