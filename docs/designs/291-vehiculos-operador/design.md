@@ -13,7 +13,7 @@
 ## D3 — Backend
 
 - `backend/src/services/operatorVehicles.ts`: `receivesVehicle(types, vehicleType)` (sin tipo, siempre) y `findOperatorViewer(userId, service)`, que devuelve el id del perfil y si la solicitud le corresponde: tipo marcado o cotización propia.
-- `GET /services/nearby` agrega `(s."vehicleType" IS NULL OR s."vehicleType" = ANY(<tipos>))`. Un operador sin perfil no tiene tipos y solo ve las solicitudes sin tipo.
+- `GET /services/nearby` agrega `(s."vehicleType" IS NULL OR s."vehicleType" = ANY(<tipos>))`. Un operador sin perfil no se filtra por tipo: ve todas, como antes, y no puede cotizar.
 - `GET /services/:id` y `GET /services/:id/photos/:photoId` usan `findOperatorViewer`; `canSeePhotos` recibe `receives` en el `PhotoViewer`.
 - `POST /services/:id/quotes` lanza `ConflictError('…', 'VEHICLE_TYPE_NOT_CARRIED')` antes de la transacción.
 - `PATCH /api/operator/profile` actualiza la lista con `lockActiveAccount` (ADR-026).

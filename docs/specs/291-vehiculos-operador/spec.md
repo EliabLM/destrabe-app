@@ -24,6 +24,7 @@ Escenario: cambiar la lista
 
 - `GET /services/nearby` trae las solicitudes cuyo tipo está en la lista y las que no tienen tipo.
 - El filtro por distancia no cambia: usa el origen que se muestra (ADR-021). El tipo no depende de la ubicación.
+- Un operador sin perfil no se filtra por tipo: ve todas, como antes, y no puede cotizar.
 - La vista previa de `GET /services/:id` y las fotos de una solicitud abierta siguen la misma regla para el operador no asignado. Si no le corresponde y no ha cotizado, responde 404 (ADR-022).
 
 ```gherkin
