@@ -92,6 +92,8 @@ async function legacyService(clientPhone: string) {
     originLng: ORIGIN.lng,
     destLat: 10.42,
     destLng: -75.54,
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
   });
   expect(created.status).toBe(201);
   await prisma.service.update({
@@ -110,6 +112,10 @@ describe('#295 — la solicitud ya no usa el enlace de foto', () => {
       originLng: ORIGIN.lng,
       destLat: 10.42,
       destLng: -75.54,
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       photoUrl: LINK,
     });
     expect(res.status).toBe(201);
