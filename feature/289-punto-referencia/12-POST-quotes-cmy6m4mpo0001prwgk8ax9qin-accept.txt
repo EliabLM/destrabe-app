@@ -1,0 +1,28 @@
+POST /quotes/cmy6m4mpo0001prwgk8ax9qin/accept
+Estado: 200
+Enviado: {
+  "expectedAmount": 50000
+}
+Recibido: {
+  "id": "cmy6m4maf0000prwgyv74ryqv",
+  "clientProfileId": "cmy6m3wj20001kmwguciaxc7r",
+  "type": "BREAKDOWN",
+  "status": "AWAITING_PAYMENT",
+  "description": null,
+  "photoUrl": null,
+  "originLat": 10.4236,
+  "originLng": -75.5478,
+  "originAddress": null,
+  "destLat": 10.3987,
+  "destLng": -75.5539,
+  "destAddress": null,
+  "originReference": "Frente a la bomba Terpel",
+  "destReference": "Taller Los Hermanos",
+  "acceptedQuoteId": "cmy6m4mpo0001prwgk8ax9qin",
+  "assignedOperatorProfileId": "cmy6m3wku0003kmwg2j3gsuh4",
+  "expiresAt": "2026-12-28T01:57:53.645Z",
+  "cancelledAt": null,
+  "cancelledBy": null,
+  "createdAt": "2026-12-28T01:42:53.655Z",
+  "updatedAt": "2026-12-28T01:42:54.441Z"
+}
