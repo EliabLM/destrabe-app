@@ -22,8 +22,9 @@
 
 - `VehicleTypesPicker` (casillas con ícono y aclaración) en `components/`.
 - `OperatorProfileScreen` la agrega y valida con `createOperatorProfileSchema`.
-- `VehicleTypesScreen` en `OperatorAccountStack` recibe la lista actual por parámetro, la guarda con `PATCH` y vuelve a Cuenta con el número de tipos para el aviso.
-- `AccountScreen` agrega la fila; `NearbyServicesScreen` lee la lista con `GET /api/me` al enfocarse y cambia el vacío; `QuoteSheet` muestra el diálogo con el código `VEHICLE_TYPE_NOT_CARRIED`.
+- `operatorStore` (zustand) guarda la lista y el aviso. Cuenta y Cercanos la llenan con `GET /api/me`.
+- `VehicleTypesScreen` en `OperatorAccountStack` la carga, la guarda con `PATCH`, deja el aviso en el store y vuelve a Cuenta.
+- `AccountScreen` agrega la fila; `NearbyServicesScreen` cambia el vacío; `QuoteSheet` muestra el diálogo con el código `VEHICLE_TYPE_NOT_CARRIED`.
 
 ## Pruebas
 

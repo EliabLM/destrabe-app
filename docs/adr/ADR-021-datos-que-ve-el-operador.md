@@ -1,6 +1,6 @@
 # ADR-021: el operador ve datos aproximados hasta que se paga la reserva
 
-**Fecha:** 16 de noviembre de 2026 (#9; #16, #17, #232, #233, #247, #250 y #261 la amplían)
+**Fecha:** 16 de noviembre de 2026 (#9; #16, #17, #232, #233, #247, #250, #261 y #291 la amplían)
 **Estado:** Aceptado. [ADR-063](./ADR-063-fotos-antes-de-cotizar.md) cambia lo que dice de la foto al implementar #284
 **Aplica a:** `backend/src/services/serviceAccess.ts`, `backend/src/services/nearbyFilter.ts`, `GET /services/nearby`, `GET /services/:id` y `GET /api/operator/services`
 
@@ -31,4 +31,5 @@ Cualquier operador podía leer la ubicación exacta, la foto y los datos de un c
 - La lista de cotizaciones del cliente (`GET /services/:id/quotes`) trae `truckType` y `rating` de cada operador que cotizó, sin la placa. La placa llega solo en el `operator` del detalle, con el pago confirmado. Por eso la app no la muestra al elegir cotización, aunque el Design de #238 la dibuja.
 - El tipo de vehículo y la marca y línea (#288, ADR-063) están en la lista blanca de `toOperatorPreview`: se ven antes del pago, igual que la descripción. Las listas del cliente y del operador los traen en `null` en las solicitudes anteriores, y sus esquemas estrictos los exigen: una app instalada antes de #288 deja de validar esas listas.
 - Si el `name` del operador trae 7 dígitos seguidos o más, la app lo toma por un teléfono y muestra "Operador de grúa" (#238).
+- **Vehículos que carga** (#291): `GET /services/nearby`, la vista previa de `GET /services/:id` y las fotos de una solicitud abierta solo llegan al operador no asignado si el tipo de vehículo está en su lista, si la solicitud no tiene tipo o si ya la cotizó. Si no, el detalle y la foto responden 404 (ADR-022). El tipo no depende de la ubicación: el filtro por distancia no cambia. Un operador sin perfil solo ve las solicitudes sin tipo.
 - Al liberarse un servicio por confirmar (ADR-050), el operador deja de estar asignado: si la solicitud sigue abierta, la ve en vista previa como cualquier otro operador, sin el pago.
