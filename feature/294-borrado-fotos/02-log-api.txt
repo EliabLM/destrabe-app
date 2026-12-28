@@ -1,0 +1,5 @@
+{"msg":"request completed"}
+{"msg":"request completed"}
+{"msg":"shutdown complete"}
+{"msg":"orphan photo removed","event":"photo_orphan_removed","key":"service-photos/huerfano/viejo.jpg"}
+{"msg":"shutdown complete"}
