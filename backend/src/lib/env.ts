@@ -87,7 +87,45 @@ const envSchema = z.object({
       ),
     ),
   FEATURE_FLAGS: z.string().optional(),
+  PHOTO_UPLOADS_PER_HOUR: z.coerce.number().int().positive().default(20),
 });
+
+export const S3_VARIABLES = [
+  'S3_ENDPOINT',
+  'S3_REGION',
+  'S3_BUCKET',
+  'S3_ACCESS_KEY_ID',
+  'S3_SECRET_ACCESS_KEY',
+] as const;
+
+export interface PhotoBucketConfig {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
+function photoBucketFromEnv(
+  input: Record<string, string | undefined>,
+): PhotoBucketConfig | null {
+  const value = (name: (typeof S3_VARIABLES)[number]) =>
+    (input[name] ?? '').trim();
+  const missing = S3_VARIABLES.filter((name) => !value(name));
+  if (missing.length === S3_VARIABLES.length) return null;
+  if (missing.length > 0) {
+    throw new Error(
+      `Photo bucket is incomplete: missing ${missing.join(', ')}`,
+    );
+  }
+  return {
+    endpoint: value('S3_ENDPOINT'),
+    region: value('S3_REGION'),
+    bucket: value('S3_BUCKET'),
+    accessKeyId: value('S3_ACCESS_KEY_ID'),
+    secretAccessKey: value('S3_SECRET_ACCESS_KEY'),
+  };
+}
 
 type WompiEnvironment = 'test' | 'prod';
 
@@ -137,6 +175,7 @@ export type Env = Omit<z.infer<typeof envSchema>, 'FEATURE_FLAGS'> & {
   FEATURE_FLAGS: FeatureFlagsConfig;
   LOG_LEVEL: LogLevel;
   WOMPI_ENVIRONMENT?: 'sandbox' | 'production';
+  PHOTO_BUCKET: PhotoBucketConfig | null;
 };
 
 export function parseEnv(
@@ -204,6 +243,7 @@ export function parseEnv(
     ...parsed,
     FEATURE_FLAGS: parseFeatureFlagsConfig(parsed.FEATURE_FLAGS),
     LOG_LEVEL: resolveLogLevel(input),
+    PHOTO_BUCKET: photoBucketFromEnv(input),
     ...(WOMPI_ENVIRONMENT ? { WOMPI_ENVIRONMENT } : {}),
   };
 }

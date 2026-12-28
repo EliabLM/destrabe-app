@@ -1,7 +1,7 @@
 # ADR-063: el operador ve las fotos y la distancia antes de cotizar
 
 **Fecha:** 27 de diciembre de 2026 (#284)
-**Estado:** Aceptado, pendiente de implementar en #284
+**Estado:** Aceptado. Las fotos, en la API desde #293; el vehículo y los kilómetros, pendientes en #288 y #292
 **Aplica a:** la vista previa del operador (`toOperatorPreview`), `GET /services/nearby` y `GET /services/:id`
 
 ## Contexto
@@ -19,6 +19,8 @@ El ADR-021 oculta la foto hasta que se paga la reserva. Así el operador cotiza 
 
 - Una foto puede mostrar una placa o una fachada aunque la app advierta. Se acepta ese riesgo a cambio de cotizaciones con mejor información.
 - Los kilómetros tienen el margen del redondeo, unos 110 metros por punto.
+- `toOperatorPreview` recibe la lista de fotos aparte, `[{ id }]`. La vista del operador asignado con el servicio cancelado la manda vacía.
+- Cualquier operador puede pedir una foto mientras la solicitud recibe cotizaciones, igual que la vista previa de `GET /services/:id`. Si #291 filtra por tipo de vehículo, `canSeePhotos` debe seguir la misma regla.
 
 ## Alternativas descartadas
 

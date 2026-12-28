@@ -1,4 +1,9 @@
-import { PaymentStatus, ServiceStatus } from '@destrabe/shared';
+import {
+  PaymentStatus,
+  ServiceStatus,
+  UserRole,
+  type ServicePhotoRef,
+} from '@destrabe/shared';
 import { isPastDeadline } from './serviceRelease';
 
 const COORD_DECIMALS = 3;
@@ -22,6 +27,30 @@ export function isOpenForQuotes(
   );
 }
 
+export interface PhotoViewer {
+  role: string;
+  isOwner: boolean;
+  operatorProfileId: string | null;
+}
+
+export function canSeePhotos(
+  service: {
+    status: string;
+    expiresAt: Date;
+    assignedOperatorProfileId: string | null;
+  },
+  viewer: PhotoViewer,
+  now: Date = new Date(),
+): boolean {
+  if (viewer.isOwner || viewer.role === UserRole.ADMIN) return true;
+  if (viewer.role !== UserRole.OPERATOR) return false;
+  const assigned =
+    viewer.operatorProfileId !== null &&
+    service.assignedOperatorProfileId === viewer.operatorProfileId;
+  if (assigned) return service.status !== ServiceStatus.CANCELLED;
+  return isOpenForQuotes(service, now);
+}
+
 export interface ServicePreviewSource {
   id: string;
   type: string;
@@ -36,7 +65,10 @@ export interface ServicePreviewSource {
   updatedAt: Date;
 }
 
-export function toOperatorPreview(service: ServicePreviewSource) {
+export function toOperatorPreview(
+  service: ServicePreviewSource,
+  photos: ServicePhotoRef[],
+) {
   return {
     id: service.id,
     type: service.type,
@@ -49,6 +81,7 @@ export function toOperatorPreview(service: ServicePreviewSource) {
     expiresAt: service.expiresAt,
     createdAt: service.createdAt,
     updatedAt: service.updatedAt,
+    photos,
   };
 }
 
@@ -74,7 +107,7 @@ export function toOperatorCancelledView(
   },
 ) {
   return {
-    ...toOperatorPreview(service),
+    ...toOperatorPreview(service, []),
     cancelledAt: service.cancelledAt,
     cancelledBy: service.cancelledBy,
   };
