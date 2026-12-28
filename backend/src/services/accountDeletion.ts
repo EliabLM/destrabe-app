@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { ConflictError } from '../lib/errors';
 import { prisma } from '../lib/prisma';
+import { queueClientPhotos } from './photoCleanup';
 import { owedRefundAmount, owedRefundWhere } from './refundCases';
 
 export class ActiveServiceError extends ConflictError {
@@ -100,6 +101,7 @@ export async function deleteAccount(userId: string): Promise<void> {
           photoUrl: null,
         },
       });
+      await queueClientPhotos(tx, client.id);
     }
     if (operator) {
       await tx.operatorProfile.update({
