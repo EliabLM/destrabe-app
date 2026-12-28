@@ -115,6 +115,8 @@ async function createAcceptedService(
     type: ServiceType.BREAKDOWN,
     originLat: 4.65,
     originLng: -74.1,
+    destLat: 4.7,
+    destLng: -74.05,
   });
   expect(createRes.status).toBe(201);
   const serviceId = createRes.body.id as string;

@@ -21,6 +21,8 @@ describe('POST /services — Colombia (DCC-21)', () => {
       type: 'BREAKDOWN',
       originLat: 10.391,
       originLng: -75.479,
+      destLat: 10.4,
+      destLng: -75.5,
     });
     expect(next).toHaveBeenCalled();
     expect(res.status).not.toHaveBeenCalled();
@@ -31,6 +33,8 @@ describe('POST /services — Colombia (DCC-21)', () => {
       type: 'BREAKDOWN',
       originLat: -33.44,
       originLng: -70.66,
+      destLat: 10.4,
+      destLng: -75.5,
     });
     expect(next).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(400);

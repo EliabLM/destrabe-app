@@ -9,7 +9,13 @@ import {
 } from '../../app/src/lib/inputErrors';
 
 describe('app — validación con los esquemas compartidos', () => {
-  const service = { type: 'BREAKDOWN', originLat: 4.65, originLng: -74.1 };
+  const service = {
+    type: 'BREAKDOWN',
+    originLat: 4.65,
+    originLng: -74.1,
+    destLat: 4.7,
+    destLng: -74.05,
+  };
 
   it('null si el payload es válido', () => {
     expect(validationMessage(createServiceSchema, service)).toBeNull();

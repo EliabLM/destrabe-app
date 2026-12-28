@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
@@ -6,16 +6,28 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Route, Wrench } from 'lucide-react-native';
 import {
+  COLOMBIA_LATITUDE_MAX,
+  COLOMBIA_LATITUDE_MIN,
+  COLOMBIA_LONGITUDE_MAX,
+  COLOMBIA_LONGITUDE_MIN,
   SERVICE_DESCRIPTION_MAX_LENGTH,
   createServiceSchema,
 } from '@destrabe/shared';
-import { MapPicker } from '../../components/MapPicker';
+import {
+  PointBadge,
+  PointSelector,
+  RouteMapPicker,
+  type MapPoint,
+  type PointName,
+} from '../../components/RouteMapPicker';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Text } from '../../components/ui/text';
 import { ToggleGroup } from '../../components/ui/toggle-group';
 import { createService, type CreateServiceInput } from '../../lib/apiServices';
+import { defaultCenter } from '../../lib/location';
+import { useDeviceLocation } from '../../lib/useDeviceLocation';
 import { descriptionError, keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
 import { serviceTypeLabel } from '../../lib/status';
@@ -24,38 +36,138 @@ import type { ClientStackParamList } from '../../navigation/ClientStack';
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'NewService'>;
 
 type ServiceType = CreateServiceInput['type'];
-type Point = { lat: number; lng: number } | null;
 
 const TYPES = [
   { value: 'BREAKDOWN', label: serviceTypeLabel('BREAKDOWN'), icon: Wrench },
   { value: 'TRANSFER', label: serviceTypeLabel('TRANSFER'), icon: Route },
 ] as const;
 
+const OUTSIDE_COLOMBIA =
+  'Destrabe solo funciona en Colombia. Elija un punto dentro del país.';
+
+const inColombia = (lat: number, lng: number) =>
+  lat >= COLOMBIA_LATITUDE_MIN &&
+  lat <= COLOMBIA_LATITUDE_MAX &&
+  lng >= COLOMBIA_LONGITUDE_MIN &&
+  lng <= COLOMBIA_LONGITUDE_MAX;
+
+const coords = (point: NonNullable<MapPoint>) =>
+  `${point.lat.toFixed(4)}, ${point.lng.toFixed(4)}`;
+
 export default function NewServiceScreen() {
   const headerHeight = useHeaderHeight();
   const nav = useNavigation<Nav>();
+  const { location, loading, refresh } = useDeviceLocation(true);
   const [type, setType] = useState<ServiceType>('BREAKDOWN');
   const [description, setDescription] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
-  const [origin, setOrigin] = useState<Point>(null);
-  const [dest, setDest] = useState<Point>(null);
+  const [origin, setOrigin] = useState<MapPoint>(null);
+  const [dest, setDest] = useState<MapPoint>(null);
+  const [selected, setSelected] = useState<PointName>('origin');
+  const [done, setDone] = useState({ origin: false, dest: false });
+  const [fromGps, setFromGps] = useState(false);
+  const [asked, setAsked] = useState<PointName | null>(null);
+  const [outside, setOutside] = useState(false);
+  const [gpsFailed, setGpsFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const sending = useRef(false);
 
   const isTransfer = type === 'TRANSFER';
-  const missingDest = isTransfer && dest == null;
   const descError = descriptionError(description);
-  const canSubmit = origin != null && !missingDest && descError == null;
+  const ready = origin != null && dest != null && done.origin && done.dest;
+  const canSubmit = ready && descError == null;
+  const current = selected === 'origin' ? origin : dest;
+  const searching = loading && !isTransfer && origin == null;
+  const noGps =
+    !loading &&
+    location?.source === 'default' &&
+    !isTransfer &&
+    origin == null &&
+    selected === 'origin';
+
+  useEffect(() => {
+    if (!location) return;
+    if (location.source !== 'gps') {
+      if (asked) {
+        setAsked(null);
+        setGpsFailed(true);
+      }
+      return;
+    }
+    const here = { lat: location.latitude, lng: location.longitude };
+    if (!inColombia(here.lat, here.lng)) {
+      setAsked(null);
+      setOutside(true);
+      return;
+    }
+    setGpsFailed(false);
+    setOutside(false);
+    if (asked) {
+      if (asked === 'origin') {
+        setOrigin(here);
+        setFromGps(false);
+      } else {
+        setDest(here);
+      }
+      setAsked(null);
+    } else if (!isTransfer && origin == null) {
+      setOrigin(here);
+      setFromGps(true);
+    }
+  }, [location, isTransfer]);
+
+  const changeType = (next: ServiceType) => {
+    setType(next);
+    if (next === 'TRANSFER' && fromGps) {
+      setOrigin(null);
+      setFromGps(false);
+      setDone((d) => ({ ...d, origin: false }));
+    }
+  };
+
+  const select = (point: PointName) => {
+    setSelected(point);
+    setOutside(false);
+    setGpsFailed(false);
+  };
+
+  const place = (point: PointName, lat: number, lng: number) => {
+    setAsked(null);
+    setGpsFailed(false);
+    if (!inColombia(lat, lng)) {
+      setOutside(true);
+      return;
+    }
+    setOutside(false);
+    if (point === 'origin') {
+      setOrigin({ lat, lng });
+      setFromGps(false);
+    } else {
+      setDest({ lat, lng });
+    }
+  };
+
+  const confirm = () => {
+    const other: PointName = selected === 'origin' ? 'dest' : 'origin';
+    setDone({ ...done, [selected]: true });
+    if (!done[other]) select(other);
+  };
+
+  const locate = () => {
+    setGpsFailed(false);
+    setAsked(selected);
+    void refresh();
+  };
 
   const handleSubmit = async () => {
-    if (!canSubmit || !origin || sending.current) return;
+    if (!canSubmit || !origin || !dest || sending.current) return;
     const input = {
       type,
       originLat: origin.lat,
       originLng: origin.lng,
-      destLat: isTransfer ? dest?.lat : undefined,
-      destLng: isTransfer ? dest?.lng : undefined,
+      destLat: dest.lat,
+      destLng: dest.lng,
       description: description.trim() || undefined,
       photoUrl: photoUrl.trim() || undefined,
     };
@@ -74,6 +186,51 @@ export default function NewServiceScreen() {
     }
   };
 
+  const fallback = defaultCenter();
+  const focus = current ?? (selected === 'origin' ? dest : origin);
+  const center = focus
+    ? { latitude: focus.lat, longitude: focus.lng }
+    : location
+      ? { latitude: location.latitude, longitude: location.longitude }
+      : fallback;
+
+  const hint =
+    current != null
+      ? null
+      : selected === 'dest'
+        ? 'Toque el mapa donde llevamos el vehículo.'
+        : isTransfer
+          ? 'Toque el mapa donde está el vehículo. Puede ser lejos de usted.'
+          : 'Toque el mapa donde está el vehículo.';
+
+  const guidance = (() => {
+    if (outside) return null;
+    if (selected === 'dest') {
+      return current
+        ? 'Toque el mapa o arrastre el pin para corregirlo.'
+        : 'Si aún no sabe a qué taller va, marque un punto aproximado.';
+    }
+    if (current) {
+      return 'Toque el mapa o arrastre el pin si el vehículo está en otro punto.';
+    }
+    if (searching) return 'Mientras tanto, puede tocar el mapa para marcarla.';
+    if (noGps) return null;
+    return 'Todavía no la marca. El botón de ubicación la pone donde está usted.';
+  })();
+
+  const title =
+    selected === 'origin'
+      ? fromGps
+        ? 'Recogida en su ubicación'
+        : 'Recogida'
+      : 'Destino';
+  const missing = [
+    origin == null ? 'Falta la recogida: tóquela en el mapa.' : null,
+    dest == null && selected === 'dest'
+      ? 'Falta el destino: tóquelo en el mapa.'
+      : null,
+  ].filter((line) => line != null);
+
   return (
     <SafeAreaView
       edges={['bottom', 'left', 'right']}
@@ -85,7 +242,7 @@ export default function NewServiceScreen() {
         keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
-          contentContainerClassName="gap-5 p-4"
+          contentContainerClassName="gap-4 p-4"
           keyboardShouldPersistTaps="handled"
         >
           <View className="gap-1.5">
@@ -94,36 +251,70 @@ export default function NewServiceScreen() {
               accessibilityLabel="Tipo de servicio"
               options={TYPES}
               value={type}
-              onValueChange={setType}
+              onValueChange={changeType}
             />
           </View>
 
-          <MapPicker
-            label="Origen *"
-            hint={
-              isTransfer
-                ? 'Dónde está el vehículo.'
-                : 'Mueva el pin al lugar donde necesita la grúa.'
-            }
-            latitude={origin?.lat ?? null}
-            longitude={origin?.lng ?? null}
-            onPick={(lat, lng) => setOrigin({ lat, lng })}
+          <PointSelector selected={selected} done={done} onSelect={select} />
+
+          <RouteMapPicker
+            origin={origin}
+            dest={dest}
+            center={center}
+            searching={searching}
+            hint={hint}
+            onPick={(lat, lng) => place(selected, lat, lng)}
+            onDrag={place}
+            onLocate={locate}
           />
 
-          {isTransfer && (
-            <MapPicker
-              label="Destino *"
-              hint="A dónde lo llevamos."
-              latitude={dest?.lat ?? null}
-              longitude={dest?.lng ?? null}
-              onPick={(lat, lng) => setDest({ lat, lng })}
-              useGps={false}
-              fallbackCenter={
-                origin
-                  ? { latitude: origin.lat, longitude: origin.lng }
-                  : undefined
-              }
-            />
+          {ready ? (
+            <View className="gap-3">
+              {(['origin', 'dest'] as const).map((name) => {
+                const point = name === 'origin' ? origin : dest;
+                return (
+                  <View key={name} className="flex-row items-center gap-3">
+                    <PointBadge point={name} size={32} />
+                    <View className="flex-1">
+                      <Text className="font-semibold text-body">
+                        {name === 'origin' ? 'Recogida' : 'Destino'}
+                      </Text>
+                      <Text className="text-body-sm text-muted-foreground">
+                        {coords(point!)}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          ) : (
+            <View className="gap-1.5">
+              <View className="flex-row items-center gap-3">
+                <PointBadge point={selected} size={32} />
+                <View className="flex-1">
+                  <Text className="font-semibold text-body">{title}</Text>
+                  {current && (
+                    <Text className="text-body-sm text-muted-foreground">
+                      {coords(current)}
+                    </Text>
+                  )}
+                </View>
+              </View>
+              {guidance && (
+                <Text className="text-body-sm text-muted-foreground">
+                  {guidance}
+                </Text>
+              )}
+            </View>
+          )}
+
+          {outside && <Alert variant="danger">{OUTSIDE_COLOMBIA}</Alert>}
+          {(noGps || gpsFailed) && !outside && (
+            <Alert variant="neutral">
+              {noGps
+                ? 'No tenemos la ubicación del teléfono. Marque la recogida en el mapa o active la ubicación en Ajustes.'
+                : 'No tenemos la ubicación del teléfono. Marque el punto en el mapa o active la ubicación en Ajustes.'}
+            </Alert>
           )}
 
           <Input
@@ -151,21 +342,46 @@ export default function NewServiceScreen() {
 
         <View className="gap-2 border-t border-border bg-card p-4">
           {failure && <Alert variant="danger">{failure}</Alert>}
-          <Button
-            size="lg"
-            loading={submitting}
-            disabled={!canSubmit}
-            onPress={() => void handleSubmit()}
-          >
-            <Text>{submitting ? 'Solicitando…' : 'Solicitar'}</Text>
-          </Button>
-          {!submitting && (missingDest || canSubmit) && (
-            <Text className="text-center text-caption text-muted-foreground">
-              {missingDest
-                ? 'Marque el destino en el mapa para continuar.'
-                : 'Si no acepta una cotización en 15 minutos, la solicitud se cancela.'}
-            </Text>
+          {ready ? (
+            <Button
+              size="lg"
+              loading={submitting}
+              disabled={!canSubmit}
+              onPress={() => void handleSubmit()}
+            >
+              <Text>{submitting ? 'Solicitando…' : 'Solicitar'}</Text>
+            </Button>
+          ) : (
+            <Button size="lg" disabled={current == null} onPress={confirm}>
+              <Text>
+                {selected === 'origin'
+                  ? 'Confirmar recogida'
+                  : 'Confirmar destino'}
+              </Text>
+            </Button>
           )}
+          {!submitting && ready && (
+            <>
+              <Text className="text-center text-caption text-muted-foreground">
+                Toque «Recogida» o «Destino» para corregir un punto.
+              </Text>
+              {canSubmit && (
+                <Text className="text-center text-caption text-muted-foreground">
+                  Si no acepta una cotización en 15 minutos, la solicitud se
+                  cancela.
+                </Text>
+              )}
+            </>
+          )}
+          {!ready &&
+            missing.map((line) => (
+              <Text
+                key={line}
+                className="text-center text-caption text-muted-foreground"
+              >
+                {line}
+              </Text>
+            ))}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

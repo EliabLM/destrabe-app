@@ -21,8 +21,8 @@ export const createServiceSchema = z.object({
   type: serviceTypeSchema,
   originLat: latitudeSchema,
   originLng: longitudeSchema,
-  destLat: latitudeSchema.optional(),
-  destLng: longitudeSchema.optional(),
+  destLat: latitudeSchema,
+  destLng: longitudeSchema,
   description: z.string().max(SERVICE_DESCRIPTION_MAX_LENGTH).optional(),
   photoUrl: httpsUrlSchema.optional(),
 });

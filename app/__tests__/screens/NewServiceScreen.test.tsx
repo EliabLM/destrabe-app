@@ -5,6 +5,7 @@ import {
   render,
   screen,
   userEvent,
+  within,
 } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import * as Location from 'expo-location';
@@ -30,7 +31,10 @@ function gps(granted: boolean) {
 }
 
 const ORIGIN = '10.4236, -75.5478';
-const NO_DEST = 'Marque el destino en el mapa para continuar.';
+const NO_PICKUP = 'Falta la recogida: tóquela en el mapa.';
+const NO_DEST = 'Falta el destino: tóquelo en el mapa.';
+const OUT =
+  'Destrabe solo funciona en Colombia. Elija un punto dentro del país.';
 const TIMEOUT =
   'Si no acepta una cotización en 15 minutos, la solicitud se cancela.';
 
@@ -54,13 +58,30 @@ async function open() {
 }
 
 const submit = () => screen.getByRole('button', { name: 'Solicitar' });
+const confirm = (what: 'recogida' | 'destino') =>
+  screen.getByRole('button', { name: `Confirmar ${what}` });
 const transfer = () =>
   userEvent.press(screen.getByRole('radio', { name: 'Traslado' }));
-const tapMap = (index: number, lng: number, lat: number) =>
-  fireEvent(screen.getAllByTestId('mapbox-map')[index]!, 'press', {
+const point = (name: 'Recogida' | 'Destino') =>
+  userEvent.press(screen.getByRole('radio', { name }));
+const tapMap = (lng: number, lat: number) =>
+  fireEvent(screen.getByTestId('mapbox-map'), 'press', {
+    geometry: { type: 'Point', coordinates: [lng, lat] },
+  });
+const pin = (id: 'origin-pin' | 'dest-pin') =>
+  screen.queryAllByTestId('mapbox-pin').find((p) => p.props.id === id);
+const drag = (id: 'origin-pin' | 'dest-pin', lng: number, lat: number) =>
+  fireEvent(pin(id)!, 'dragEnd', {
     geometry: { type: 'Point', coordinates: [lng, lat] },
   });
 const description = () => screen.getByLabelText('Descripción');
+
+async function bothPoints() {
+  await screen.findByText(ORIGIN);
+  await userEvent.press(confirm('recogida'));
+  await tapMap(-75.5, 10.4);
+  await userEvent.press(confirm('destino'));
+}
 
 describe('Nuevo servicio', () => {
   beforeAll(() => jest.spyOn(console, 'warn').mockImplementation(() => {}));
@@ -75,39 +96,50 @@ describe('Nuevo servicio', () => {
     });
   });
 
-  it('abre en Avería, con el origen del GPS', async () => {
+  it('abre en Avería, con la recogida (A) en el GPS y un solo mapa', async () => {
     api();
 
     await open();
 
     expect(await screen.findByText(ORIGIN)).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Avería' })).toBeChecked();
-    expect(
-      screen.getByText('Mueva el pin al lugar donde necesita la grúa.'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText(TIMEOUT)).toBeOnTheScreen();
-    expect(submit()).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Recogida' })).toBeChecked();
+    expect(screen.getAllByTestId('mapbox-map')).toHaveLength(1);
+    expect(within(pin('origin-pin')!).getByText('A')).toBeOnTheScreen();
+    expect(pin('dest-pin')).toBeUndefined();
+    expect(screen.getByText('Recogida en su ubicación')).toBeOnTheScreen();
+    expect(confirm('recogida')).toBeEnabled();
   });
 
-  it('en un Traslado no deja solicitar sin destino', async () => {
-    const { calls, bodies } = api([201, { id: 's1' }]);
+  it('al confirmar la recogida el mapa pasa a destino, y sin destino no deja solicitar', async () => {
+    const { calls } = api([201, { id: 's1' }]);
     await open();
     await screen.findByText(ORIGIN);
 
-    await transfer();
+    await userEvent.press(confirm('recogida'));
 
-    expect(screen.getByText('Dónde está el vehículo.')).toBeOnTheScreen();
-    expect(screen.getByText('A dónde lo llevamos.')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Destino' })).toBeChecked();
     expect(screen.getByText(NO_DEST)).toBeOnTheScreen();
-    expect(submit()).toBeDisabled();
+    expect(confirm('destino')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Solicitar' })).toBeNull();
+    expect(posts(calls)).toBe(0);
+  });
 
-    await tapMap(1, -75.5, 10.4);
+  it('con los dos puntos muestra A y B y envía recogida y destino', async () => {
+    const { calls, bodies } = api([201, { id: 's1' }]);
+    await open();
 
-    expect(screen.queryByText(NO_DEST)).not.toBeOnTheScreen();
-    expect(submit()).toBeEnabled();
+    await bothPoints();
+
+    expect(within(pin('origin-pin')!).getByText('A')).toBeOnTheScreen();
+    expect(within(pin('dest-pin')!).getByText('B')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Toque «Recogida» o «Destino» para corregir un punto.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(TIMEOUT)).toBeOnTheScreen();
     await userEvent.press(submit());
     expect(bodies[calls.indexOf('POST /services')]).toEqual({
-      type: 'TRANSFER',
+      type: 'BREAKDOWN',
       originLat: 10.4236,
       originLng: -75.5478,
       destLat: 10.4,
@@ -115,14 +147,133 @@ describe('Nuevo servicio', () => {
     });
   });
 
-  it('mientras busca la ubicación lo dice y no deja solicitar', async () => {
+  it('tocar el mapa mueve el punto seleccionado', async () => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+
+    await tapMap(-75.51, 10.41);
+
+    expect(screen.getByText('10.4100, -75.5100')).toBeOnTheScreen();
+    expect(pin('dest-pin')).toBeUndefined();
+  });
+
+  it('arrastrar un pin mueve su punto', async () => {
+    api();
+    await open();
+    await bothPoints();
+
+    await drag('origin-pin', -75.6, 10.5);
+    await drag('dest-pin', -75.7, 10.6);
+
+    expect(screen.getByText('10.5000, -75.6000')).toBeOnTheScreen();
+    expect(screen.getByText('10.6000, -75.7000')).toBeOnTheScreen();
+  });
+
+  it('tocar «Recogida» permite corregirla y se envía la nueva', async () => {
+    const { calls, bodies } = api([201, { id: 's1' }]);
+    await open();
+    await bothPoints();
+
+    await point('Recogida');
+    await tapMap(-75.6, 10.5);
+    await userEvent.press(submit());
+
+    expect(bodies[calls.indexOf('POST /services')]).toMatchObject({
+      originLat: 10.5,
+      originLng: -75.6,
+      destLat: 10.4,
+      destLng: -75.5,
+    });
+  });
+
+  it('en un Traslado la recogida no empieza en el GPS y la app dice qué falta', async () => {
+    api();
+    await open();
+    await screen.findByText('Recogida en su ubicación');
+
+    await transfer();
+
+    expect(pin('origin-pin')).toBeUndefined();
+    expect(
+      screen.getByText(
+        'Toque el mapa donde está el vehículo. Puede ser lejos de usted.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(NO_PICKUP)).toBeOnTheScreen();
+    expect(confirm('recogida')).toBeDisabled();
+  });
+
+  it('en un Traslado el botón de ubicación pone la recogida donde está la persona', async () => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+    await transfer();
+
+    await userEvent.press(
+      screen.getByRole('button', { name: 'Usar mi ubicación' }),
+    );
+
+    expect(await screen.findByText(ORIGIN)).toBeOnTheScreen();
+    expect(within(pin('origin-pin')!).getByText('A')).toBeOnTheScreen();
+  });
+
+  it('el GPS no pisa un punto ya elegido', async () => {
+    let resolve!: (value: { granted: boolean }) => void;
+    permission.mockReturnValue(new Promise((r) => (resolve = r)) as never);
+    api();
+    await open();
+    expect(screen.getByText('Buscando su ubicación…')).toBeOnTheScreen();
+
+    await tapMap(-75.51, 10.41);
+    await act(async () => resolve({ granted: true }));
+
+    expect(screen.getByText('10.4100, -75.5100')).toBeOnTheScreen();
+    expect(screen.queryByText(ORIGIN)).not.toBeOnTheScreen();
+  });
+
+  it('en un Traslado completo envía los dos puntos', async () => {
+    const { calls, bodies } = api([201, { id: 's1' }]);
+    await open();
+    await screen.findByText(ORIGIN);
+    await transfer();
+
+    await tapMap(-75.55, 10.42);
+    await userEvent.press(confirm('recogida'));
+    await tapMap(-75.5, 10.4);
+    await userEvent.press(confirm('destino'));
+    await userEvent.press(submit());
+
+    expect(bodies[calls.indexOf('POST /services')]).toEqual({
+      type: 'TRANSFER',
+      originLat: 10.42,
+      originLng: -75.55,
+      destLat: 10.4,
+      destLng: -75.5,
+    });
+  });
+
+  it('un punto fuera de Colombia no se guarda y se avisa', async () => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+    await userEvent.press(confirm('recogida'));
+
+    await tapMap(-70.66, -33.44);
+
+    expect(screen.getByText(OUT)).toBeOnTheScreen();
+    expect(pin('dest-pin')).toBeUndefined();
+    expect(confirm('destino')).toBeDisabled();
+  });
+
+  it('mientras busca la ubicación lo dice y no deja confirmar', async () => {
     permission.mockReturnValue(new Promise(() => {}));
     api();
 
     await open();
 
     expect(screen.getByText('Buscando su ubicación…')).toBeOnTheScreen();
-    expect(submit()).toBeDisabled();
+    expect(confirm('recogida')).toBeDisabled();
   });
 
   it('sin GPS avisa y deja marcar el punto a mano', async () => {
@@ -131,20 +282,20 @@ describe('Nuevo servicio', () => {
     await open();
     expect(
       await screen.findByText(
-        'No tenemos la ubicación del teléfono. Toque el mapa para marcar dónde está.',
+        'No tenemos la ubicación del teléfono. Marque la recogida en el mapa o active la ubicación en Ajustes.',
       ),
     ).toBeOnTheScreen();
-    expect(submit()).toBeDisabled();
+    expect(confirm('recogida')).toBeDisabled();
 
-    await tapMap(0, -75.5, 10.4);
+    await tapMap(-75.5, 10.4);
 
-    expect(submit()).toBeEnabled();
+    expect(confirm('recogida')).toBeEnabled();
   });
 
   it('con una descripción muy larga dice cuánto lleva y no deja solicitar', async () => {
     api();
     await open();
-    await screen.findByText(ORIGIN);
+    await bothPoints();
     const long = 'a'.repeat(512);
 
     await fireEvent.changeText(description(), long);
@@ -162,7 +313,7 @@ describe('Nuevo servicio', () => {
   it('mientras envía lo dice y no deja repetir', async () => {
     const { calls } = api('pending');
     await open();
-    await screen.findByText(ORIGIN);
+    await bothPoints();
 
     await userEvent.press(submit());
 
@@ -176,7 +327,7 @@ describe('Nuevo servicio', () => {
   it('dos toques seguidos, antes de redibujar, envían una sola vez', async () => {
     const { calls } = api('pending');
     await open();
-    await screen.findByText(ORIGIN);
+    await bothPoints();
     const press = submit().props.onClick;
 
     await act(async () => {
@@ -191,7 +342,7 @@ describe('Nuevo servicio', () => {
   it('al enviar vuelve a Mis servicios', async () => {
     api([201, { id: 's1' }]);
     await open();
-    await screen.findByText(ORIGIN);
+    await bothPoints();
 
     await userEvent.press(submit());
 
@@ -201,7 +352,7 @@ describe('Nuevo servicio', () => {
   it('si no se pudo enviar, lo dice y deja reintentar', async () => {
     const { calls } = api('offline');
     await open();
-    await screen.findByText(ORIGIN);
+    await bothPoints();
 
     await userEvent.press(submit());
 
@@ -217,7 +368,7 @@ describe('Nuevo servicio', () => {
   it('avisa en la pantalla si el enlace de la foto no sirve', async () => {
     const { calls } = api();
     await open();
-    await screen.findByText(ORIGIN);
+    await bothPoints();
     await userEvent.type(
       screen.getByLabelText('Foto (enlace, opcional)'),
       'http://ejemplo.com/foto.jpg',
@@ -229,16 +380,89 @@ describe('Nuevo servicio', () => {
     expect(posts(calls)).toBe(0);
   });
 
-  it('sin token de Mapbox muestra el marcador y deja pedir una Avería', async () => {
-    delete process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
-    const { calls } = api([201, { id: 's1' }]);
+  it('con los dos puntos la cámara muestra ambos', async () => {
+    api();
     await open();
+
+    await bothPoints();
+
+    expect(screen.getByTestId('mapbox-camera').props.bounds).toMatchObject({
+      ne: [-75.5, 10.4236],
+      sw: [-75.5478, 10.4],
+    });
+  });
+
+  it('un toque hecho mientras llega la lectura de «Usar mi ubicación» no se pisa', async () => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+    let resolve!: (value: { granted: boolean }) => void;
+    permission.mockReturnValueOnce(new Promise((r) => (resolve = r)) as never);
+    await userEvent.press(
+      screen.getByRole('button', { name: 'Usar mi ubicación' }),
+    );
+
+    await tapMap(-75.51, 10.41);
+    await act(async () => resolve({ granted: true }));
+
+    expect(screen.getByText('10.4100, -75.5100')).toBeOnTheScreen();
+    expect(screen.queryByText(ORIGIN)).not.toBeOnTheScreen();
+  });
+
+  it('al pasar a Traslado desde Destino sigue diciendo que falta la recogida', async () => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+    await userEvent.press(confirm('recogida'));
+
+    await transfer();
+
+    expect(screen.getByText(NO_PICKUP)).toBeOnTheScreen();
+    expect(screen.getByText(NO_DEST)).toBeOnTheScreen();
+  });
+
+  it('un GPS fuera de Colombia no se guarda y se avisa', async () => {
+    permission.mockResolvedValue({ granted: true } as never);
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue({
+      coords: { latitude: -33.44, longitude: -70.66 },
+    } as never);
+    api();
+
+    await open();
+
+    expect(await screen.findByText(OUT)).toBeOnTheScreen();
+    expect(pin('origin-pin')).toBeUndefined();
+  });
+
+  it.each([
+    ['en un Traslado', async () => transfer()],
+    ['en Destino', async () => point('Destino')],
+  ])('«Usar mi ubicación» sin GPS avisa %s', async (_name, go) => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+    await go();
+    gps(false);
+
+    await userEvent.press(
+      screen.getByRole('button', { name: 'Usar mi ubicación' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'No tenemos la ubicación del teléfono. Marque el punto en el mapa o active la ubicación en Ajustes.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('sin token de Mapbox muestra el aviso y no deja solicitar', async () => {
+    delete process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
+    api();
+    await open();
+
     expect(
       screen.getByText('Mapa no disponible: falta EXPO_PUBLIC_MAPBOX_TOKEN.'),
     ).toBeOnTheScreen();
-
-    await userEvent.press(submit());
-
-    expect(posts(calls)).toBe(1);
+    expect(screen.queryByRole('button', { name: 'Solicitar' })).toBeNull();
   });
 });

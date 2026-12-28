@@ -182,6 +182,8 @@ const createRequest = () =>
       type: 'BREAKDOWN',
       originLat: 4.65,
       originLng: -74.1,
+      destLat: 4.7,
+      destLng: -74.05,
       description: 'Llanta pinchada',
     })
     .then((res) => res);
