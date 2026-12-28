@@ -154,6 +154,16 @@ describe('#295 — la solicitud ya no usa el enlace de foto', () => {
     expect(nearby.body).toHaveLength(1);
     expect(nearby.body[0]).not.toHaveProperty('photoUrl');
   });
+
+  it('la respuesta de cancelar tampoco lo devuelve', async () => {
+    const { client, serviceId } = await legacyService(CLIENT_PHONE);
+    const res = await client
+      .patch(`/services/${serviceId}/status`)
+      .send({ status: 'CANCELLED' });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('CANCELLED');
+    expect(res.body).not.toHaveProperty('photoUrl');
+  });
 });
 
 describe('#295 — migración que vacía los enlaces', () => {
