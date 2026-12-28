@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  httpsUrlSchema,
   latitudeSchema,
   LICENSE_PLATE_MAX_LENGTH,
   longitudeSchema,
@@ -33,7 +32,6 @@ export const createOperatorProfileSchema = z.object({
     .max(TRUCK_TYPE_MAX_LENGTH),
   licensePlate: licensePlateSchema,
   vehicleTypes: vehicleTypesSchema,
-  photoUrl: httpsUrlSchema.optional(),
   available: z.boolean().optional().default(false),
   lastLatitude: latitudeSchema.optional(),
   lastLongitude: longitudeSchema.optional(),

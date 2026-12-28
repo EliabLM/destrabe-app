@@ -90,6 +90,7 @@ model OperatorProfile {
   licensePlate  String
   vehicleTypes  VehicleType[] @default([MOTORCYCLE, CAR, PICKUP_SUV, VAN, TRUCK_BUS])
   photoUrl      String?
+  photoKey      String?
   available     Boolean       @default(false)
   rating        Float         @default(0)
   ratingCount   Int           @default(0)

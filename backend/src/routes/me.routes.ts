@@ -8,6 +8,8 @@ import { prisma } from '../lib/prisma';
 import { getEnabledFeatures } from '../lib/featureFlags';
 import { deleteAccount } from '../services/accountDeletion';
 import { listRefundCases } from '../services/refundCases';
+import { toOperatorProfileView } from '../services/operatorPhoto';
+import { photoStorageOf } from './photos.routes';
 
 export const meRouter = Router();
 
@@ -83,7 +85,10 @@ meRouter.get('/', async (req, res, next) => {
       response.clientProfile = clientProfile;
     }
     if (operatorProfile) {
-      response.operatorProfile = operatorProfile;
+      response.operatorProfile = toOperatorProfileView(
+        operatorProfile,
+        photoStorageOf(req) !== null,
+      );
     }
 
     res.json(response);

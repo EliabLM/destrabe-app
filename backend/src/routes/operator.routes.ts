@@ -20,6 +20,8 @@ import { ConflictError } from '../lib/errors';
 import { lockActiveAccount } from '../services/accountDeletion';
 import { maskListItem } from '../services/serviceAccess';
 import { prisma } from '../lib/prisma';
+import { toOperatorProfileView } from '../services/operatorPhoto';
+import { photoStorageOf } from './photos.routes';
 import {
   afterCursor,
   decodeListCursor,
@@ -60,7 +62,6 @@ operatorRouter.post(
             truckType: data.truckType,
             licensePlate: data.licensePlate,
             vehicleTypes: data.vehicleTypes,
-            photoUrl: data.photoUrl ?? null,
             available: data.available ?? false,
             lastLatitude: data.lastLatitude ?? null,
             lastLongitude: data.lastLongitude ?? null,
@@ -68,7 +69,9 @@ operatorRouter.post(
         });
       });
 
-      res.status(201).json(profile);
+      res
+        .status(201)
+        .json(toOperatorProfileView(profile, photoStorageOf(req) !== null));
     } catch (err) {
       next(err);
     }
@@ -147,7 +150,9 @@ operatorRouter.patch(
         });
       }
 
-      res.status(200).json(updated);
+      res
+        .status(200)
+        .json(toOperatorProfileView(updated, photoStorageOf(req) !== null));
     } catch (err) {
       next(err);
     }

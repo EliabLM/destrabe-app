@@ -167,6 +167,8 @@ export function toClientRefund(
 }
 
 export interface ClientOperatorSource {
+  id: string;
+  photoKey: string | null;
   truckType: string;
   licensePlate: string;
   user: { name: string | null; phoneNumber: string | null };
@@ -175,10 +177,16 @@ export interface ClientOperatorSource {
 export function toClientOperatorView(
   operator: ClientOperatorSource | null,
   payment: { status: string } | null | undefined,
+  photosAvailable = false,
 ) {
   if (!operator) return null;
-  if (!isReservePaid(payment)) return { truckType: operator.truckType };
+  const hasPhoto = photosAvailable && operator.photoKey !== null;
+  if (!isReservePaid(payment)) {
+    return { id: operator.id, truckType: operator.truckType, hasPhoto };
+  }
   return {
+    id: operator.id,
+    hasPhoto,
     name: operator.user.name,
     truckType: operator.truckType,
     phoneNumber: operator.user.phoneNumber,
