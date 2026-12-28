@@ -489,7 +489,7 @@ describe('Detalle · después de aceptar', () => {
 
     expect(await screen.findByText('Jorge Restrepo')).toBeOnTheScreen();
     for (const value of [
-      'Avería · 30-sept-2026',
+      'Varada · 30-sept-2026',
       'Activo',
       'Grúa de plataforma · Placa TKM482',
       '300 555 0142 · Llega en ~25 min',

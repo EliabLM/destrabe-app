@@ -395,7 +395,7 @@ describe('Activo por confirmar', () => {
     expect(screen.getByText('Por confirmar')).toBeVisible();
     expect(screen.getByText('8:14')).toBeVisible();
     expect(screen.getByText('Vence a las 3:54 p. m.')).toBeVisible();
-    expect(screen.getByText('Avería')).toBeVisible();
+    expect(screen.getByText('Varada')).toBeVisible();
     expect(screen.getByText('Carro varado')).toBeVisible();
     expect(screen.getByText('10.424, -75.548 · a 2,4 km')).toBeVisible();
     expect(screen.getByText('Recibe del cliente')).toBeVisible();
@@ -798,7 +798,7 @@ describe('Activo pagado se actualiza (#250)', () => {
     expect(screen.getByText(CLIENT_LEFT)).toBeVisible();
     expect(
       screen.getByText(
-        /El servicio de Avería .+ quedó cancelado\. Ya no ve los datos del cliente\./,
+        /El servicio de Varada .+ quedó cancelado\. Ya no ve los datos del cliente\./,
       ),
     ).toBeVisible();
     expectNoClientData();
@@ -819,7 +819,7 @@ describe('Activo pagado se actualiza (#250)', () => {
     await wait(5_000);
 
     expect(
-      screen.getByText(/El servicio de Avería de hoy a las 3:42 p\. m\. quedó/),
+      screen.getByText(/El servicio de Varada de hoy a las 3:42 p\. m\. quedó/),
     ).toBeVisible();
   });
 
@@ -833,7 +833,7 @@ describe('Activo pagado se actualiza (#250)', () => {
     await wait(5_000);
 
     expect(
-      screen.getByText(/El servicio de Avería del 24-dic-2026 quedó/),
+      screen.getByText(/El servicio de Varada del 24-dic-2026 quedó/),
     ).toBeVisible();
   });
 

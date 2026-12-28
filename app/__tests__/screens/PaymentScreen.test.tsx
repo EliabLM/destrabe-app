@@ -136,7 +136,7 @@ describe('Pagar la reserva · carga y resumen', () => {
     await open();
     await ready();
 
-    expect(screen.getByText('Avería · Grúa de plataforma')).toBeOnTheScreen();
+    expect(screen.getByText('Varada · Grúa de plataforma')).toBeOnTheScreen();
     expect(screen.getByText('Por confirmar')).toBeOnTheScreen();
     expect(
       screen.getByText(
@@ -356,7 +356,7 @@ describe('Pagar la reserva · se acaba el tiempo', () => {
         'No se le cobró nada. El operador quedó libre y su solicitud volvió a recibir cotizaciones: no tiene que pedir otra.',
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Avería · Grúa de plataforma')).toBeOnTheScreen();
+    expect(screen.getByText('Varada · Grúa de plataforma')).toBeOnTheScreen();
     expect(screen.getByText('Cotizado')).toBeOnTheScreen();
 
     await press('Ver cotizaciones');

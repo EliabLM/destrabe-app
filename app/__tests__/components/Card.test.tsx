@@ -19,11 +19,11 @@ describe('Card', () => {
     const onPress = jest.fn();
     await render(
       <Card onPress={onPress}>
-        <Text>Avería</Text>
+        <Text>Varada</Text>
       </Card>,
     );
 
-    await userEvent.press(screen.getByRole('button', { name: 'Avería' }));
+    await userEvent.press(screen.getByRole('button', { name: 'Varada' }));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });

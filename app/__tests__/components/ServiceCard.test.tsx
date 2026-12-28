@@ -67,7 +67,7 @@ describe('ServiceCard', () => {
       </ServiceCard>,
     );
 
-    expect(screen.getByText('Avería')).toBeOnTheScreen();
+    expect(screen.getByText('Varada')).toBeOnTheScreen();
     expect(screen.getByText('Hace 2 min')).toBeOnTheScreen();
     expect(screen.getByText('Sin cotizaciones')).toBeOnTheScreen();
     expect(screen.queryByText('10.4236, -75.5478')).not.toBeOnTheScreen();
