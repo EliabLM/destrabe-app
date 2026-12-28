@@ -32,6 +32,10 @@ installShutdownHandlers(
         name: 'refund-case-notices',
         close: () => running.refundNotices.stop(),
       },
+      {
+        name: 'photo-cleanup',
+        close: () => running.photoCleanup.stop(),
+      },
     ],
     disconnectDb: () => prisma.$disconnect(),
   }),
