@@ -81,6 +81,9 @@ async function fillVehicle() {
   await userEvent.press(vehicle('Automóvil'));
   await userEvent.type(brand(), 'Chevrolet Spark');
 }
+const reference = (what: 'recogida' | 'destino') =>
+  screen.getByLabelText(`Punto de referencia de la ${what} (opcional)`);
+const NEAR_PUMP = 'Frente a la bomba Terpel';
 
 async function bothPoints() {
   await screen.findByText(ORIGIN);
@@ -153,6 +156,69 @@ describe('Nuevo servicio', () => {
       destLng: -75.5,
       vehicleType: 'CAR',
       vehicleDescription: 'Chevrolet Spark',
+    });
+  });
+
+  describe('punto de referencia (REQ-PR-004)', () => {
+    it('pide uno por punto, con contador, y los envía', async () => {
+      const { calls, bodies } = api([201, { id: 's1' }]);
+      await open();
+      await screen.findByText(ORIGIN);
+
+      await userEvent.type(reference('recogida'), NEAR_PUMP);
+      expect(screen.getByText('24/80')).toBeOnTheScreen();
+      await userEvent.press(confirm('recogida'));
+      await tapMap(-75.5, 10.4);
+      await userEvent.type(reference('destino'), 'Taller Los Hermanos');
+      await userEvent.press(confirm('destino'));
+      await userEvent.press(submit());
+
+      expect(bodies[calls.indexOf('POST /services')]).toMatchObject({
+        originReference: NEAR_PUMP,
+        destReference: 'Taller Los Hermanos',
+      });
+    });
+
+    it('conserva el texto de la recogida al cambiar de punto', async () => {
+      api();
+      await open();
+      await bothPoints();
+      await point('Destino');
+      await point('Recogida');
+
+      expect(reference('recogida')).toHaveDisplayValue('');
+      await userEvent.type(reference('recogida'), NEAR_PUMP);
+      await point('Destino');
+      await point('Recogida');
+
+      expect(reference('recogida')).toHaveDisplayValue(NEAR_PUMP);
+    });
+
+    it('con más de 80 caracteres avisa cuántos quitar y no deja continuar', async () => {
+      const { calls } = api([201, { id: 's1' }]);
+      await open();
+      await screen.findByText(ORIGIN);
+
+      await userEvent.type(reference('recogida'), 'a'.repeat(92));
+
+      expect(screen.getByText('92/80')).toBeOnTheScreen();
+      expect(
+        screen.getByText('Máximo 80 caracteres. Quite 12.'),
+      ).toBeOnTheScreen();
+      expect(confirm('recogida')).toBeDisabled();
+      expect(posts(calls)).toBe(0);
+    });
+
+    it('sin texto no envía referencias', async () => {
+      const { calls, bodies } = api([201, { id: 's1' }]);
+      await open();
+      await bothPoints();
+
+      await userEvent.press(submit());
+
+      const body = bodies[calls.indexOf('POST /services')] as object;
+      expect(body).not.toHaveProperty('originReference');
+      expect(body).not.toHaveProperty('destReference');
     });
   });
 
