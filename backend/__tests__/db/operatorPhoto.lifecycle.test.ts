@@ -12,6 +12,7 @@ import sharp from 'sharp';
 import { ServiceType, TERMS_VERSION, UserRole } from '@destrabe/shared';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { startFakeBucket, type FakeBucket } from '../helpers/fakeBucket';
+import { captured } from '../helpers/mockLogger';
 
 const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => {
   process.env.PHOTO_UPLOADS_PER_HOUR = '6';
@@ -23,6 +24,9 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => {
   };
 });
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
+vi.mock('../../src/lib/logger', async (orig) =>
+  (await import('../helpers/mockLogger')).withCapturedLogger(await orig()),
+);
 
 import { createApp } from '../../src/app';
 import { S3PhotoStorage, type PhotoStorage } from '../../src/lib/photoStorage';
@@ -403,6 +407,7 @@ describe('vistas', () => {
       id: opId,
       truckType: 'Grúa de plataforma',
       hasPhoto: true,
+      photoVersion: expect.any(String),
     });
 
     await prisma.payment.updateMany({ data: { status: 'CONFIRMED' } });
@@ -458,5 +463,87 @@ describe('cuenta eliminada y limpieza', () => {
     });
     await cleanUpPhotos({ storage });
     expect(objectKeys()).toEqual([kept]);
+  });
+});
+
+describe('versión de la foto y respuestas del perfil', () => {
+  const versionOf = async (agent: Agent) =>
+    (await agent.get('/api/me')).body.operatorProfile.photoVersion;
+
+  it('cada foto trae una versión nueva, sin exponer la clave', async () => {
+    const op = await operator();
+    expect(await versionOf(op)).toBeNull();
+
+    const first = await putPhoto(op, await jpeg('#111111'));
+    expect(first.body.photoVersion).toEqual(expect.any(String));
+    expect(await versionOf(op)).toBe(first.body.photoVersion);
+    expect(first.body.photoVersion).not.toContain('operator-photos');
+
+    const second = await putPhoto(op, await jpeg('#eeeeee'));
+    expect(second.body.photoVersion).not.toBe(first.body.photoVersion);
+
+    await op.delete('/api/operator/photo');
+    expect(await versionOf(op)).toBeNull();
+  });
+
+  it('la cotización y el servicio del cliente traen la misma versión', async () => {
+    const op = await operator();
+    const version = (await putPhoto(op, await jpeg())).body.photoVersion;
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    await quoteFrom(op, serviceId);
+
+    const quotes = await client.get(`/services/${serviceId}/quotes`);
+    expect(version).toEqual(expect.any(String));
+    expect(quotes.body[0].operator.photoVersion).toBe(version);
+  });
+
+  it('PATCH /api/operator/profile no devuelve photoKey ni photoUrl', async () => {
+    const op = await operator();
+    await putPhoto(op, await jpeg());
+    const res = await op
+      .patch('/api/operator/profile')
+      .send({ vehicleTypes: ['CAR'] });
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty('photoKey');
+    expect(res.body).not.toHaveProperty('photoUrl');
+    expect(res.body.hasPhoto).toBe(true);
+    expect(res.body.photoVersion).toEqual(expect.any(String));
+  });
+});
+
+describe('límite por hora y salvaguarda', () => {
+  it('la séptima foto en una hora responde 429 y no sube nada', async () => {
+    const op = await operator();
+    for (let i = 0; i < 6; i += 1) {
+      expect((await putPhoto(op, await jpeg())).status).toBe(200);
+    }
+    const res = await putPhoto(op, await jpeg());
+    expect(res.status).toBe(429);
+    expect(res.body.code).toBe('TOO_MANY_PHOTO_UPLOADS');
+    expect(bucket.objects.size).toBe(1);
+  });
+
+  it('con más de 20 archivos de operador sin registro no borra ninguno y lo dice con la carpeta', async () => {
+    captured.clear();
+    const old = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    for (let i = 0; i < 21; i += 1) {
+      bucket.objects.set(`operator-photos/huerfano/${i}.jpg`, {
+        body: Buffer.from('x'),
+        contentType: 'image/jpeg',
+        lastModified: old,
+      });
+    }
+    await cleanUpPhotos({ storage });
+
+    expect(bucket.objects.size).toBe(21);
+    expect(captured.entries()).toContainEqual(
+      expect.objectContaining({
+        level: 50,
+        event: 'photo_orphan_guard',
+        prefix: 'operator-photos/',
+        orphans: 21,
+      }),
+    );
   });
 });
