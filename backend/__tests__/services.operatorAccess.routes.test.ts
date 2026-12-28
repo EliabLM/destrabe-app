@@ -206,17 +206,13 @@ describe('GET /services/:id — rol OPERATOR', () => {
     },
   );
 
-  it('operador sin perfil ve la vista previa solo si la solicitud no tiene tipo', async () => {
+  it('operador sin perfil ve la vista previa en PENDING, con o sin tipo', async () => {
     as('op-x-user', 'OPERATOR');
     operatorProfile(null);
-    m.serviceFindUnique.mockResolvedValue(svc({ vehicleType: null }));
+    m.serviceFindUnique.mockResolvedValue(svc());
     const res = await request(createApp()).get('/services/svc-1');
     expect(res.status).toBe(200);
     expect(res.body).not.toHaveProperty('photoUrl');
-
-    m.serviceFindUnique.mockResolvedValue(svc());
-    const typed = await request(createApp()).get('/services/svc-1');
-    expect(typed.status).toBe(404);
   });
 
   it('404 si el servicio expiró', async () => {

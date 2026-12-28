@@ -261,6 +261,14 @@ describe('vehículos que carga — solicitudes', () => {
     expect((await nearbyIds(carOnly)).sort()).toEqual([truck, legacy].sort());
   });
 
+  it('un operador sin perfil ve todos los tipos, como antes', async () => {
+    const client = await login(UserRole.CLIENT);
+    const truck = await createService(client, 'TRUCK_BUS');
+    const noProfile = await login(UserRole.OPERATOR);
+    expect(await nearbyIds(noProfile)).toEqual([truck]);
+    expect((await noProfile.get(`/services/${truck}`)).status).toBe(200);
+  });
+
   it('el filtro por tipo no cambia el filtro por distancia', async () => {
     const client = await login(UserRole.CLIENT);
     const id = await createService(client, 'CAR');
