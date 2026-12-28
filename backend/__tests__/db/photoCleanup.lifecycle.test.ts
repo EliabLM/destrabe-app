@@ -1,0 +1,369 @@
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterAll,
+} from 'vitest';
+import request from 'supertest';
+import sharp from 'sharp';
+import {
+  ServiceStatus,
+  ServiceType,
+  TERMS_VERSION,
+  UserRole,
+} from '@destrabe/shared';
+import { createPrismaClient } from '../../src/lib/prisma';
+import { startFakeBucket, type FakeBucket } from '../helpers/fakeBucket';
+
+const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => {
+  process.env.PHOTO_UPLOADS_PER_HOUR = '6';
+  return {
+    capturedSendOtps: [] as { phoneNumber: string; code: string }[],
+    sendOtpMock: vi.fn(async (phoneNumber: string, code: string) => {
+      capturedSendOtps.push({ phoneNumber, code });
+    }),
+  };
+});
+vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
+
+import { createApp } from '../../src/app';
+import { S3PhotoStorage, type PhotoStorage } from '../../src/lib/photoStorage';
+import { settleSimulatedPayment } from '../../src/services/paymentSettlement';
+import { expireOverdueServices } from '../../src/jobs/serviceExpiry.job';
+import { cleanUpPhotos } from '../../src/services/photoCleanup';
+
+const prisma = createPrismaClient();
+const BUCKET = 'fotos-prueba';
+
+const TABLES = [
+  'PhotoDeletion',
+  'PhotoUploadLog',
+  'ServicePhoto',
+  'SmsSendLog',
+  'Review',
+  'Payment',
+  'Message',
+  'Quote',
+  'Service',
+  'OperatorProfile',
+  'ClientProfile',
+  'Verification',
+  'Account',
+  'Session',
+  'User',
+] as const;
+
+async function truncateAll() {
+  const list = TABLES.map((t) => `"${t}"`).join(', ');
+  await prisma.$executeRawUnsafe(`TRUNCATE ${list} CASCADE;`);
+}
+
+let bucket: FakeBucket;
+let storage: PhotoStorage;
+const STORAGE_TIMEOUT_MS = 400;
+
+beforeAll(async () => {
+  await prisma.$connect();
+  bucket = await startFakeBucket(BUCKET);
+  storage = new S3PhotoStorage(
+    {
+      endpoint: bucket.url,
+      region: 'sa-bogota-1',
+      bucket: BUCKET,
+      accessKeyId: 'llave',
+      secretAccessKey: 'secreto',
+    },
+    { timeoutMs: STORAGE_TIMEOUT_MS },
+  );
+});
+
+beforeEach(async () => {
+  await truncateAll();
+  bucket.objects.clear();
+  bucket.down = false;
+  bucket.hanging = false;
+  bucket.pageSize = 1000;
+  capturedSendOtps.length = 0;
+});
+
+afterAll(async () => {
+  await truncateAll();
+  await prisma.$disconnect();
+  await bucket.close();
+});
+
+type Agent = ReturnType<typeof request.agent>;
+
+let phoneSeq = 0;
+function nextPhone() {
+  phoneSeq += 1;
+  return `+57300794${String(phoneSeq).padStart(4, '0')}`;
+}
+
+async function login(
+  role: UserRole,
+  photoStorage: PhotoStorage | null = storage,
+): Promise<Agent> {
+  const phoneNumber = nextPhone();
+  const agent = request.agent(createApp({ photoStorage }));
+  await agent.post('/api/auth/phone-number/send-otp').send({ phoneNumber });
+  const code = capturedSendOtps.at(-1)!.code;
+  const verify = await agent
+    .post('/api/auth/phone-number/verify')
+    .send({ acceptedTermsVersion: TERMS_VERSION, phoneNumber, code });
+  expect(verify.status).toBeLessThan(300);
+  if (role !== UserRole.CLIENT) {
+    await prisma.user.update({ where: { phoneNumber }, data: { role } });
+  }
+  return agent;
+}
+
+async function operator() {
+  const agent = await login(UserRole.OPERATOR);
+  const me = await agent.get('/api/me');
+  await prisma.operatorProfile.create({
+    data: {
+      userId: me.body.user.id,
+      truckType: 'Grúa de plataforma',
+      licensePlate: 'ABC123',
+      available: true,
+    },
+  });
+  return agent;
+}
+
+async function createService(client: Agent): Promise<string> {
+  const res = await client.post('/services').send({
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
+    type: ServiceType.BREAKDOWN,
+    originLat: 10.391049,
+    originLng: -75.479426,
+    destLat: 10.423456,
+    destLng: -75.548765,
+  });
+  expect(res.status).toBe(201);
+  return res.body.id;
+}
+
+async function jpeg(color = '#c03020', withGps = false): Promise<Buffer> {
+  const image = sharp({
+    create: { width: 64, height: 48, channels: 3, background: color },
+  });
+  return (
+    withGps
+      ? image.withExif({
+          IFD0: { Make: 'TelefonoDePrueba' },
+          IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '10/1 23/1 28/1' },
+        })
+      : image
+  )
+    .jpeg()
+    .toBuffer();
+}
+
+function upload(client: Agent, serviceId: string, body: Buffer) {
+  return client
+    .post(`/services/${serviceId}/photos`)
+    .set('Content-Type', 'image/jpeg')
+    .send(body);
+}
+
+async function uploadOk(client: Agent, serviceId: string): Promise<string> {
+  const res = await upload(client, serviceId, await jpeg());
+  expect(res.status).toBe(201);
+  return res.body.id;
+}
+
+function getPhoto(agent: Agent, serviceId: string, photoId: string) {
+  return agent
+    .get(`/services/${serviceId}/photos/${photoId}`)
+    .buffer(true)
+    .parse((res, callback) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (chunk: Buffer) => chunks.push(chunk));
+      res.on('end', () => callback(null, Buffer.concat(chunks)));
+    });
+}
+
+async function acceptQuote(client: Agent, op: Agent, serviceId: string) {
+  const quote = await op
+    .post(`/services/${serviceId}/quotes`)
+    .send({ amount: 50000, estimatedMinutes: 20 });
+  expect(quote.status).toBe(201);
+  const accept = await client
+    .post(`/quotes/${quote.body.id}/accept`)
+    .send({ expectedAmount: 50000 });
+  expect(accept.status).toBe(200);
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const T0 = new Date('2027-01-10T15:00:00.000Z');
+
+const at = (days: number) => new Date(T0.getTime() + days * DAY_MS);
+
+async function closedAt(serviceId: string, when: Date) {
+  await prisma.$executeRaw`
+    UPDATE "Service" SET "updatedAt" = ${when} WHERE id = ${serviceId}`;
+}
+
+async function cancel(client: Agent, serviceId: string) {
+  const res = await client
+    .patch(`/services/${serviceId}/status`)
+    .send({ status: ServiceStatus.CANCELLED });
+  expect(res.status).toBe(200);
+}
+
+async function activeService(client: Agent, op: Agent): Promise<string> {
+  const serviceId = await createService(client);
+  await uploadOk(client, serviceId);
+  await acceptQuote(client, op, serviceId);
+  const payment = await prisma.payment.findUniqueOrThrow({
+    where: { serviceId },
+  });
+  await settleSimulatedPayment(payment.id, 'CONFIRMED');
+  return serviceId;
+}
+
+const keysOf = async (serviceId: string) =>
+  (await prisma.servicePhoto.findMany({ where: { serviceId } })).map(
+    (photo) => photo.key,
+  );
+
+describe('plazo de 90 días', () => {
+  it('un servicio cancelado conserva las fotos a los 89 días y las pierde a los 90', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    const photoId = await uploadOk(client, serviceId);
+    const [key] = await keysOf(serviceId);
+    await cancel(client, serviceId);
+    await closedAt(serviceId, T0);
+
+    await cleanUpPhotos({ storage, now: at(89) });
+    expect((await getPhoto(client, serviceId, photoId)).status).toBe(200);
+    expect(bucket.objects.has(key!)).toBe(true);
+
+    await cleanUpPhotos({ storage, now: at(90) });
+    expect((await getPhoto(client, serviceId, photoId)).status).toBe(404);
+    expect((await client.get(`/services/${serviceId}`)).body.photos).toEqual(
+      [],
+    );
+    expect(bucket.objects.has(key!)).toBe(false);
+    expect(await prisma.photoDeletion.count()).toBe(0);
+  });
+
+  it('también borra las de un servicio terminado y las de una solicitud vencida', async () => {
+    const client = await login(UserRole.CLIENT);
+    const op = await operator();
+    const done = await activeService(client, op);
+    const complete = await op
+      .patch(`/services/${done}/status`)
+      .send({ status: ServiceStatus.COMPLETED });
+    expect(complete.status).toBe(200);
+    const expired = await createService(client);
+    await uploadOk(client, expired);
+    await prisma.service.update({
+      where: { id: expired },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    expect(await expireOverdueServices()).toBe(1);
+    await closedAt(done, T0);
+    await closedAt(expired, T0);
+
+    await cleanUpPhotos({ storage, now: at(90) });
+
+    expect(await prisma.servicePhoto.count()).toBe(0);
+    expect(bucket.objects.size).toBe(0);
+  });
+
+  it('no borra las de una solicitud abierta, por confirmar o activa', async () => {
+    const client = await login(UserRole.CLIENT);
+    const op = await operator();
+    const open = await createService(client);
+    await uploadOk(client, open);
+    const awaiting = await createService(client);
+    await uploadOk(client, awaiting);
+    await acceptQuote(client, op, awaiting);
+    const active = await activeService(client, await operator());
+    for (const id of [open, awaiting, active]) await closedAt(id, T0);
+    const statuses = await prisma.service.findMany({
+      select: { status: true },
+      orderBy: { status: 'asc' },
+    });
+    expect(statuses.map((s) => s.status)).toEqual([
+      ServiceStatus.PENDING,
+      ServiceStatus.AWAITING_PAYMENT,
+      ServiceStatus.ACTIVE,
+    ]);
+
+    await cleanUpPhotos({ storage, now: at(400) });
+
+    expect(await prisma.servicePhoto.count()).toBe(3);
+    expect(bucket.objects.size).toBe(3);
+  });
+});
+
+describe('archivos sin registro', () => {
+  it('borra los de más de una hora y deja los recientes, los registrados y otras carpetas', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    await uploadOk(client, serviceId);
+    const [registered] = await keysOf(serviceId);
+    const now = new Date(Date.now() + 3 * HOUR_MS);
+    const put = (key: string, age: number) =>
+      bucket.objects.set(key, {
+        body: Buffer.from('x'),
+        contentType: 'image/jpeg',
+        lastModified: new Date(now.getTime() - age),
+      });
+    put('service-photos/viejo/a.jpg', 2 * HOUR_MS);
+    put('service-photos/viejo/b.jpg', 90 * DAY_MS);
+    put('service-photos/viejo/c.jpg', HOUR_MS + 1000);
+    put('service-photos/nuevo/a.jpg', 10 * 60 * 1000);
+    put('truck-photos/op/a.jpg', 90 * DAY_MS);
+    bucket.pageSize = 2;
+
+    await cleanUpPhotos({ storage, now });
+
+    expect([...bucket.objects.keys()].sort()).toEqual(
+      [
+        registered!,
+        'service-photos/nuevo/a.jpg',
+        'truck-photos/op/a.jpg',
+      ].sort(),
+    );
+  });
+
+  it('si el bucket falla, la pasada termina sin error y no borra registros', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    await uploadOk(client, serviceId);
+    bucket.down = true;
+
+    await expect(
+      cleanUpPhotos({ storage, now: new Date(Date.now() + 3 * HOUR_MS) }),
+    ).resolves.toBeUndefined();
+
+    expect(await prisma.servicePhoto.count()).toBe(1);
+  });
+});
+
+describe('apagado', () => {
+  it('con la señal abortada no toca el bucket', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    await uploadOk(client, serviceId);
+    await cancel(client, serviceId);
+    await closedAt(serviceId, T0);
+    const stopping = new AbortController();
+    stopping.abort();
+
+    await cleanUpPhotos({ storage, now: at(90), signal: stopping.signal });
+
+    expect(bucket.objects.size).toBe(1);
+  });
+});
