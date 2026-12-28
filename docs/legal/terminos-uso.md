@@ -2,7 +2,7 @@
 
 # Términos de uso
 
-Versión 2026-12-26 · Vigente desde el 26 de diciembre de 2026
+Versión 2026-12-28 · Vigente desde el 28 de diciembre de 2026
 
 > Borrador para revisión de Eliab. Los textos entre corchetes son marcadores que se deben completar.
 
