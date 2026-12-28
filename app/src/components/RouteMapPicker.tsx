@@ -157,6 +157,23 @@ export function RouteMapPicker({
     );
   }
 
+  const apart =
+    origin != null &&
+    dest != null &&
+    (Math.abs(origin.lat - dest.lat) > 0.0001 ||
+      Math.abs(origin.lng - dest.lng) > 0.0001);
+  const bounds =
+    apart && origin && dest
+      ? {
+          ne: [Math.max(origin.lng, dest.lng), Math.max(origin.lat, dest.lat)],
+          sw: [Math.min(origin.lng, dest.lng), Math.min(origin.lat, dest.lat)],
+          paddingTop: 80,
+          paddingBottom: 80,
+          paddingLeft: 60,
+          paddingRight: 60,
+        }
+      : null;
+
   const coordinates = (feature: GeoJSON.Feature) =>
     (feature.geometry as GeoJSON.Point).coordinates as [number, number];
 
@@ -169,10 +186,14 @@ export function RouteMapPicker({
           onPick(lat, lng);
         }}
       >
-        <MapboxGL.Camera
-          zoomLevel={12}
-          centerCoordinate={[center.longitude, center.latitude]}
-        />
+        {bounds ? (
+          <MapboxGL.Camera bounds={bounds} animationDuration={0} />
+        ) : (
+          <MapboxGL.Camera
+            zoomLevel={12}
+            centerCoordinate={[center.longitude, center.latitude]}
+          />
+        )}
         {(['origin', 'dest'] as const).map((name) => {
           const point = name === 'origin' ? origin : dest;
           if (!point) return null;

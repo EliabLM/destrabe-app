@@ -68,6 +68,7 @@ export default function NewServiceScreen() {
   const [fromGps, setFromGps] = useState(false);
   const [asked, setAsked] = useState<PointName | null>(null);
   const [outside, setOutside] = useState(false);
+  const [gpsFailed, setGpsFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const sending = useRef(false);
@@ -86,8 +87,22 @@ export default function NewServiceScreen() {
     selected === 'origin';
 
   useEffect(() => {
-    if (location?.source !== 'gps') return;
+    if (!location) return;
+    if (location.source !== 'gps') {
+      if (asked) {
+        setAsked(null);
+        setGpsFailed(true);
+      }
+      return;
+    }
     const here = { lat: location.latitude, lng: location.longitude };
+    if (!inColombia(here.lat, here.lng)) {
+      setAsked(null);
+      setOutside(true);
+      return;
+    }
+    setGpsFailed(false);
+    setOutside(false);
     if (asked) {
       if (asked === 'origin') {
         setOrigin(here);
@@ -114,9 +129,12 @@ export default function NewServiceScreen() {
   const select = (point: PointName) => {
     setSelected(point);
     setOutside(false);
+    setGpsFailed(false);
   };
 
   const place = (point: PointName, lat: number, lng: number) => {
+    setAsked(null);
+    setGpsFailed(false);
     if (!inColombia(lat, lng)) {
       setOutside(true);
       return;
@@ -137,6 +155,7 @@ export default function NewServiceScreen() {
   };
 
   const locate = () => {
+    setGpsFailed(false);
     setAsked(selected);
     void refresh();
   };
@@ -205,12 +224,12 @@ export default function NewServiceScreen() {
         ? 'Recogida en su ubicación'
         : 'Recogida'
       : 'Destino';
-  const missing =
-    current == null
-      ? selected === 'origin'
-        ? 'Falta la recogida: tóquela en el mapa.'
-        : 'Falta el destino: tóquelo en el mapa.'
-      : null;
+  const missing = [
+    origin == null ? 'Falta la recogida: tóquela en el mapa.' : null,
+    dest == null && selected === 'dest'
+      ? 'Falta el destino: tóquelo en el mapa.'
+      : null,
+  ].filter((line) => line != null);
 
   return (
     <SafeAreaView
@@ -290,10 +309,11 @@ export default function NewServiceScreen() {
           )}
 
           {outside && <Alert variant="danger">{OUTSIDE_COLOMBIA}</Alert>}
-          {noGps && !outside && (
+          {(noGps || gpsFailed) && !outside && (
             <Alert variant="neutral">
-              No tenemos la ubicación del teléfono. Marque la recogida en el
-              mapa o active la ubicación en Ajustes.
+              {noGps
+                ? 'No tenemos la ubicación del teléfono. Marque la recogida en el mapa o active la ubicación en Ajustes.'
+                : 'No tenemos la ubicación del teléfono. Marque el punto en el mapa o active la ubicación en Ajustes.'}
             </Alert>
           )}
 
@@ -353,11 +373,15 @@ export default function NewServiceScreen() {
               )}
             </>
           )}
-          {!ready && missing && (
-            <Text className="text-center text-caption text-muted-foreground">
-              {missing}
-            </Text>
-          )}
+          {!ready &&
+            missing.map((line) => (
+              <Text
+                key={line}
+                className="text-center text-caption text-muted-foreground"
+              >
+                {line}
+              </Text>
+            ))}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
