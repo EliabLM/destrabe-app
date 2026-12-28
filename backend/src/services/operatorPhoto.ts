@@ -22,11 +22,26 @@ export function hasOperatorPhoto(
   return storageAvailable && profile.photoKey !== null;
 }
 
+export function operatorPhotoVersion(
+  profile: { photoKey: string | null },
+  storageAvailable: boolean,
+): string | null {
+  if (!hasOperatorPhoto(profile, storageAvailable)) return null;
+  return profile
+    .photoKey!.split('/')
+    .pop()!
+    .replace(/\.jpg$/, '');
+}
+
 export function toOperatorProfileView<
   T extends { photoUrl: string | null; photoKey: string | null },
 >(profile: T, storageAvailable: boolean) {
   const { photoUrl: _url, photoKey: _key, ...rest } = profile;
-  return { ...rest, hasPhoto: hasOperatorPhoto(profile, storageAvailable) };
+  return {
+    ...rest,
+    hasPhoto: hasOperatorPhoto(profile, storageAvailable),
+    photoVersion: operatorPhotoVersion(profile, storageAvailable),
+  };
 }
 
 export async function findOperatorProfileOfUser(userId: string) {
@@ -75,7 +90,7 @@ async function dropOldObject(storage: PhotoStorage, key: string | null) {
 export async function setOperatorPhoto(
   storage: PhotoStorage,
   input: { userId: string; profileId: string; body: Buffer },
-): Promise<void> {
+): Promise<string> {
   const data = await reencodePhoto(input.body);
   const key = operatorPhotoKey(input.profileId);
   await storage.put(key, data, PHOTO_CONTENT_TYPE);
@@ -91,6 +106,7 @@ export async function setOperatorPhoto(
     throw err;
   }
   await dropOldObject(storage, previous);
+  return key;
 }
 
 export async function removeOperatorPhoto(

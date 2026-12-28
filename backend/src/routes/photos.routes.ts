@@ -19,6 +19,7 @@ import { findOperatorViewer } from '../services/operatorVehicles';
 import {
   findOperatorProfileOfUser,
   findVisibleOperatorPhoto,
+  operatorPhotoVersion,
   removeOperatorPhoto,
   setOperatorPhoto,
 } from '../services/operatorPhoto';
@@ -206,12 +207,15 @@ const saveOperatorPhoto: RequestHandler = async (req, res, next) => {
     const userId = (req as AuthedRequest).user!.id;
     const profile = await findOperatorProfileOfUser(userId);
     if (!profile) return res.status(404).json(notFound);
-    await setOperatorPhoto(requireStorage(req), {
+    const key = await setOperatorPhoto(requireStorage(req), {
       userId,
       profileId: profile.id,
       body: req.body,
     });
-    res.json({ hasPhoto: true });
+    res.json({
+      hasPhoto: true,
+      photoVersion: operatorPhotoVersion({ photoKey: key }, true),
+    });
   } catch (err) {
     next(err);
   }

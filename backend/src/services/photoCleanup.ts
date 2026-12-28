@@ -139,6 +139,7 @@ async function removeOrphans(
     log.error(
       {
         event: 'photo_orphan_guard',
+        prefix,
         orphans: orphans.length,
         listed: stored.length,
       },

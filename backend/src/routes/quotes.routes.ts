@@ -23,7 +23,10 @@ import {
 } from '../services/serviceMachine';
 import { notifyClient } from '../lib/notifications';
 import { env } from '../lib/env';
-import { hasOperatorPhoto } from '../services/operatorPhoto';
+import {
+  hasOperatorPhoto,
+  operatorPhotoVersion,
+} from '../services/operatorPhoto';
 import { photoStorageOf } from './photos.routes';
 import { calculateCommission } from '../services/commission';
 import { paymentDeadline } from '../services/serviceRelease';
@@ -228,6 +231,7 @@ serviceQuotesRouter.get('/:id/quotes', async (req, res, next) => {
             truckType: operator.truckType,
             rating: operator.rating,
             hasPhoto: hasOperatorPhoto(operator, photos),
+            photoVersion: operatorPhotoVersion(operator, photos),
           },
           ...calculateCommission(quote.amount, env.PAYMENT_COMMISSION_RATE),
         })),

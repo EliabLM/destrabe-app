@@ -108,7 +108,9 @@ operatorRouter.patch(
         });
       }
 
-      res.status(200).json(updated);
+      res
+        .status(200)
+        .json(toOperatorProfileView(updated, photoStorageOf(req) !== null));
     } catch (err) {
       next(err);
     }
