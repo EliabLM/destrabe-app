@@ -1,0 +1,28 @@
+== API levantada con bucket falso; la primera pasada corre al arrancar
+POST /api/auth/phone-number/send-otp -> 200 {"message":"code sent"}
+POST /api/auth/phone-number/verify -> 200 {"status":true,"token":"***","user":{"name":"+573009940001","email":"tmp++573009940001@destrabe.local","emailVerified":false,"image":null,"createdAt":"2026-12-28T02:37:44.453Z","updatedAt":"2026-12-28
+POST /services -> 201 {"id":"cmy6o35tl0001kmwgl2r49vg2","status":"PENDING","expiresAt":"2026-12-28T02:52:44.877Z","type":"BREAKDOWN","originLat":10.391049,"originLng":-75.479426,"vehicleType":"CAR","vehicleDescription":"Ch
+POST /services/cmy6o35tl0001kmwgl2r49vg2/photos -> 201 {"id":"fe6379de-9ea2-4d36-a42d-cebdc5d18b54"}
+GET /services/cmy6o35tl0001kmwgl2r49vg2/photos/fe6379de-9ea2-4d36-a42d-cebdc5d18b54 -> 200 <333 bytes>
+bucket: 1 archivo(s)
+DELETE /api/me -> 204 <0 bytes>
+$ select count(*) as fotos_del_servicio from "ServicePhoto" where "serviceId" = 'cmy6o35tl0001kmwgl2r49vg2'
+fotos_del_servicio 
+--------------------
+                  0
+(1 row)
+$ select key from "PhotoDeletion" where key like 'service-photos/cmy6o35tl0001kmwgl2r49vg2/%'
+key                                        
+-----------------------------------------------------------------------------------
+ service-photos/cmy6o35tl0001kmwgl2r49vg2/fe6379de-9ea2-4d36-a42d-cebdc5d18b54.jpg
+(1 row)
+bucket tras eliminar la cuenta (antes de la pasada): 1 archivo(s)
+se agregan 2 archivos sin registro (uno de hace 2 h, otro reciente): 3 en el bucket
+== API apagada con SIGTERM
+== API levantada otra vez; tras la primera pasada el bucket tiene: ["service-photos/huerfano/reciente.jpg"]
+$ select count(*) as pendientes from "PhotoDeletion" where key like 'service-photos/cmy6o35tl0001kmwgl2r49vg2/%'
+pendientes 
+------------
+          0
+(1 row)
+== API apagada con SIGTERM
