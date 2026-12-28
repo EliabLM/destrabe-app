@@ -1,0 +1,5 @@
+GET /services/nearby?lat=4.65&lng=-74.1&radiusKm=10 (operador)
+Estado: 200
+etag: W/"1c8-LTg+HpxLQPmt4LpHY/WJ9t9ZTJQ"
+Enviado: null
+Recibido: [{"id":"cmy6jcj6s0004wuwgv1ntiotk","type":"BREAKDOWN","status":"PENDING","description":"Solicitud de prueba","originLat":4.65,"originLng":-74.1,"destLat":null,"destLng":null,"expiresAt":"2026-12-29T00:25:04.033Z","createdAt":"2026-12-28T00:25:04.036Z","updatedAt":"2026-12-28T00:25:04.036Z","photos":[{"id":"9bc428a6-0cd0-422b-b4da-b34c5df2b516"},{"id":"0f0fd42e-d5b3-4ee3-a132-1baa6badc08a"},{"id":"a905ecaa-4c4d-454f-b7c6-af2252da13f7"}],"quoteCount":0}]
