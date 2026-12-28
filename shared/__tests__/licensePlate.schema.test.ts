@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createOperatorProfileSchema } from '../src';
 
 const parse = (licensePlate: string) =>
-  createOperatorProfileSchema.safeParse({ truckType: 'grúa', licensePlate });
+  createOperatorProfileSchema.safeParse({
+    truckType: 'grúa',
+    licensePlate,
+    vehicleTypes: ['CAR'],
+  });
 
 describe('licensePlate', () => {
   it.each([

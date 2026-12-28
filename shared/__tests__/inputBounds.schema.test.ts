@@ -161,7 +161,11 @@ describe('nearbyServicesQuerySchema', () => {
 });
 
 describe('esquemas de operador', () => {
-  const profile = { truckType: 'grúa', licensePlate: 'ABC123' };
+  const profile = {
+    truckType: 'grúa',
+    licensePlate: 'ABC123',
+    vehicleTypes: ['CAR'],
+  };
 
   it('createOperatorProfileSchema valida coordenadas, textos y photoUrl', () => {
     expect(createOperatorProfileSchema.safeParse(profile).success).toBe(true);
@@ -216,6 +220,7 @@ describe('httpsUrlSchema sin `URL` funcional (React Native 0.74)', () => {
           createOperatorProfileSchema.safeParse({
             truckType: 'grúa',
             licensePlate: 'ABC123',
+            vehicleTypes: ['CAR'],
             photoUrl,
           }).success,
         ).toBe(true);

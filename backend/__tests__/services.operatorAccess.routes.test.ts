@@ -79,7 +79,9 @@ function svc(overrides: Record<string, unknown> = {}) {
 const as = (id: string, role: string) =>
   m.session.mockResolvedValue({ user: { id, role } });
 const operatorProfile = (id: string | null) =>
-  m.operatorFindUnique.mockResolvedValue(id ? { id } : null);
+  m.operatorFindUnique.mockResolvedValue(
+    id ? { id, vehicleTypes: ['CAR'], quotes: [] } : null,
+  );
 
 const PREVIEW_HIDDEN = [
   'photoUrl',
@@ -170,10 +172,9 @@ describe('GET /services/:id — rol OPERATOR', () => {
     });
     expect(res.body).not.toHaveProperty('client');
     expect(res.body).not.toHaveProperty('clientProfileId');
-    expect(m.operatorFindUnique).toHaveBeenCalledWith({
-      where: { userId: 'op-a-user' },
-      select: { id: true },
-    });
+    expect(m.operatorFindUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 'op-a-user' } }),
+    );
   });
 
   it('operador no asignado → 404 en ACTIVE asignado a otro', async () => {
@@ -205,13 +206,17 @@ describe('GET /services/:id — rol OPERATOR', () => {
     },
   );
 
-  it('operador sin perfil ve vista previa en PENDING', async () => {
+  it('operador sin perfil ve la vista previa solo si la solicitud no tiene tipo', async () => {
     as('op-x-user', 'OPERATOR');
     operatorProfile(null);
-    m.serviceFindUnique.mockResolvedValue(svc());
+    m.serviceFindUnique.mockResolvedValue(svc({ vehicleType: null }));
     const res = await request(createApp()).get('/services/svc-1');
     expect(res.status).toBe(200);
     expect(res.body).not.toHaveProperty('photoUrl');
+
+    m.serviceFindUnique.mockResolvedValue(svc());
+    const typed = await request(createApp()).get('/services/svc-1');
+    expect(typed.status).toBe(404);
   });
 
   it('404 si el servicio expiró', async () => {
