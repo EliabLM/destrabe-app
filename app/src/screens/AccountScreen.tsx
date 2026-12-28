@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -94,6 +94,7 @@ function Row({
 function useOperatorProfile(isOperator: boolean) {
   const [vehicle, setVehicle] = useState<string | null>(null);
   const [hasPhoto, setHasPhoto] = useState(false);
+  const loaded = useRef(false);
   useFocusEffect(
     useCallback(() => {
       if (!isOperator) return;
@@ -101,7 +102,10 @@ function useOperatorProfile(isOperator: boolean) {
         .then(({ operatorProfile }) => {
           if (!operatorProfile) return;
           const { truckType, licensePlate, vehicleTypes } = operatorProfile;
-          if (vehicleTypes) operatorStore.setState({ vehicleTypes });
+          if (vehicleTypes && !loaded.current) {
+            operatorStore.setState({ vehicleTypes });
+          }
+          loaded.current = true;
           setVehicle([truckType, licensePlate].filter(Boolean).join(' · '));
           setHasPhoto(Boolean(operatorProfile.hasPhoto));
         })

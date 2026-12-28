@@ -150,7 +150,7 @@ describe('Perfil de operador', () => {
     expect(
       screen.getByText('Marque al menos un tipo de vehículo.'),
     ).toBeVisible();
-    expect(calls).toEqual(['GET /api/me']);
+    expect(calls).toEqual(['GET /api/me', 'GET /api/photos']);
 
     await check('Camioneta o SUV');
     expect(
