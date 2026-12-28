@@ -22,6 +22,9 @@ export interface ServiceItem {
   quoteCount?: number | null;
   createdAt?: string;
   operator?: {
+    id?: string;
+    hasPhoto?: boolean;
+    photoVersion?: string | null;
     name: string | null;
     truckType: string;
     phoneNumber?: string | null;

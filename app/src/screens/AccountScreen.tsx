@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Banknote,
+  Camera,
   ChevronRight,
   ExternalLink,
   FileText,
@@ -29,6 +30,7 @@ import { displayMobile } from '../lib/phone';
 import { cn } from '../lib/utils';
 import type { ClientStackParamList } from '../navigation/ClientStack';
 import type { OperatorAccountStackParamList } from '../navigation/OperatorAccountStack';
+import { usePhotoConfig } from '../lib/usePhotoConfig';
 import { authStore } from '../stores/authStore';
 import { operatorStore } from '../stores/operatorStore';
 import { vehicleTypeLabels } from '../lib/vehicle';
@@ -89,26 +91,35 @@ function Row({
   );
 }
 
-function useVehicle(isOperator: boolean) {
+function useOperatorProfile(isOperator: boolean) {
   const [vehicle, setVehicle] = useState<string | null>(null);
-  useEffect(() => {
-    if (!isOperator) return;
-    getMe()
-      .then(({ operatorProfile }) => {
-        if (!operatorProfile) return;
-        const { truckType, licensePlate, vehicleTypes } = operatorProfile;
-        if (vehicleTypes) operatorStore.setState({ vehicleTypes });
-        setVehicle([truckType, licensePlate].filter(Boolean).join(' · '));
-      })
-      .catch(() => {});
-  }, [isOperator]);
-  return vehicle;
+  const [hasPhoto, setHasPhoto] = useState(false);
+  const loaded = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!isOperator) return;
+      getMe()
+        .then(({ operatorProfile }) => {
+          if (!operatorProfile) return;
+          const { truckType, licensePlate, vehicleTypes } = operatorProfile;
+          if (vehicleTypes && !loaded.current) {
+            operatorStore.setState({ vehicleTypes });
+          }
+          loaded.current = true;
+          setVehicle([truckType, licensePlate].filter(Boolean).join(' · '));
+          setHasPhoto(Boolean(operatorProfile.hasPhoto));
+        })
+        .catch(() => {});
+    }, [isOperator]),
+  );
+  return { vehicle, hasPhoto };
 }
 
 export default function AccountScreen() {
   const phone = authStore((s) => s.user?.phone);
   const isOperator = authStore((s) => s.user?.role === UserRole.OPERATOR);
-  const vehicle = useVehicle(isOperator);
+  const { vehicle, hasPhoto } = useOperatorProfile(isOperator);
+  const photos = usePhotoConfig(isOperator);
   const navigation =
     useNavigation<
       NativeStackNavigationProp<
@@ -206,6 +217,16 @@ export default function AccountScreen() {
         )}
 
         <View className="overflow-hidden rounded-lg border border-border bg-card">
+          {isOperator && photos && (
+            <Row
+              icon={Camera}
+              label="Foto de la grúa"
+              detail={hasPhoto ? 'Con foto' : 'Sin foto'}
+              trailing={ChevronRight}
+              disabled={deleting}
+              onPress={() => navigation.navigate('OperatorPhoto')}
+            />
+          )}
           {!isOperator && (
             <Row
               icon={KeyRound}

@@ -24,6 +24,8 @@ El ADR-021 oculta la foto hasta que se paga la reserva. Así el operador cotiza 
 - Un operador puede pedir una foto mientras la solicitud recibe cotizaciones si la ve en la vista previa de `GET /services/:id`: desde #291, el tipo de vehículo está en su lista, la solicitud no tiene tipo o ya la cotizó. `canSeePhotos` recibe esa respuesta en `PhotoViewer.receives`.
 - Los kilómetros se calculan una sola vez, al crear la solicitud y fuera de la transacción. Si Mapbox falla, tarda más de 2,5 segundos o no hay token, se guarda la línea recta con `distanceKind = STRAIGHT_LINE` y la app la marca como aproximada. Las solicitudes anteriores quedan sin distancia.
 
+- La foto de la grúa (#296) no es de la vista previa: la ven su operador, el administrador y los clientes con una cotización o un servicio de ese operador (ADR-064).
+
 ## Alternativas descartadas
 
 - Mostrar la foto solo después del pago: llega tarde para cotizar.

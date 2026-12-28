@@ -323,6 +323,8 @@ servicesRouter.get('/:id', async (req, res, next) => {
         client: true,
         assignedOperator: {
           select: {
+            id: true,
+            photoKey: true,
             truckType: true,
             licensePlate: true,
             user: { select: { name: true, phoneNumber: true } },
@@ -368,7 +370,11 @@ servicesRouter.get('/:id', async (req, res, next) => {
       return res.json({
         ...rest,
         photos,
-        operator: toClientOperatorView(assignedOperator, service.payment),
+        operator: toClientOperatorView(
+          assignedOperator,
+          service.payment,
+          photoStorageOf(req) !== null,
+        ),
         refund: toClientRefund(refundable, service.payment?.dueAt),
         refundCases: await serviceRefundCases(serviceId),
       });

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react-native';
 import { formatCop } from '../lib/format';
 import { AmountRow } from './AmountRow';
+import { OperatorPhoto } from './photos/OperatorPhoto';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Icon } from './ui/icon';
@@ -20,6 +21,9 @@ interface QuoteCardProps {
   direct?: number;
   estimatedMinutes?: number | null;
   truckType?: string;
+  operatorId?: string;
+  hasPhoto?: boolean;
+  photoVersion?: string | null;
   licensePlate?: string;
   note?: string | null;
   onAccept?: () => void;
@@ -46,6 +50,9 @@ export function QuoteCard({
   direct,
   estimatedMinutes,
   truckType,
+  operatorId,
+  hasPhoto,
+  photoVersion,
   licensePlate,
   note,
   onAccept,
@@ -58,7 +65,14 @@ export function QuoteCard({
     .join(' · ');
   return (
     <Card selected={selected}>
-      <View className="flex-row items-center gap-2">
+      <View className="flex-row items-center gap-3">
+        {operatorId && hasPhoto ? (
+          <OperatorPhoto
+            operatorId={operatorId}
+            version={photoVersion}
+            className="size-[72px]"
+          />
+        ) : null}
         <View className="flex-1">
           <Text className="font-heading-black text-[28px] leading-8">
             {formatCop(amount)}

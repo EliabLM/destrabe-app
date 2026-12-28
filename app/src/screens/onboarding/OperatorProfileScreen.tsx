@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Image, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -7,13 +7,20 @@ import {
   type VehicleType,
 } from '@destrabe/shared';
 import { VehicleTypesPicker } from '../../components/VehicleTypesPicker';
+import { PhotoAdder } from '../../components/photos/PhotoAdder';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
+import {
+  OPERATOR_PHOTO_DENIED,
+  OPERATOR_PHOTO_INTRO,
+} from '../operator/OperatorPhotoScreen';
 import { Switch } from '../../components/ui/switch';
 import { Text } from '../../components/ui/text';
 import { createOperatorProfile } from '../../lib/apiOnboarding';
+import { uploadOperatorPhoto } from '../../lib/apiPhotos';
+import { usePhotoConfig } from '../../lib/usePhotoConfig';
 import { keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { NO_VEHICLE_TYPES } from '../../lib/vehicle';
 import { errorCode, nextStep } from '../../lib/userMessage';
@@ -23,7 +30,6 @@ const FIELD_ERRORS: Record<string, string> = {
   truckType: 'El tipo de grúa admite máximo 60 caracteres.',
   vehicleTypes: NO_VEHICLE_TYPES,
   licensePlate: 'Revise la placa: formato AAA123 o AAA12B, sin guiones.',
-  photoUrl: 'Debe empezar por https://',
 };
 
 export default function OperatorProfileScreen() {
@@ -31,7 +37,10 @@ export default function OperatorProfileScreen() {
   const [truckType, setTruckType] = useState('');
   const [licensePlate, setLicensePlate] = useState('');
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
-  const [photoUrl, setPhotoUrl] = useState('');
+  const photos = usePhotoConfig();
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [changingPhoto, setChangingPhoto] = useState(false);
+  const [photoLost, setPhotoLost] = useState(false);
   const [available, setAvailable] = useState(false);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
@@ -55,7 +64,6 @@ export default function OperatorProfileScreen() {
       truckType: truckType.trim(),
       licensePlate: licensePlate.trim(),
       vehicleTypes,
-      photoUrl: photoUrl.trim() || undefined,
       available,
     };
     const result = createOperatorProfileSchema.safeParse(input);
@@ -70,16 +78,23 @@ export default function OperatorProfileScreen() {
     setSubmitting(true);
     try {
       await createOperatorProfile(input);
-      authStore.setState({ profileReady: true });
     } catch (err: unknown) {
-      if (errorCode(err) === 'PROFILE_ALREADY_EXISTS') {
-        authStore.setState({ profileReady: true });
+      if (errorCode(err) !== 'PROFILE_ALREADY_EXISTS') {
+        setFailure(nextStep(err));
+        sending.current = false;
+        setSubmitting(false);
         return;
       }
-      setFailure(nextStep(err));
-      sending.current = false;
-      setSubmitting(false);
     }
+    if (photoUri) {
+      try {
+        await uploadOperatorPhoto(photoUri);
+      } catch {
+        setPhotoLost(true);
+        return;
+      }
+    }
+    authStore.setState({ profileReady: true });
   };
 
   return (
@@ -138,16 +153,59 @@ export default function OperatorProfileScreen() {
             />
           </View>
 
-          <Input
-            label="Foto del vehículo (enlace, opcional)"
-            placeholder="https://…"
-            value={photoUrl}
-            onChangeText={edit('photoUrl', setPhotoUrl)}
-            error={fieldError('photoUrl')}
-            disabled={submitting}
-            keyboardType="url"
-            autoCapitalize="none"
-          />
+          {photos && (
+            <View className="gap-2">
+              <Text className="font-semibold text-body-sm">
+                Foto de la grúa{' '}
+                <Text className="text-body-sm font-normal text-muted-foreground">
+                  (opcional)
+                </Text>
+              </Text>
+              <Text className="text-body-sm text-muted-foreground">
+                {OPERATOR_PHOTO_INTRO}
+              </Text>
+              {photoUri && (
+                <View className="flex-row items-center gap-3">
+                  <Image
+                    testID="operator-photo-local"
+                    source={{ uri: photoUri }}
+                    className="size-[88px] rounded-lg border border-border bg-muted"
+                    resizeMode="cover"
+                  />
+                  <View className="flex-1 gap-2">
+                    <Button
+                      variant="outline"
+                      disabled={submitting}
+                      onPress={() => setChangingPhoto((open) => !open)}
+                    >
+                      <Text>Cambiar</Text>
+                    </Button>
+                    <Button
+                      variant="destructive-outline"
+                      disabled={submitting}
+                      onPress={() => {
+                        setPhotoUri(null);
+                        setChangingPhoto(false);
+                      }}
+                    >
+                      <Text>Quitar</Text>
+                    </Button>
+                  </View>
+                </View>
+              )}
+              {(!photoUri || changingPhoto) && (
+                <PhotoAdder
+                  remaining={1}
+                  disabled={submitting}
+                  deniedMessage={OPERATOR_PHOTO_DENIED}
+                  onAdd={(uris) => {
+                    setPhotoUri(uris[0] ?? null);
+                    setChangingPhoto(false);
+                  }}
+                />
+              )}
+            </View>
+          )}
 
           <Card className="flex-row items-center gap-3">
             <View className="flex-1">
@@ -173,18 +231,35 @@ export default function OperatorProfileScreen() {
               {failure}
             </Alert>
           )}
-          <Button
-            size="lg"
-            loading={submitting}
-            disabled={!canSubmit}
-            onPress={() => void handleSubmit()}
-          >
-            <Text>{submitting ? 'Creando perfil…' : 'Crear perfil'}</Text>
-          </Button>
-          {!canSubmit && (
-            <Text className="text-center text-caption text-muted-foreground">
-              Complete el tipo de grúa y la placa.
-            </Text>
+          {photoLost ? (
+            <>
+              <Alert variant="warning">
+                Su perfil quedó creado, pero la foto no se subió. Puede subirla
+                desde Cuenta › Foto de la grúa.
+              </Alert>
+              <Button
+                size="lg"
+                onPress={() => authStore.setState({ profileReady: true })}
+              >
+                <Text>Continuar</Text>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="lg"
+                loading={submitting}
+                disabled={!canSubmit}
+                onPress={() => void handleSubmit()}
+              >
+                <Text>{submitting ? 'Creando perfil…' : 'Crear perfil'}</Text>
+              </Button>
+              {!canSubmit && (
+                <Text className="text-center text-caption text-muted-foreground">
+                  Complete el tipo de grúa y la placa.
+                </Text>
+              )}
+            </>
           )}
         </View>
       </KeyboardAvoidingView>

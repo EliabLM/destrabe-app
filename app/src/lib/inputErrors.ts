@@ -19,7 +19,6 @@ const FIELD_LABELS: Record<string, string> = {
   description: 'Descripción (máximo 500 caracteres)',
   vehicleType: 'Tipo de vehículo',
   vehicleDescription: 'Marca y línea (máximo 60 caracteres)',
-  photoUrl: 'Foto: la URL debe empezar por https://',
   truckType: 'Tipo de vehículo (máximo 60 caracteres)',
   licensePlate: 'Placa (formato AAA123 o AAA12B)',
 };

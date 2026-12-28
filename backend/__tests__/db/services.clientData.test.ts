@@ -152,7 +152,12 @@ describe('#232 — el operador creado por OTP antes del pago', () => {
     const detail = await client.get(`/services/${serviceId}`);
     expect(detail.status).toBe(200);
     expect(detail.body.status).toBe(ServiceStatus.AWAITING_PAYMENT);
-    expect(detail.body.operator).toEqual({ truckType: 'Grua' });
+    expect(detail.body.operator).toEqual({
+      id: expect.any(String),
+      truckType: 'Grua',
+      hasPhoto: false,
+      photoVersion: null,
+    });
     expect(JSON.stringify(detail.body)).not.toMatch(
       new RegExp(`${OPERATOR_DIGITS}|ABC123`),
     );

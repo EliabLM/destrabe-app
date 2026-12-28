@@ -4,6 +4,7 @@ import {
   UserRole,
   type ServicePhotoRef,
 } from '@destrabe/shared';
+import { operatorPhotoVersion } from './operatorPhoto';
 import { isPastDeadline } from './serviceRelease';
 
 const COORD_DECIMALS = 3;
@@ -167,6 +168,8 @@ export function toClientRefund(
 }
 
 export interface ClientOperatorSource {
+  id: string;
+  photoKey: string | null;
   truckType: string;
   licensePlate: string;
   user: { name: string | null; phoneNumber: string | null };
@@ -175,10 +178,23 @@ export interface ClientOperatorSource {
 export function toClientOperatorView(
   operator: ClientOperatorSource | null,
   payment: { status: string } | null | undefined,
+  photosAvailable = false,
 ) {
   if (!operator) return null;
-  if (!isReservePaid(payment)) return { truckType: operator.truckType };
+  const hasPhoto = photosAvailable && operator.photoKey !== null;
+  const photoVersion = operatorPhotoVersion(operator, photosAvailable);
+  if (!isReservePaid(payment)) {
+    return {
+      id: operator.id,
+      truckType: operator.truckType,
+      hasPhoto,
+      photoVersion,
+    };
+  }
   return {
+    id: operator.id,
+    hasPhoto,
+    photoVersion,
     name: operator.user.name,
     truckType: operator.truckType,
     phoneNumber: operator.user.phoneNumber,

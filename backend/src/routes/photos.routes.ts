@@ -17,6 +17,13 @@ import { InvalidImageError } from '../lib/photoImage';
 import { canSeePhotos } from '../services/serviceAccess';
 import { findOperatorViewer } from '../services/operatorVehicles';
 import {
+  findOperatorProfileOfUser,
+  findVisibleOperatorPhoto,
+  operatorPhotoVersion,
+  removeOperatorPhoto,
+  setOperatorPhoto,
+} from '../services/operatorPhoto';
+import {
   addServicePhoto,
   assertCanAddPhoto,
   findOwnedService,
@@ -167,6 +174,95 @@ photosRouter.get(
       if (!allowed) return res.status(404).json(notFound);
 
       const etag = `"${photo.id}"`;
+      res.set('Cache-Control', 'private, no-cache');
+      res.set('ETag', etag);
+      if (req.get('If-None-Match') === etag) return res.status(304).end();
+
+      const data = await storage.get(photo.key);
+      if (!data) return res.status(404).json(notFound);
+      res.type('image/jpeg').send(data);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+const checkOperatorUpload: RequestHandler = async (req, res, next) => {
+  try {
+    requireStorage(req);
+    const user = (req as AuthedRequest).user!;
+    if (!(await findOperatorProfileOfUser(user.id))) {
+      return res.status(404).json(notFound);
+    }
+    await reservePhotoUpload(user.id);
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
+
+const saveOperatorPhoto: RequestHandler = async (req, res, next) => {
+  try {
+    if (!Buffer.isBuffer(req.body)) throw new InvalidImageError();
+    const userId = (req as AuthedRequest).user!.id;
+    const profile = await findOperatorProfileOfUser(userId);
+    if (!profile) return res.status(404).json(notFound);
+    const key = await setOperatorPhoto(requireStorage(req), {
+      userId,
+      profileId: profile.id,
+      body: req.body,
+    });
+    res.json({
+      hasPhoto: true,
+      photoVersion: operatorPhotoVersion({ photoKey: key }, true),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+photosRouter.put(
+  '/api/operator/photo',
+  requireAuth,
+  requireRole(UserRole.OPERATOR),
+  checkOperatorUpload,
+  readPhotoBody,
+  tooLarge,
+  saveOperatorPhoto,
+);
+
+photosRouter.delete(
+  '/api/operator/photo',
+  requireAuth,
+  requireRole(UserRole.OPERATOR),
+  async (req, res, next) => {
+    try {
+      const storage = requireStorage(req);
+      const userId = (req as AuthedRequest).user!.id;
+      const profile = await findOperatorProfileOfUser(userId);
+      if (!profile) return res.status(404).json(notFound);
+      await removeOperatorPhoto(storage, { userId, profileId: profile.id });
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+photosRouter.get(
+  '/api/operators/:operatorId/photo',
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const storage = photoStorageOf(req);
+      if (!storage) return res.status(404).json(notFound);
+      const photo = await findVisibleOperatorPhoto(
+        req.params.operatorId as string,
+        (req as AuthedRequest).user!,
+      );
+      if (!photo) return res.status(404).json(notFound);
+
+      const etag = `"${photo.key.split('/').pop()}"`;
       res.set('Cache-Control', 'private, no-cache');
       res.set('ETag', etag);
       if (req.get('If-None-Match') === etag) return res.status(304).end();

@@ -19,6 +19,7 @@ export class PhotoStorageError extends Error {
 }
 
 export const SERVICE_PHOTO_PREFIX = 'service-photos/';
+export const OPERATOR_PHOTO_PREFIX = 'operator-photos/';
 
 export interface StoredPhoto {
   key: string;

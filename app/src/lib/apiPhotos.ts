@@ -40,3 +40,35 @@ export function photoSource(serviceId: string, photoId: string) {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   };
 }
+
+export async function uploadOperatorPhoto(
+  uri: string,
+): Promise<{ photoVersion: string | null }> {
+  const file = await (await fetch(uri)).blob();
+  const res = await api.put<{ photoVersion?: string | null }>(
+    '/api/operator/photo',
+    file,
+    {
+      headers: { 'Content-Type': 'image/jpeg' },
+      timeout: UPLOAD_TIMEOUT_MS,
+      transformRequest: [(body: unknown) => body],
+    },
+  );
+  return { photoVersion: res.data.photoVersion ?? null };
+}
+
+export async function deleteOperatorPhoto(): Promise<void> {
+  await api.delete('/api/operator/photo');
+}
+
+export function operatorPhotoSource(
+  operatorId: string,
+  version?: string | null,
+) {
+  const token = authStore.getState().token;
+  const query = version ? `?v=${encodeURIComponent(version)}` : '';
+  return {
+    uri: `${API_BASE_URL}/api/operators/${operatorId}/photo${query}`,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  };
+}

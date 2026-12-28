@@ -19,7 +19,8 @@ export interface MeResponse {
     truckType: string;
     licensePlate: string;
     vehicleTypes?: VehicleType[];
-    photoUrl?: string | null;
+    hasPhoto?: boolean;
+    photoVersion?: string | null;
     available: boolean;
     lastLatitude?: number | null;
     lastLongitude?: number | null;

@@ -1,7 +1,11 @@
 import type { Prisma } from '@prisma/client';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
-import { SERVICE_PHOTO_PREFIX, type PhotoStorage } from '../lib/photoStorage';
+import {
+  OPERATOR_PHOTO_PREFIX,
+  SERVICE_PHOTO_PREFIX,
+  type PhotoStorage,
+} from '../lib/photoStorage';
 
 const log = logger.child({ module: 'photoCleanup' });
 
@@ -86,15 +90,39 @@ export function orphanGuardTripped(orphans: number, listed: number): boolean {
   return orphans > SMALL_ORPHAN_BATCH && orphans / listed > MAX_ORPHAN_SHARE;
 }
 
+type RegisteredKeys = (keys: string[]) => Promise<Set<string>>;
+
+const servicePhotoKeys: RegisteredKeys = async (keys) =>
+  new Set(
+    (
+      await prisma.servicePhoto.findMany({
+        where: { key: { in: keys } },
+        select: { key: true },
+      })
+    ).map((photo) => photo.key),
+  );
+
+const operatorPhotoKeys: RegisteredKeys = async (keys) =>
+  new Set(
+    (
+      await prisma.operatorProfile.findMany({
+        where: { photoKey: { in: keys } },
+        select: { photoKey: true },
+      })
+    ).flatMap((profile) => (profile.photoKey ? [profile.photoKey] : [])),
+  );
+
 async function removeOrphans(
   storage: PhotoStorage,
   now: Date,
   signal: AbortSignal | undefined,
+  prefix: string,
+  registeredKeys: RegisteredKeys,
 ): Promise<void> {
   if (signal?.aborted) return;
   let stored;
   try {
-    stored = await storage.list(SERVICE_PHOTO_PREFIX);
+    stored = await storage.list(prefix);
   } catch (err) {
     log.warn({ event: 'photo_orphan_scan_failed', err }, 'orphan scan failed');
     return;
@@ -104,20 +132,14 @@ async function removeOrphans(
     .filter((object) => object.lastModified.getTime() <= oldEnough)
     .map((object) => object.key);
   if (candidates.length === 0) return;
-  const registered = new Set(
-    (
-      await prisma.servicePhoto.findMany({
-        where: { key: { in: candidates } },
-        select: { key: true },
-      })
-    ).map((photo) => photo.key),
-  );
+  const registered = await registeredKeys(candidates);
   const orphans = candidates.filter((key) => !registered.has(key));
   if (orphans.length === 0) return;
   if (orphanGuardTripped(orphans.length, stored.length)) {
     log.error(
       {
         event: 'photo_orphan_guard',
+        prefix,
         orphans: orphans.length,
         listed: stored.length,
       },
@@ -154,5 +176,18 @@ export async function cleanUpPhotos(input: {
     log.info({ event: 'photos_expired', count: queued }, 'expired photos');
   }
   await drainDeletions(input.storage, now, input.signal);
-  await removeOrphans(input.storage, now, input.signal);
+  await removeOrphans(
+    input.storage,
+    now,
+    input.signal,
+    SERVICE_PHOTO_PREFIX,
+    servicePhotoKeys,
+  );
+  await removeOrphans(
+    input.storage,
+    now,
+    input.signal,
+    OPERATOR_PHOTO_PREFIX,
+    operatorPhotoKeys,
+  );
 }

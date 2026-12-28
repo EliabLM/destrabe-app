@@ -23,6 +23,11 @@ import {
 } from '../services/serviceMachine';
 import { notifyClient } from '../lib/notifications';
 import { env } from '../lib/env';
+import {
+  hasOperatorPhoto,
+  operatorPhotoVersion,
+} from '../services/operatorPhoto';
+import { photoStorageOf } from './photos.routes';
 import { calculateCommission } from '../services/commission';
 import { paymentDeadline } from '../services/serviceRelease';
 import { receivesVehicle } from '../services/operatorVehicles';
@@ -213,14 +218,21 @@ serviceQuotesRouter.get('/:id/quotes', async (req, res, next) => {
         where: { serviceId },
         include: {
           operator: {
-            select: { truckType: true, rating: true },
+            select: { truckType: true, rating: true, photoKey: true },
           },
         },
         orderBy: { createdAt: 'desc' },
       });
+      const photos = photoStorageOf(req) !== null;
       return res.json(
-        quotes.map((quote) => ({
+        quotes.map(({ operator, ...quote }) => ({
           ...quote,
+          operator: {
+            truckType: operator.truckType,
+            rating: operator.rating,
+            hasPhoto: hasOperatorPhoto(operator, photos),
+            photoVersion: operatorPhotoVersion(operator, photos),
+          },
           ...calculateCommission(quote.amount, env.PAYMENT_COMMISSION_RATE),
         })),
       );

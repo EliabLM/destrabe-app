@@ -5,7 +5,6 @@ export interface CreateOperatorProfileInput {
   truckType: string;
   licensePlate: string;
   vehicleTypes: VehicleType[];
-  photoUrl?: string;
   available?: boolean;
   lastLatitude?: number;
   lastLongitude?: number;

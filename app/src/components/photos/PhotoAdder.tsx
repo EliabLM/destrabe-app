@@ -17,6 +17,7 @@ const FAILED = 'No pudimos preparar la foto. Inténtelo de nuevo.';
 
 interface PhotoAdderProps {
   remaining: number;
+  deniedMessage?: string;
   disabled?: boolean;
   onAdd: (uris: string[]) => void;
   onBusyChange?: (busy: boolean) => void;
@@ -24,6 +25,7 @@ interface PhotoAdderProps {
 
 export function PhotoAdder({
   remaining,
+  deniedMessage = DENIED,
   disabled,
   onAdd,
   onBusyChange,
@@ -85,7 +87,7 @@ export function PhotoAdder({
           actionLabel="Abrir Ajustes"
           onAction={() => void Linking.openSettings()}
         >
-          {DENIED}
+          {deniedMessage}
         </Alert>
       )}
       {failed && <Alert variant="danger">{FAILED}</Alert>}

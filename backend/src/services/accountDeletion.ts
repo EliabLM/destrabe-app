@@ -112,10 +112,18 @@ export async function deleteAccount(userId: string): Promise<void> {
           lastLongitude: null,
           lastSeenAt: null,
           photoUrl: null,
+          photoKey: null,
           mpAccountId: null,
           licensePlate: 'ELIMINADO',
         },
       });
+      if (operator.photoKey) {
+        await tx.photoDeletion.upsert({
+          where: { key: operator.photoKey },
+          create: { key: operator.photoKey },
+          update: {},
+        });
+      }
     }
 
     await tx.session.deleteMany({ where: { userId } });

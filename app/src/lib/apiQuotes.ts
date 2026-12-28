@@ -8,9 +8,12 @@ export interface QuoteItem {
   operatorAmount: number;
   estimatedMinutes: number | null;
   note: string | null;
+  operatorProfileId?: string;
   operator?: {
     truckType: string;
     rating: number | null;
+    hasPhoto?: boolean;
+    photoVersion?: string | null;
   };
   createdAt?: string;
 }

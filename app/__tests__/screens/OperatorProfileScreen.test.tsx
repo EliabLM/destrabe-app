@@ -1,4 +1,5 @@
 import React from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import {
   fireEvent,
   render,
@@ -65,17 +66,15 @@ describe('Perfil de operador', () => {
     expect(submit()).toBeEnabled();
   });
 
-  it('una placa o un enlace mal escritos se avisan y no se envían', async () => {
+  it('una placa mal escrita se avisa y no se envía', async () => {
     const { calls } = api();
     await open();
     await fill('TK-482');
-    await type('Foto del vehículo (enlace, opcional)', 'http://foto');
 
     await userEvent.press(submit());
 
     expect(screen.getByText(PLATE_ERROR)).toBeVisible();
-    expect(screen.getByText('Debe empezar por https://')).toBeVisible();
-    expect(calls).toEqual(['GET /api/me']);
+    expect(calls).toEqual(['GET /api/me', 'GET /api/photos']);
   });
 
   it('al guardar muestra "Creando perfil…" y no se puede repetir', async () => {
@@ -151,7 +150,7 @@ describe('Perfil de operador', () => {
     expect(
       screen.getByText('Marque al menos un tipo de vehículo.'),
     ).toBeVisible();
-    expect(calls).toEqual(['GET /api/me']);
+    expect(calls).toEqual(['GET /api/me', 'GET /api/photos']);
 
     await check('Camioneta o SUV');
     expect(
@@ -171,6 +170,139 @@ describe('Perfil de operador', () => {
 
     expect(bodies.at(-1)).toMatchObject({
       vehicleTypes: ['MOTORCYCLE', 'CAR'],
+    });
+  });
+
+  describe('foto de la grúa (#296)', () => {
+    const PUT = 'PUT /api/operator/photo';
+    const withPhotos = (routes: Record<string, Reply> = {}) =>
+      fakeApi({
+        'GET /api/me': [200, { user: {}, operatorProfile: null }],
+        'GET /api/photos': [
+          200,
+          { available: true, maxPerService: 3, maxBytes: 5 * 1024 * 1024 },
+        ],
+        'POST /api/operator/profile': [201, {}],
+        ...routes,
+      });
+
+    beforeEach(() => {
+      jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+        canceled: false,
+        assets: [{ uri: 'file:///galeria/grua.jpg', width: 800, height: 600 }],
+      } as never);
+      global.fetch = jest.fn(async (uri: string) => ({
+        blob: async () => ({ from: uri }),
+      })) as never;
+    });
+
+    it('ya no pide un enlace: ofrece la foto, opcional y de la grúa', async () => {
+      withPhotos();
+      await open();
+
+      expect(
+        await screen.findByText('Foto de la grúa (opcional)'),
+      ).toBeVisible();
+      expect(
+        screen.getByText(
+          /Que sea de la grúa, no de usted, y que no se vea la placa\./,
+        ),
+      ).toBeVisible();
+      expect(screen.queryByLabelText(/enlace/)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Tomar foto' })).toBeEnabled();
+    });
+
+    it('sin bucket en el servidor, no ofrece la foto', async () => {
+      fakeApi({
+        'GET /api/me': [200, { user: {}, operatorProfile: null }],
+        'GET /api/photos': [
+          200,
+          { available: false, maxPerService: 3, maxBytes: 1 },
+        ],
+      });
+      await open();
+      await screen.findByText('Quedar disponible al terminar');
+
+      expect(screen.queryByText('Foto de la grúa (opcional)')).toBeNull();
+    });
+
+    it('la foto elegida se sube después de crear el perfil', async () => {
+      const { calls } = withPhotos({ [PUT]: [200, { hasPhoto: true }] });
+      await open();
+      await fill();
+      await userEvent.press(
+        await screen.findByRole('button', { name: 'Galería' }),
+      );
+      expect(
+        await screen.findByRole('button', { name: 'Quitar' }),
+      ).toBeVisible();
+
+      await userEvent.press(submit());
+
+      expect(calls.indexOf(PUT)).toBeGreaterThan(
+        calls.indexOf('POST /api/operator/profile'),
+      );
+      expect(authStore.getState().profileReady).toBe(true);
+    });
+
+    it('se puede quitar antes de crear el perfil', async () => {
+      const { calls } = withPhotos();
+      await open();
+      await fill();
+      await userEvent.press(
+        await screen.findByRole('button', { name: 'Galería' }),
+      );
+
+      await userEvent.press(
+        await screen.findByRole('button', { name: 'Quitar' }),
+      );
+      await userEvent.press(submit());
+
+      expect(calls).not.toContain(PUT);
+      expect(authStore.getState().profileReady).toBe(true);
+    });
+
+    it('si la foto falla, avisa que el perfil quedó sin foto y entra al continuar', async () => {
+      const { calls } = withPhotos({ [PUT]: 'offline' });
+      await open();
+      await fill();
+      await userEvent.press(
+        await screen.findByRole('button', { name: 'Galería' }),
+      );
+      await screen.findByRole('button', { name: 'Quitar' });
+
+      await userEvent.press(submit());
+
+      expect(calls).toContain(PUT);
+      expect(
+        await screen.findByText(
+          'Su perfil quedó creado, pero la foto no se subió. Puede subirla desde Cuenta › Foto de la grúa.',
+        ),
+      ).toBeVisible();
+      expect(authStore.getState().profileReady).toBe(false);
+      expect(screen.queryByRole('button', { name: 'Crear perfil' })).toBeNull();
+
+      await userEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+
+      expect(authStore.getState().profileReady).toBe(true);
+    });
+
+    it('si ya tenía perfil, también intenta subir la foto', async () => {
+      const { calls } = withPhotos({
+        'POST /api/operator/profile': [409, { code: 'PROFILE_ALREADY_EXISTS' }],
+        [PUT]: [200, { hasPhoto: true, photoVersion: 'v1' }],
+      });
+      await open();
+      await fill();
+      await userEvent.press(
+        await screen.findByRole('button', { name: 'Galería' }),
+      );
+      await screen.findByRole('button', { name: 'Quitar' });
+
+      await userEvent.press(submit());
+
+      expect(calls).toContain(PUT);
+      expect(authStore.getState().profileReady).toBe(true);
     });
   });
 });

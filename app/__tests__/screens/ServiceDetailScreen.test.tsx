@@ -1107,3 +1107,146 @@ describe('Detalle · fotos', () => {
     expect(screen.queryByText('Fotos')).toBeNull();
   });
 });
+
+describe('Detalle · foto de la grúa (#296)', () => {
+  const SOURCE = (id: string, version = 'v1') => ({
+    uri: `http://localhost:3000/api/operators/${id}/photo?v=${version}`,
+    headers: { Authorization: 'Bearer token-1' },
+  });
+
+  it('cada cotización con foto la muestra y la que no tiene se ve completa', async () => {
+    detail(
+      [200, service({ status: 'QUOTED' })],
+      [
+        200,
+        [
+          quote('q1', 95000, {
+            operatorProfileId: 'op-1',
+            operator: {
+              truckType: 'Grúa de plataforma',
+              rating: 0,
+              hasPhoto: true,
+              photoVersion: 'v1',
+            },
+          }),
+          quote('q2', 120000, {
+            operatorProfileId: 'op-2',
+            operator: {
+              truckType: 'Grúa de gancho',
+              rating: 0,
+              hasPhoto: false,
+            },
+          }),
+        ],
+      ],
+    );
+
+    await open();
+
+    expect(await screen.findByText('$95.000')).toBeOnTheScreen();
+    const photos = screen.getAllByTestId('operator-photo');
+    expect(photos).toHaveLength(1);
+    expect(photos[0]!.props.source).toEqual(SOURCE('op-1'));
+    expect(screen.getByText('$120.000')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Aceptar' })).toHaveLength(2);
+  });
+
+  it('una foto que no carga deja un marcador y la cotización sigue completa', async () => {
+    detail(
+      [200, service({ status: 'QUOTED' })],
+      [
+        200,
+        [
+          quote('q1', 95000, {
+            operatorProfileId: 'op-1',
+            operator: {
+              truckType: 'Grúa de plataforma',
+              rating: 0,
+              hasPhoto: true,
+              photoVersion: 'v1',
+            },
+          }),
+        ],
+      ],
+    );
+    await open();
+    await screen.findByText('$95.000');
+
+    await act(async () => {
+      screen.getByTestId('operator-photo').props.onError();
+    });
+
+    expect(screen.queryByTestId('operator-photo')).toBeNull();
+    expect(screen.getByLabelText('Grúa sin foto')).toBeOnTheScreen();
+    expect(button('Aceptar')).toBeEnabled();
+  });
+
+  it('el servicio activo muestra la foto grande de la grúa', async () => {
+    detail(
+      [
+        200,
+        service({
+          status: 'ACTIVE',
+          acceptedQuoteId: 'q1',
+          operator: {
+            id: 'op-1',
+            hasPhoto: true,
+            photoVersion: 'v1',
+            name: 'Jorge Restrepo',
+            truckType: 'Grúa de plataforma',
+            phoneNumber: '+573005550142',
+            licensePlate: 'TKM482',
+          },
+          payment: {
+            id: 'p1',
+            status: 'CONFIRMED',
+            amount: 95000,
+            commission: 9500,
+            operatorAmount: 85500,
+          },
+        }),
+      ],
+      [200, [quote('q1', 95000)]],
+    );
+
+    await open();
+
+    expect(await screen.findByText('Jorge Restrepo')).toBeOnTheScreen();
+    expect(screen.getByTestId('operator-photo').props.source).toEqual(
+      SOURCE('op-1'),
+    );
+  });
+
+  it('sin foto, el servicio activo se ve igual que antes', async () => {
+    detail(
+      [
+        200,
+        service({
+          status: 'ACTIVE',
+          acceptedQuoteId: 'q1',
+          operator: {
+            id: 'op-1',
+            hasPhoto: false,
+            name: 'Jorge Restrepo',
+            truckType: 'Grúa de plataforma',
+            phoneNumber: '+573005550142',
+            licensePlate: 'TKM482',
+          },
+          payment: {
+            id: 'p1',
+            status: 'CONFIRMED',
+            amount: 95000,
+            commission: 9500,
+            operatorAmount: 85500,
+          },
+        }),
+      ],
+      [200, [quote('q1', 95000)]],
+    );
+
+    await open();
+
+    expect(await screen.findByText('Jorge Restrepo')).toBeOnTheScreen();
+    expect(screen.queryByTestId('operator-photo')).toBeNull();
+  });
+});
