@@ -4,7 +4,7 @@
 
 ## REQ-FG-001: subir, cambiar y quitar
 
-- `PUT /api/operator/photo`, cuerpo binario de la imagen. Solo el operador con perfil. Responde 200 con `{ hasPhoto: true }`.
+- `PUT /api/operator/photo`, cuerpo binario de la imagen. Solo el operador con perfil. Responde 200 con `{ hasPhoto: true, photoVersion }`.
 - `DELETE /api/operator/photo` responde 204, también sin foto.
 - Mismas reglas de imagen que las de la solicitud (REQ-PH-003): JPEG, PNG o WebP según el contenido, 5 MB, 64 MP, copia nueva de 1600 px en JPEG sin EXIF. Mismo límite de subidas por hora.
 - Sin bucket: 503 `PHOTOS_UNAVAILABLE`. Un cliente recibe 403.
@@ -30,14 +30,15 @@ Los demás, un operador sin foto o inexistente y un servidor sin bucket reciben 
 
 ## REQ-FG-003: vistas
 
-- `GET /services/:id/quotes` (cliente o administrador) trae en cada `operator` `hasPhoto`; la cotización ya trae `operatorProfileId`.
-- El `operator` de `GET /services/:id` del cliente trae `id` y `hasPhoto`, antes y después del pago. El nombre y la placa siguen esperando el pago.
-- `GET /api/me` trae `operatorProfile.hasPhoto` y ya no `photoUrl` ni `photoKey`.
+- `GET /services/:id/quotes` (cliente o administrador) trae en cada `operator` `hasPhoto` y `photoVersion`; la cotización ya trae `operatorProfileId`.
+- El `operator` de `GET /services/:id` del cliente trae `id`, `hasPhoto` y `photoVersion`, antes y después del pago. El nombre y la placa siguen esperando el pago.
+- `photoVersion` es el uuid de la foto (nulo sin foto) y va en la URL de la imagen para que el teléfono no muestre la anterior.
+- `GET /api/me` trae `operatorProfile.hasPhoto` y `photoVersion`, y ya no `photoUrl` ni `photoKey`.
 - Sin bucket, `hasPhoto` es `false`.
 
 ## REQ-FG-004: el enlace sale
 
-`POST /api/operator/profile` ignora `photoUrl`. Ninguna respuesta del perfil lo devuelve.
+`POST /api/operator/profile` ignora `photoUrl`. Ninguna respuesta del perfil (`POST` y `PATCH /api/operator/profile`, `PATCH /api/operator/location`, `GET /api/me`) devuelve `photoUrl` ni `photoKey`.
 
 ## REQ-FG-005: cuenta eliminada y limpieza
 

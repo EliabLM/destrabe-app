@@ -36,7 +36,8 @@ La app pedía un enlace a una foto alojada en otro sitio. Destrabe no controlaba
 - Va en `operator-photos/<perfil>/<uuid>.jpg` y su clave en `OperatorProfile.photoKey`. Cada cambio escribe un archivo nuevo: el `ETag` es el uuid y el teléfono no conserva la foto anterior.
 - `PUT` y `DELETE /api/operator/photo` la cambian y la quitan, con la misma imagen reencodada y el mismo límite por hora que las de la solicitud. La entrega `GET /api/operators/:id/photo`: su operador, el administrador y los clientes con una cotización de ese operador en una solicitud suya o un servicio asignado a él; los demás, 404 (ADR-022).
 - Al cambiarla o quitarla, la fila se actualiza y el archivo anterior entra en `PhotoDeletion` en la misma transacción; después se intenta borrar al momento. Eliminar la cuenta hace lo mismo (ADR-026).
-- Las vistas traen `hasPhoto` y no el enlace. `OperatorProfile.photoUrl` ya no se recibe ni se devuelve; vaciarlo y quitar la columna es de #297.
+- Las vistas traen `hasPhoto` y `photoVersion` (el uuid de la clave) y no el enlace ni la clave. La app pone la versión en la URL: el `Image` de Android guarda por URL y no mira el `ETag`.
+- `OperatorProfile.photoUrl` ya no se recibe ni se devuelve; vaciarlo y quitar la columna es de #297.
 - La app la pide con la sesión y, si no carga, deja un marcador y la cotización sigue completa.
 
 ## Alternativas descartadas
