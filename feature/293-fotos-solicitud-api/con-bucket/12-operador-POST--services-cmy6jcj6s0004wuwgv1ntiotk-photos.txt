@@ -1,0 +1,5 @@
+POST /services/cmy6jcj6s0004wuwgv1ntiotk/photos (operador)
+Estado: 403
+etag: W/"28-id6w3GeCKZ623xhsHn6xnH+RBZk"
+Enviado: <image/jpeg, 25980 bytes>
+Recibido: {"error":"Forbidden","code":"FORBIDDEN"}
