@@ -204,6 +204,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const T0 = new Date('2027-01-10T15:00:00.000Z');
 
+const ROUNDS = 5;
+
 const at = (days: number) => new Date(T0.getTime() + days * DAY_MS);
 
 async function closedAt(serviceId: string, when: Date) {
@@ -304,6 +306,51 @@ describe('plazo de 90 días', () => {
 
     expect(await prisma.servicePhoto.count()).toBe(3);
     expect(bucket.objects.size).toBe(3);
+  });
+});
+
+describe('eliminar la cuenta', () => {
+  it('las fotos dejan de verse aunque el bucket falle y el archivo se borra al volver', async () => {
+    const admin = await login(UserRole.ADMIN);
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    const photoId = await uploadOk(client, serviceId);
+    bucket.down = true;
+
+    expect((await client.delete('/api/me')).status).toBe(204);
+
+    expect((await getPhoto(admin, serviceId, photoId)).status).toBe(404);
+    expect((await admin.get(`/services/${serviceId}`)).body.photos).toEqual([]);
+
+    await cleanUpPhotos({ storage, now: new Date() });
+    expect(bucket.objects.size).toBe(1);
+    expect(await prisma.photoDeletion.count()).toBe(1);
+
+    bucket.down = false;
+    await cleanUpPhotos({ storage, now: new Date() });
+    expect(bucket.objects.size).toBe(0);
+    expect(await prisma.photoDeletion.count()).toBe(0);
+  });
+
+  it('eliminar la cuenta y subir una foto a la vez no deja fotos sin dueño', async () => {
+    const photo = await jpeg();
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const client = await login(UserRole.CLIENT);
+      const serviceId = await createService(client);
+      await uploadOk(client, serviceId);
+
+      const [deletion] = await Promise.all([
+        client.delete('/api/me'),
+        upload(client, serviceId, photo),
+      ]);
+
+      expect(deletion.status).toBe(204);
+      expect(await prisma.servicePhoto.count({ where: { serviceId } })).toBe(0);
+    }
+
+    await cleanUpPhotos({ storage, now: new Date(Date.now() + 2 * HOUR_MS) });
+    expect(bucket.objects.size).toBe(0);
+    expect(await prisma.photoDeletion.count()).toBe(0);
   });
 });
 
