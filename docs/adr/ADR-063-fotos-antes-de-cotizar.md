@@ -1,8 +1,8 @@
 # ADR-063: el operador ve las fotos y la distancia antes de cotizar
 
 **Fecha:** 27 de diciembre de 2026 (#284)
-**Estado:** Aceptado. Las fotos, en la API desde #293 y en la app desde #295; el vehículo y los kilómetros, pendientes en #288 y #292
-**Aplica a:** la vista previa del operador (`toOperatorPreview`), `GET /services/nearby` y `GET /services/:id`
+**Estado:** Aceptado. Las fotos, en la API desde #293 y en la app desde #295; el vehículo, desde #288; los kilómetros, desde #292
+**Aplica a:** la vista previa del operador (`toOperatorPreview`), `GET /services/nearby`, `GET /services/:id` y `backend/src/services/routeDistance.ts`
 
 ## Contexto
 
@@ -22,6 +22,7 @@ El ADR-021 oculta la foto hasta que se paga la reserva. Así el operador cotiza 
 - `toOperatorPreview` recibe la lista de fotos aparte, `[{ id }]`. La vista del operador asignado con el servicio cancelado la manda vacía.
 - La app muestra las miniaturas en la tarjeta de cercanos y las abre a pantalla completa (#295). Las pide a la API con la sesión del operador.
 - Un operador puede pedir una foto mientras la solicitud recibe cotizaciones si la ve en la vista previa de `GET /services/:id`: desde #291, el tipo de vehículo está en su lista, la solicitud no tiene tipo o ya la cotizó. `canSeePhotos` recibe esa respuesta en `PhotoViewer.receives`.
+- Los kilómetros se calculan una sola vez, al crear la solicitud y fuera de la transacción. Si Mapbox falla, tarda más de 2,5 segundos o no hay token, se guarda la línea recta con `distanceKind = STRAIGHT_LINE` y la app la marca como aproximada. Las solicitudes anteriores quedan sin distancia.
 
 ## Alternativas descartadas
 

@@ -11,6 +11,8 @@ export interface ServiceItem {
   destLng?: number | null;
   originReference?: string | null;
   destReference?: string | null;
+  distanceMeters?: number | null;
+  distanceKind?: 'ROAD' | 'STRAIGHT_LINE' | null;
   description?: string | null;
   vehicleType?: string | null;
   vehicleDescription?: string | null;

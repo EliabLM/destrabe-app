@@ -13,4 +13,7 @@ export default {
   MapView: stub('mapbox-map'),
   Camera: stub('mapbox-camera'),
   PointAnnotation: stub('mapbox-pin'),
+  ShapeSource: stub('mapbox-shape'),
+  FillLayer: stub('mapbox-fill'),
+  LineLayer: stub('mapbox-line'),
 };

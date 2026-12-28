@@ -32,6 +32,10 @@ WHERE c.status = 'PENDING' ORDER BY c."createdAt";
 
 Una línea `payment_unknown_reference` es un aviso con una referencia que no existe, con su valor y moneda: no tiene fila y hay que buscar la transacción en la pasarela.
 
+## Distancia de las solicitudes
+
+Al crear una solicitud, el backend pide a Mapbox la distancia por carretera entre los puntos redondeados (ADR-063). Para eso, en Coolify: `MAPBOX_ACCESS_TOKEN`, un token de Mapbox que empiece por `pk.` o `sk.`; si tiene otra forma, el contenedor no arranca. Sin token, o si Mapbox falla o tarda más de 2,5 segundos, la solicitud se crea con la distancia en línea recta y la app la marca como aproximada. Cada respaldo deja una línea `Mapbox route unavailable` con el motivo (`timeout`, `network`, `http_status` con su `status`, `no_route` o `bad_response`), sin el token.
+
 ## Correo de devoluciones nuevas
 
 Cada caso de devolución pendiente genera un correo con su número (ADR-056). Para enviarlo, en Coolify: `RESEND_API_KEY`, `REFUND_NOTICE_FROM` (de un dominio verificado en Resend) y `REFUND_NOTICE_TO`. Con la llave y sin alguna de las otras dos, el contenedor no arranca y el log nombra la variable. Sin la llave, cada caso deja una línea `refund_case_notice` y cuenta como avisado: configurarla después no envía los anteriores.

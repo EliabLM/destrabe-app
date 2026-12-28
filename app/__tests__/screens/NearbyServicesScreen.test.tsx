@@ -6,6 +6,7 @@ import {
   render,
   screen,
   userEvent,
+  within,
 } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import * as Location from 'expo-location';
@@ -107,6 +108,7 @@ async function openSheet() {
   await open();
   await screen.findByText('Servicio s1');
   await userEvent.press(screen.getAllByRole('button', { name: 'Cotizar' })[0]!);
+  await userEvent.press(screen.getByRole('button', { name: 'Cotizar' }));
 }
 
 describe('Servicios cercanos', () => {
@@ -305,6 +307,7 @@ describe('Servicios cercanos con la red lenta', () => {
     await fireEvent.press(
       screen.getAllByRole('button', { name: 'Cotizar' })[0]!,
     );
+    await fireEvent.press(screen.getByRole('button', { name: 'Cotizar' }));
     await fillQuote();
     await wait(0);
     await fireEvent.press(send());
@@ -536,7 +539,11 @@ describe('Hoja de cotizar', () => {
         'Esta solicitud es de Camión o bus y no está en sus vehículos que carga. Si ya puede cargarlo, cámbielo en Cuenta y vuelva a cotizar.',
       ),
     ).toBeVisible();
-    await userEvent.press(button('Volver'));
+    await userEvent.press(
+      within(screen.getByTestId('alert-dialog')).getByRole('button', {
+        name: 'Volver',
+      }),
+    );
     expect(
       screen.queryByText('No carga este tipo de vehículo'),
     ).not.toBeOnTheScreen();

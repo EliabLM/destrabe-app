@@ -63,6 +63,8 @@ export interface ServicePreviewSource {
   originLng: number;
   destLat: number | null;
   destLng: number | null;
+  distanceMeters: number | null;
+  distanceKind: string | null;
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -83,6 +85,8 @@ export function toOperatorPreview(
     originLng: roundCoord(service.originLng),
     destLat: roundCoord(service.destLat),
     destLng: roundCoord(service.destLng),
+    distanceMeters: service.distanceMeters,
+    distanceKind: service.distanceKind,
     expiresAt: service.expiresAt,
     createdAt: service.createdAt,
     updatedAt: service.updatedAt,
