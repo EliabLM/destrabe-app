@@ -4,7 +4,7 @@ import { Route, Wrench } from 'lucide-react-native';
 import { ToggleGroup } from '../../src/components/ui/toggle-group';
 
 const OPTIONS = [
-  { value: 'BREAKDOWN', label: 'Avería', icon: Wrench },
+  { value: 'BREAKDOWN', label: 'Varada', icon: Wrench },
   { value: 'TRANSFER', label: 'Traslado', icon: Route },
 ];
 
@@ -29,12 +29,12 @@ describe('ToggleGroup', () => {
   it('cambia la opción elegida', async () => {
     const onChange = jest.fn();
     await render(<Controlled onChange={onChange} />);
-    expect(option('Avería')).toBeChecked();
+    expect(option('Varada')).toBeChecked();
 
     await userEvent.press(option('Traslado'));
 
     expect(option('Traslado')).toBeChecked();
-    expect(option('Avería')).not.toBeChecked();
+    expect(option('Varada')).not.toBeChecked();
     expect(onChange).toHaveBeenCalledWith('TRANSFER');
   });
 
@@ -42,9 +42,9 @@ describe('ToggleGroup', () => {
     const onChange = jest.fn();
     await render(<Controlled onChange={onChange} />);
 
-    await userEvent.press(option('Avería'));
+    await userEvent.press(option('Varada'));
 
-    expect(option('Avería')).toBeChecked();
+    expect(option('Varada')).toBeChecked();
     expect(onChange).not.toHaveBeenCalled();
   });
 });

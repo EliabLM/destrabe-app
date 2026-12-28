@@ -145,7 +145,7 @@ describe('Vista previa antes de cotizar (#292)', () => {
 
     await userEvent.press(button('Cotizar'));
     expect(
-      screen.getByText('Avería · Automóvil · Chevrolet Spark · 4,2 km'),
+      screen.getByText('Varada · Automóvil · Chevrolet Spark · 4,2 km'),
     ).toBeVisible();
 
     await userEvent.type(screen.getByLabelText('Importe *'), '95000');
@@ -177,7 +177,7 @@ describe('Vista previa antes de cotizar (#292)', () => {
 
     expect(
       screen.getByText(
-        'Avería · Automóvil · Chevrolet Spark · 3,1 km en línea recta',
+        'Varada · Automóvil · Chevrolet Spark · 3,1 km en línea recta',
       ),
     ).toBeVisible();
   });

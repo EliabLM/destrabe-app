@@ -415,7 +415,7 @@ describe('Servicio cancelado después de pagar', () => {
     await show('OPERATOR', { refundCases: [refundCase()] });
 
     for (const text of [
-      'Avería · Hoy 3:42 p. m.',
+      'Varada · Hoy 3:42 p. m.',
       'Devolución de la reserva',
       '$9.500',
       'Devolución pendiente',

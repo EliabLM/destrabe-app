@@ -117,13 +117,13 @@ describe('Nuevo servicio', () => {
     });
   });
 
-  it('abre en Avería, con la recogida (A) en el GPS y un solo mapa', async () => {
+  it('abre en Varada, con la recogida (A) en el GPS y un solo mapa', async () => {
     api();
 
     await open();
 
     expect(await screen.findByText(ORIGIN)).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'Avería' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Varada' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Recogida' })).toBeChecked();
     expect(screen.getAllByTestId('mapbox-map')).toHaveLength(1);
     expect(within(pin('origin-pin')!).getByText('A')).toBeOnTheScreen();

@@ -121,7 +121,7 @@ describe('Servicios cercanos', () => {
     api();
     await open();
 
-    expect(await screen.findByText('Avería')).toBeVisible();
+    expect(await screen.findByText('Varada')).toBeVisible();
     expect(screen.getByText('Traslado')).toBeVisible();
     expect(screen.getByText('A 1,2 km · Sin cotizaciones')).toBeVisible();
     expect(screen.getByText('A 1,2 km · 2 cotizaciones')).toBeVisible();
