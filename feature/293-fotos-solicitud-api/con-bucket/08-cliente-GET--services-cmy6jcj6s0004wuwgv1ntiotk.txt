@@ -1,0 +1,5 @@
+GET /services/cmy6jcj6s0004wuwgv1ntiotk (cliente)
+Estado: 200
+etag: W/"32b-GTXWbsxKi6sxLJaoPBtIhnZY//s"
+Enviado: null
+Recibido: {"id":"cmy6jcj6s0004wuwgv1ntiotk","clientProfileId":"cmy6jcj5h0001wuwgi62y4628","type":"BREAKDOWN","status":"PENDING","description":"Solicitud de prueba","photoUrl":null,"originLat":4.65,"originLng":-74.1,"originAddress":"Bogotá, centro","destLat":null,"destLng":null,"destAddress":null,"acceptedQuoteId":null,"assignedOperatorProfileId":null,"expiresAt":"2026-12-29T00:25:04.033Z","cancelledAt":null,"cancelledBy":null,"createdAt":"2026-12-28T00:25:04.036Z","updatedAt":"2026-12-28T00:25:04.036Z","client":{"id":"cmy6jcj5h0001wuwgi62y4628","userId":"cmy6jcj4u0000wuwg2at65j4d"},"payment":null,"noShowReport":null,"photos":[{"id":"9bc428a6-0cd0-422b-b4da-b34c5df2b516"},{"id":"0f0fd42e-d5b3-4ee3-a132-1baa6badc08a"},{"id":"a905ecaa-4c4d-454f-b7c6-af2252da13f7"}],"operator":null,"refund":null,"refundCases":[]}
