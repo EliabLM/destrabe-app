@@ -20,7 +20,7 @@ import {
   parseAmount,
 } from '../lib/quoteAmount';
 import { serviceTypeLabel } from '../lib/status';
-import { vehicleOption } from '../lib/vehicle';
+import { vehicleLabel, vehicleOption } from '../lib/vehicle';
 import { errorCode, nextStep } from '../lib/userMessage';
 import type { ServiceItem } from '../stores/servicesStore';
 import { Alert } from './ui/alert';
@@ -173,7 +173,7 @@ export function QuoteSheet({
           <Text className="text-body-sm text-muted-foreground">
             {[
               serviceTypeLabel(service.type),
-              `${service.originLat.toFixed(4)}, ${service.originLng.toFixed(4)}`,
+              vehicleLabel(service.vehicleType, service.vehicleDescription),
               service.distanceMeters != null
                 ? formatKm(service.distanceMeters)
                 : null,
