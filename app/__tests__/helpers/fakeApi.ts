@@ -22,7 +22,11 @@ export function fakeApi(routes: Record<string, Reply>) {
   api.defaults.adapter = async (config) => {
     const call = `${config.method?.toUpperCase()} ${config.url}`;
     calls.push(call);
-    bodies.push(config.data ? JSON.parse(config.data as string) : undefined);
+    bodies.push(
+      typeof config.data === 'string'
+        ? JSON.parse(config.data)
+        : (config.data ?? undefined),
+    );
     const reply = routes[call];
     if (!reply) unexpected.push(call);
     if (!reply || reply === 'offline') {
