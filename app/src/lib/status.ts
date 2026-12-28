@@ -68,5 +68,5 @@ export function paymentLabel(status: string): string {
 }
 
 export function serviceTypeLabel(type: string): string {
-  return type === 'BREAKDOWN' ? 'Avería' : 'Traslado';
+  return type === 'BREAKDOWN' ? 'Varada' : 'Traslado';
 }
