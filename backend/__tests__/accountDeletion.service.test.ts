@@ -68,10 +68,11 @@ describe('deleteAccount', () => {
         available: false,
         lastLatitude: null,
         lastLongitude: null,
-        photoUrl: null,
         mpAccountId: null,
       }),
     });
+    const data = tx.operatorProfile.update.mock.calls[0][0].data;
+    expect(data).not.toHaveProperty('photoUrl');
   });
 
   it('cancela los servicios PENDING y QUOTED del cliente', async () => {
@@ -96,7 +97,6 @@ describe('deleteAccount', () => {
         originReference: null,
         destReference: null,
         description: null,
-        photoUrl: null,
       },
     });
   });
