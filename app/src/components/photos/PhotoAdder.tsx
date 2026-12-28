@@ -34,27 +34,29 @@ export function PhotoAdder({
   const [failed, setFailed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
-  React.useEffect(() => {
-    onBusyChange?.(busy);
-  }, [busy, onBusyChange]);
+  const changeBusy = (value: boolean) => {
+    setBusy(value);
+    onBusyChange?.(value);
+  };
 
   if (remaining <= 0) return null;
 
   const run = async (pick: () => Promise<PickResult>) => {
-    setBusy(true);
+    changeBusy(true);
     setFailed(false);
+    let result: PickResult | null = null;
     try {
-      const result = await pick();
-      if ('denied' in result) {
-        setDenied(true);
-      } else {
-        setDenied(false);
-        if (result.uris.length > 0) onAdd(result.uris.slice(0, remaining));
-      }
+      result = await pick();
     } catch {
       setFailed(true);
-    } finally {
-      setBusy(false);
+    }
+    changeBusy(false);
+    if (result == null) return;
+    if ('denied' in result) {
+      setDenied(true);
+    } else {
+      setDenied(false);
+      if (result.uris.length > 0) onAdd(result.uris.slice(0, remaining));
     }
   };
 
