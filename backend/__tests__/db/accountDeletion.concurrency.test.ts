@@ -267,7 +267,6 @@ const createProfile = () =>
       truckType: 'grua',
       licensePlate: 'BBB222',
       vehicleTypes: ['CAR'],
-      photoUrl: 'https://example.com/grua.jpg',
       available: true,
       lastLatitude: 4.65,
       lastLongitude: -74.1,
@@ -286,7 +285,6 @@ const cleanProfile = {
   lastLatitude: null,
   lastLongitude: null,
   lastSeenAt: null,
-  photoUrl: null,
   licensePlate: 'ELIMINADO',
 };
 

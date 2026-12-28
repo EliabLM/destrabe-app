@@ -118,7 +118,6 @@ describe('borrado de cuenta en DB (REQ-LEG-006 a 008)', () => {
         userId: user.id,
         truckType: 'plataforma',
         licensePlate: 'ABC123',
-        photoUrl: 'https://x/p.png',
         available: true,
         lastLatitude: 10.39,
         lastLongitude: -75.48,
@@ -131,7 +130,6 @@ describe('borrado de cuenta en DB (REQ-LEG-006 a 008)', () => {
       where: { id: op.id },
     });
     expect(after).toMatchObject({
-      photoUrl: null,
       available: false,
       lastLatitude: null,
       lastLongitude: null,
@@ -222,7 +220,6 @@ describe('borrado de cuenta en DB (REQ-LEG-006 a 008)', () => {
     destLng: -75.5,
     destAddress: 'Taller El Bosque',
     description: 'No enciende',
-    photoUrl: 'https://x/carro.png',
   };
   const wiped = {
     originLat: 0,
@@ -232,7 +229,6 @@ describe('borrado de cuenta en DB (REQ-LEG-006 a 008)', () => {
     destLng: null,
     destAddress: null,
     description: null,
-    photoUrl: null,
   };
 
   it('quita ubicaciones, descripción y foto de los servicios del cliente', async () => {
