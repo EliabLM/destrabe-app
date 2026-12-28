@@ -1,0 +1,5 @@
+POST /services/cmy6jcj6s0004wuwgv1ntiotk/photos (cliente)
+Estado: 409
+etag: W/"46-j6LlJZ3QhNPBl3X0nS+2ZFOcrEI"
+Enviado: <image/jpeg, 272 bytes>
+Recibido: {"error":"La solicitud ya tiene 3 fotos","code":"PHOTO_LIMIT_REACHED"}
