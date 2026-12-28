@@ -22,12 +22,12 @@ Escenario: sin referencias
 
 ## REQ-PR-002: el operador la ve solo con la reserva pagada (ADR-021)
 
-| Estado del servicio | Operador | ¿Ve la referencia? |
-| --- | --- | --- |
-| PENDING o QUOTED | cualquiera (vista previa, `GET /services/nearby`, `GET /services/:id`) | No |
-| AWAITING_PAYMENT | el asignado | No |
-| ACTIVE o COMPLETED, pago CONFIRMED | el asignado | Sí, en `GET /services/:id` |
-| CANCELLED | el asignado | No |
+| Estado del servicio                | Operador                                                               | ¿Ve la referencia?         |
+| ---------------------------------- | ---------------------------------------------------------------------- | -------------------------- |
+| PENDING o QUOTED                   | cualquiera (vista previa, `GET /services/nearby`, `GET /services/:id`) | No                         |
+| AWAITING_PAYMENT                   | el asignado                                                            | No                         |
+| ACTIVE o COMPLETED, pago CONFIRMED | el asignado                                                            | Sí, en `GET /services/:id` |
+| CANCELLED                          | el asignado                                                            | No                         |
 
 `GET /api/operator/services` no las trae en ningún estado: la pestaña Activo las toma de `GET /services/:id`.
 
