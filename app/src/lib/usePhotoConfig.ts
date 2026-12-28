@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import type { PhotoConfig } from '@destrabe/shared';
 import { getPhotoConfig } from './apiPhotos';
 
-export function usePhotoConfig(): PhotoConfig | null {
+export function usePhotoConfig(enabled = true): PhotoConfig | null {
   const [config, setConfig] = useState<PhotoConfig | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     getPhotoConfig().then(
       (loaded) => {
@@ -15,6 +16,6 @@ export function usePhotoConfig(): PhotoConfig | null {
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
   return config?.available ? config : null;
 }

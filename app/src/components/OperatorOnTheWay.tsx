@@ -4,6 +4,7 @@ import { Banknote, Phone, User } from 'lucide-react-native';
 import { formatCop } from '../lib/format';
 import { formatMobile, mobileDigits } from '../lib/phone';
 import type { ServiceItem } from '../stores/servicesStore';
+import { OperatorPhoto } from './photos/OperatorPhoto';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
@@ -52,6 +53,12 @@ export function OperatorOnTheWay({
   return (
     <>
       <Card>
+        {operator.id && operator.hasPhoto ? (
+          <OperatorPhoto
+            operatorId={operator.id}
+            className="aspect-[4/3] w-full"
+          />
+        ) : null}
         <View className="flex-row items-center gap-3">
           <View className="size-11 items-center justify-center rounded-full bg-secondary">
             <Icon as={User} size={22} />
