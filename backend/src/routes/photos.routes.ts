@@ -15,10 +15,7 @@ import { prisma } from '../lib/prisma';
 import type { PhotoStorage } from '../lib/photoStorage';
 import { InvalidImageError } from '../lib/photoImage';
 import { canSeePhotos } from '../services/serviceAccess';
-import {
-  findOperatorViewer,
-  receivesVehicle,
-} from '../services/operatorVehicles';
+import { findOperatorViewer } from '../services/operatorVehicles';
 import {
   addServicePhoto,
   assertCanAddPhoto,
@@ -165,8 +162,7 @@ photosRouter.get(
         role: user.role,
         isOwner: photo.service.client.userId === user.id,
         operatorProfileId: viewer?.id ?? null,
-        receives:
-          viewer?.receives ?? receivesVehicle([], photo.service.vehicleType),
+        receives: viewer?.receives ?? true,
       });
       if (!allowed) return res.status(404).json(notFound);
 

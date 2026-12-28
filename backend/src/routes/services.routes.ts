@@ -61,8 +61,8 @@ import {
 import { notifyClient } from '../lib/notifications';
 import { photoStorageOf } from './photos.routes';
 import {
+  ALL_VEHICLE_TYPES,
   findOperatorViewer,
-  receivesVehicle,
 } from '../services/operatorVehicles';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
@@ -235,7 +235,7 @@ servicesRouter.get(
         select: { id: true, vehicleTypes: true },
       });
       const operatorProfileId = profile?.id ?? null;
-      const carried: string[] = profile?.vehicleTypes ?? [];
+      const carried: string[] = profile?.vehicleTypes ?? ALL_VEHICLE_TYPES;
 
       const services = await prisma.$queryRaw<
         Array<{
@@ -386,9 +386,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
         } = service;
         return res.json({ ...assignedData, photos });
       }
-      const receives =
-        viewer?.receives ?? receivesVehicle([], service.vehicleType);
-      if (receives && isOpenForQuotes(service)) {
+      if ((viewer?.receives ?? true) && isOpenForQuotes(service)) {
         return res.json(toOperatorPreview(service, photos));
       }
     }

@@ -1,4 +1,7 @@
+import { VehicleType } from '@destrabe/shared';
 import { prisma } from '../lib/prisma';
+
+export const ALL_VEHICLE_TYPES: string[] = Object.values(VehicleType);
 
 export function receivesVehicle(
   carried: readonly string[],
