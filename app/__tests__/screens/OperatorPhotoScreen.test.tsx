@@ -12,7 +12,7 @@ const ME = 'GET /api/me';
 const PUT = 'PUT /api/operator/photo';
 const DELETE = 'DELETE /api/operator/photo';
 
-const me = (hasPhoto: boolean): Reply => [
+const me = (hasPhoto: boolean, photoVersion = 'v1'): Reply => [
   200,
   {
     user: { id: 'u1' },
@@ -21,6 +21,7 @@ const me = (hasPhoto: boolean): Reply => [
       truckType: 'Grúa de plataforma',
       licensePlate: 'TKM482',
       hasPhoto,
+      photoVersion: hasPhoto ? photoVersion : null,
     },
   },
 ];
@@ -110,7 +111,9 @@ describe('Cuenta del operador · foto de la grúa', () => {
   });
 
   it('elige una foto de la galería, la reduce y la sube', async () => {
-    const { calls } = api({ [PUT]: [200, { hasPhoto: true }] });
+    const { calls } = api({
+      [PUT]: [200, { hasPhoto: true, photoVersion: 'nueva' }],
+    });
     pick();
     await openPhotoScreen();
 
@@ -126,8 +129,8 @@ describe('Cuenta del operador · foto de la grúa', () => {
       'reducida:file:///galeria/grua.jpg',
     );
     const image = screen.getByTestId('operator-photo');
-    expect(image.props.source.uri).toMatch(
-      /^http:\/\/localhost:3000\/api\/operators\/op-1\/photo\?v=/,
+    expect(image.props.source.uri).toBe(
+      'http://localhost:3000/api/operators/op-1/photo?v=nueva',
     );
     expect(image.props.source.headers).toEqual({
       Authorization: 'Bearer token-1',
@@ -213,5 +216,28 @@ describe('Cuenta del operador · foto de la grúa', () => {
       await screen.findByText(/Destrabe no tiene permiso/),
     ).toBeOnTheScreen();
     expect(button('Abrir Ajustes')).toBeOnTheScreen();
+  });
+
+  it('al abrir con foto, la pide con la versión del servidor y no con una fija', async () => {
+    api({ [ME]: me(true, 'abc') });
+    await openPhotoScreen();
+
+    expect((await screen.findByTestId('operator-photo')).props.source.uri).toBe(
+      'http://localhost:3000/api/operators/op-1/photo?v=abc',
+    );
+  });
+
+  it('si no se sabe si hay fotos, lo dice y Reintentar lo vuelve a consultar', async () => {
+    api({ 'GET /api/photos': 'offline' });
+    await openPhotoScreen();
+
+    expect(
+      await screen.findByText('No pudimos revisar si hay fotos disponibles.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Sin foto')).toBeNull();
+    api({});
+    await userEvent.press(button('Reintentar'));
+
+    expect(await screen.findByText('Sin foto')).toBeOnTheScreen();
   });
 });

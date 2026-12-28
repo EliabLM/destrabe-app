@@ -262,8 +262,36 @@ describe('Perfil de operador', () => {
       expect(authStore.getState().profileReady).toBe(true);
     });
 
-    it('si la foto falla, el perfil queda creado y entra igual', async () => {
+    it('si la foto falla, avisa que el perfil quedó sin foto y entra al continuar', async () => {
       const { calls } = withPhotos({ [PUT]: 'offline' });
+      await open();
+      await fill();
+      await userEvent.press(
+        await screen.findByRole('button', { name: 'Galería' }),
+      );
+      await screen.findByRole('button', { name: 'Quitar' });
+
+      await userEvent.press(submit());
+
+      expect(calls).toContain(PUT);
+      expect(
+        await screen.findByText(
+          'Su perfil quedó creado, pero la foto no se subió. Puede subirla desde Cuenta › Foto de la grúa.',
+        ),
+      ).toBeVisible();
+      expect(authStore.getState().profileReady).toBe(false);
+      expect(screen.queryByRole('button', { name: 'Crear perfil' })).toBeNull();
+
+      await userEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+
+      expect(authStore.getState().profileReady).toBe(true);
+    });
+
+    it('si ya tenía perfil, también intenta subir la foto', async () => {
+      const { calls } = withPhotos({
+        'POST /api/operator/profile': [409, { code: 'PROFILE_ALREADY_EXISTS' }],
+        [PUT]: [200, { hasPhoto: true, photoVersion: 'v1' }],
+      });
       await open();
       await fill();
       await userEvent.press(

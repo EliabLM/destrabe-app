@@ -1109,8 +1109,8 @@ describe('Detalle · fotos', () => {
 });
 
 describe('Detalle · foto de la grúa (#296)', () => {
-  const SOURCE = (id: string) => ({
-    uri: `http://localhost:3000/api/operators/${id}/photo`,
+  const SOURCE = (id: string, version = 'v1') => ({
+    uri: `http://localhost:3000/api/operators/${id}/photo?v=${version}`,
     headers: { Authorization: 'Bearer token-1' },
   });
 
@@ -1126,6 +1126,7 @@ describe('Detalle · foto de la grúa (#296)', () => {
               truckType: 'Grúa de plataforma',
               rating: 0,
               hasPhoto: true,
+              photoVersion: 'v1',
             },
           }),
           quote('q2', 120000, {
@@ -1162,6 +1163,7 @@ describe('Detalle · foto de la grúa (#296)', () => {
               truckType: 'Grúa de plataforma',
               rating: 0,
               hasPhoto: true,
+              photoVersion: 'v1',
             },
           }),
         ],
@@ -1189,6 +1191,7 @@ describe('Detalle · foto de la grúa (#296)', () => {
           operator: {
             id: 'op-1',
             hasPhoto: true,
+            photoVersion: 'v1',
             name: 'Jorge Restrepo',
             truckType: 'Grúa de plataforma',
             phoneNumber: '+573005550142',
