@@ -200,7 +200,7 @@ export async function lockAccounts(
 }
 
 export interface PaidCancellation {
-  service: Service;
+  service: Omit<Service, 'photoUrl'>;
   refundCase: RefundCase | null;
 }
 
@@ -243,6 +243,7 @@ export async function closePaidService(
     : null;
   const service = await tx.service.findUniqueOrThrow({
     where: { id: serviceId },
+    omit: { photoUrl: true },
   });
   return { service, refundCase };
 }
