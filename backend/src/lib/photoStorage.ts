@@ -29,6 +29,13 @@ const isNotFound = (error: unknown) =>
     error.name === 'NotFound' ||
     error.$metadata.httpStatusCode === 404);
 
+const CONNECTION_TIMEOUT_MS = 3_000;
+const OPERATION_TIMEOUT_MS = 20_000;
+
+export interface PhotoStorageOptions {
+  timeoutMs?: number;
+}
+
 async function guarded<T>(action: () => Promise<T>): Promise<T> {
   try {
     return await action();
@@ -40,9 +47,11 @@ async function guarded<T>(action: () => Promise<T>): Promise<T> {
 export class S3PhotoStorage implements PhotoStorage {
   private readonly client: S3Client;
   private readonly bucket: string;
+  private readonly timeoutMs: number;
 
-  constructor(config: PhotoBucketConfig) {
+  constructor(config: PhotoBucketConfig, options: PhotoStorageOptions = {}) {
     this.bucket = config.bucket;
+    this.timeoutMs = options.timeoutMs ?? OPERATION_TIMEOUT_MS;
     this.client = new S3Client({
       endpoint: config.endpoint,
       region: config.region,
@@ -54,7 +63,16 @@ export class S3PhotoStorage implements PhotoStorage {
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
       maxAttempts: 2,
+      requestHandler: {
+        connectionTimeout: Math.min(CONNECTION_TIMEOUT_MS, this.timeoutMs),
+        requestTimeout: this.timeoutMs,
+        throwOnRequestTimeout: true,
+      },
     });
+  }
+
+  private limit() {
+    return { abortSignal: AbortSignal.timeout(this.timeoutMs) };
   }
 
   put(key: string, data: Buffer, contentType: string): Promise<void> {
@@ -67,6 +85,7 @@ export class S3PhotoStorage implements PhotoStorage {
           ContentType: contentType,
           ContentLength: data.length,
         }),
+        this.limit(),
       );
     });
   }
@@ -75,6 +94,7 @@ export class S3PhotoStorage implements PhotoStorage {
     try {
       const object = await this.client.send(
         new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+        this.limit(),
       );
       if (!object.Body) return null;
       return Buffer.from(await object.Body.transformToByteArray());
@@ -88,6 +108,7 @@ export class S3PhotoStorage implements PhotoStorage {
     return guarded(async () => {
       await this.client.send(
         new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
+        this.limit(),
       );
     });
   }
