@@ -11,7 +11,9 @@ import {
   COLOMBIA_LONGITUDE_MAX,
   COLOMBIA_LONGITUDE_MIN,
   SERVICE_DESCRIPTION_MAX_LENGTH,
+  VEHICLE_DESCRIPTION_MAX_LENGTH,
   createServiceSchema,
+  type VehicleType,
 } from '@destrabe/shared';
 import {
   PointBadge,
@@ -20,6 +22,7 @@ import {
   type MapPoint,
   type PointName,
 } from '../../components/RouteMapPicker';
+import { VehiclePicker } from '../../components/VehiclePicker';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -31,6 +34,7 @@ import { useDeviceLocation } from '../../lib/useDeviceLocation';
 import { descriptionError, keyboardAvoidingBehavior } from '../../lib/keyboard';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
 import { serviceTypeLabel } from '../../lib/status';
+import { vehicleMissing } from '../../lib/vehicle';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 
 type Nav = NativeStackNavigationProp<ClientStackParamList, 'NewService'>;
@@ -60,6 +64,9 @@ export default function NewServiceScreen() {
   const { location, loading, refresh } = useDeviceLocation(true);
   const [type, setType] = useState<ServiceType>('BREAKDOWN');
   const [description, setDescription] = useState('');
+  const [vehicleType, setVehicleType] = useState<VehicleType | null>(null);
+  const [vehicleDescription, setVehicleDescription] = useState('');
+  const [showMissing, setShowMissing] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
   const [origin, setOrigin] = useState<MapPoint>(null);
   const [dest, setDest] = useState<MapPoint>(null);
@@ -77,6 +84,10 @@ export default function NewServiceScreen() {
   const descError = descriptionError(description);
   const ready = origin != null && dest != null && done.origin && done.dest;
   const canSubmit = ready && descError == null;
+  const vehicleGaps = vehicleMissing({
+    type: vehicleType,
+    description: vehicleDescription,
+  });
   const current = selected === 'origin' ? origin : dest;
   const searching = loading && !isTransfer && origin == null;
   const noGps =
@@ -162,6 +173,11 @@ export default function NewServiceScreen() {
 
   const handleSubmit = async () => {
     if (!canSubmit || !origin || !dest || sending.current) return;
+    if (vehicleGaps.summary || !vehicleType) {
+      setShowMissing(true);
+      setFailure(null);
+      return;
+    }
     const input = {
       type,
       originLat: origin.lat,
@@ -170,6 +186,8 @@ export default function NewServiceScreen() {
       destLng: dest.lng,
       description: description.trim() || undefined,
       photoUrl: photoUrl.trim() || undefined,
+      vehicleType,
+      vehicleDescription: vehicleDescription.trim(),
     };
     const invalid = validationMessage(createServiceSchema, input);
     setFailure(invalid);
@@ -317,6 +335,25 @@ export default function NewServiceScreen() {
             </Alert>
           )}
 
+          <VehiclePicker
+            value={vehicleType}
+            onValueChange={setVehicleType}
+            error={showMissing ? vehicleGaps.type : null}
+            disabled={submitting}
+          />
+
+          <Input
+            label="Marca y línea *"
+            accessibilityLabel="Marca y línea"
+            placeholder="Ej.: Chevrolet Spark"
+            help="Sin año ni placa."
+            value={vehicleDescription}
+            onChangeText={setVehicleDescription}
+            maxLength={VEHICLE_DESCRIPTION_MAX_LENGTH}
+            error={showMissing ? vehicleGaps.description : null}
+            disabled={submitting}
+          />
+
           <Input
             label="Descripción"
             placeholder="Cuéntele al operador qué pasó"
@@ -341,6 +378,9 @@ export default function NewServiceScreen() {
         </ScrollView>
 
         <View className="gap-2 border-t border-border bg-card p-4">
+          {showMissing && vehicleGaps.summary && (
+            <Alert variant="danger">{vehicleGaps.summary}</Alert>
+          )}
           {failure && <Alert variant="danger">{failure}</Alert>}
           {ready ? (
             <Button

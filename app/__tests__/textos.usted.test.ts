@@ -44,6 +44,11 @@ function jsonTexts(value: unknown): string[] {
 }
 
 const EXCEPTIONS: Record<string, string[]> = {
+  'app/src/lib/inputErrors.ts': ['Marca y línea (máximo 60 caracteres)'],
+  'app/src/screens/client/NewServiceScreen.tsx': [
+    'Marca y línea *',
+    'Marca y línea',
+  ],
   'app/src/navigation/OnboardingStack.tsx': ['Tu rol'],
   'app/src/screens/onboarding/RolePickerScreen.tsx': [
     'Tu rol',

@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { ListServicesResponse } from '@destrabe/shared';
+import type { ListServicesResponse, VehicleType } from '@destrabe/shared';
 import type { ServiceItem } from '../stores/servicesStore';
 
 export interface CreateServiceInput {
@@ -10,6 +10,8 @@ export interface CreateServiceInput {
   destLng: number;
   description?: string;
   photoUrl?: string;
+  vehicleType: VehicleType;
+  vehicleDescription: string;
 }
 
 export interface CreateServiceResponse {
