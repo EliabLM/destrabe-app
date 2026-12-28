@@ -7,7 +7,7 @@ import { Icon } from '../ui/icon';
 
 interface OperatorPhotoProps {
   operatorId: string;
-  version?: number;
+  version?: string | null;
   className?: string;
 }
 
@@ -17,6 +17,7 @@ export function OperatorPhoto({
   className,
 }: OperatorPhotoProps) {
   const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => setFailed(false), [operatorId, version]);
   const frame = cn(
     'overflow-hidden rounded-lg border border-border bg-muted',
     className,

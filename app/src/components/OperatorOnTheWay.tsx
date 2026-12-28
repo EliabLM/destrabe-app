@@ -56,6 +56,7 @@ export function OperatorOnTheWay({
         {operator.id && operator.hasPhoto ? (
           <OperatorPhoto
             operatorId={operator.id}
+            version={operator.photoVersion}
             className="aspect-[4/3] w-full"
           />
         ) : null}

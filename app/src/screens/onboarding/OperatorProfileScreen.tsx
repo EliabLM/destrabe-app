@@ -40,6 +40,7 @@ export default function OperatorProfileScreen() {
   const photos = usePhotoConfig();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [changingPhoto, setChangingPhoto] = useState(false);
+  const [photoLost, setPhotoLost] = useState(false);
   const [available, setAvailable] = useState(false);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
@@ -77,19 +78,23 @@ export default function OperatorProfileScreen() {
     setSubmitting(true);
     try {
       await createOperatorProfile(input);
-      if (photoUri) {
-        await uploadOperatorPhoto(photoUri).catch(() => undefined);
-      }
-      authStore.setState({ profileReady: true });
     } catch (err: unknown) {
-      if (errorCode(err) === 'PROFILE_ALREADY_EXISTS') {
-        authStore.setState({ profileReady: true });
+      if (errorCode(err) !== 'PROFILE_ALREADY_EXISTS') {
+        setFailure(nextStep(err));
+        sending.current = false;
+        setSubmitting(false);
         return;
       }
-      setFailure(nextStep(err));
-      sending.current = false;
-      setSubmitting(false);
     }
+    if (photoUri) {
+      try {
+        await uploadOperatorPhoto(photoUri);
+      } catch {
+        setPhotoLost(true);
+        return;
+      }
+    }
+    authStore.setState({ profileReady: true });
   };
 
   return (
@@ -226,18 +231,35 @@ export default function OperatorProfileScreen() {
               {failure}
             </Alert>
           )}
-          <Button
-            size="lg"
-            loading={submitting}
-            disabled={!canSubmit}
-            onPress={() => void handleSubmit()}
-          >
-            <Text>{submitting ? 'Creando perfil…' : 'Crear perfil'}</Text>
-          </Button>
-          {!canSubmit && (
-            <Text className="text-center text-caption text-muted-foreground">
-              Complete el tipo de grúa y la placa.
-            </Text>
+          {photoLost ? (
+            <>
+              <Alert variant="warning">
+                Su perfil quedó creado, pero la foto no se subió. Puede subirla
+                desde Cuenta › Foto de la grúa.
+              </Alert>
+              <Button
+                size="lg"
+                onPress={() => authStore.setState({ profileReady: true })}
+              >
+                <Text>Continuar</Text>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="lg"
+                loading={submitting}
+                disabled={!canSubmit}
+                onPress={() => void handleSubmit()}
+              >
+                <Text>{submitting ? 'Creando perfil…' : 'Crear perfil'}</Text>
+              </Button>
+              {!canSubmit && (
+                <Text className="text-center text-caption text-muted-foreground">
+                  Complete el tipo de grúa y la placa.
+                </Text>
+              )}
+            </>
           )}
         </View>
       </KeyboardAvoidingView>

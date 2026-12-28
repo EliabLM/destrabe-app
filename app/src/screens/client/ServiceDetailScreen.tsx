@@ -387,6 +387,7 @@ export default function ServiceDetailScreen() {
                 truckType={quote.operator?.truckType}
                 operatorId={quote.operatorProfileId}
                 hasPhoto={quote.operator?.hasPhoto}
+                photoVersion={quote.operator?.photoVersion}
                 reserve={quote.commission}
                 direct={quote.operatorAmount}
                 note={quote.note}

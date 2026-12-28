@@ -10,20 +10,23 @@ import { Icon } from '../../components/ui/icon';
 import { Text } from '../../components/ui/text';
 import { getMe } from '../../lib/apiMe';
 import { deleteOperatorPhoto, uploadOperatorPhoto } from '../../lib/apiPhotos';
-import { usePhotoConfig } from '../../lib/usePhotoConfig';
+import { usePhotoConfigState } from '../../lib/usePhotoConfig';
 
 export const OPERATOR_PHOTO_INTRO =
   'Los clientes la ven en su cotización y en el servicio, para elegir y reconocer su grúa. Que sea de la grúa, no de usted, y que no se vea la placa.';
 export const OPERATOR_PHOTO_DENIED =
   'Destrabe no tiene permiso para usar la cámara. Puede elegir una foto de la galería, o activarlo en Ajustes › Destrabe › Cámara.';
 
-type Loaded = { operatorId: string; hasPhoto: boolean } | null;
+type Loaded = {
+  operatorId: string;
+  hasPhoto: boolean;
+  version: string | null;
+} | null;
 
 export default function OperatorPhotoScreen() {
-  const config = usePhotoConfig();
+  const photoConfig = usePhotoConfigState();
   const [profile, setProfile] = useState<Loaded>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [version, setVersion] = useState(0);
   const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -38,6 +41,7 @@ export default function OperatorPhotoScreen() {
             ? {
                 operatorId: operatorProfile.id,
                 hasPhoto: Boolean(operatorProfile.hasPhoto),
+                version: operatorProfile.photoVersion ?? null,
               }
             : null,
         ),
@@ -52,9 +56,8 @@ export default function OperatorPhotoScreen() {
     setFailure(null);
     setSaving(true);
     try {
-      await uploadOperatorPhoto(uri);
-      setProfile({ ...profile, hasPhoto: true });
-      setVersion(Date.now());
+      const { photoVersion } = await uploadOperatorPhoto(uri);
+      setProfile({ ...profile, hasPhoto: true, version: photoVersion });
       setChanging(false);
     } catch {
       setFailure('No pudimos guardar la foto. Inténtelo de nuevo.');
@@ -70,7 +73,7 @@ export default function OperatorPhotoScreen() {
     setSaving(true);
     try {
       await deleteOperatorPhoto();
-      setProfile({ ...profile, hasPhoto: false });
+      setProfile({ ...profile, hasPhoto: false, version: null });
       setChanging(false);
     } catch {
       setFailure('No pudimos quitar la foto. Inténtelo de nuevo.');
@@ -88,7 +91,29 @@ export default function OperatorPhotoScreen() {
       </View>
     );
   }
-  if (!profile || !config) {
+  if (photoConfig.status === 'failed') {
+    return (
+      <View className="flex-1 bg-background p-4">
+        <Alert
+          variant="danger"
+          actionLabel="Reintentar"
+          onAction={photoConfig.retry}
+        >
+          No pudimos revisar si hay fotos disponibles.
+        </Alert>
+      </View>
+    );
+  }
+  if (photoConfig.status === 'unavailable') {
+    return (
+      <View className="flex-1 bg-background p-4">
+        <Alert variant="neutral">
+          Las fotos no están disponibles por ahora.
+        </Alert>
+      </View>
+    );
+  }
+  if (!profile || photoConfig.status !== 'ready') {
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator />
@@ -108,7 +133,7 @@ export default function OperatorPhotoScreen() {
         {profile.hasPhoto ? (
           <OperatorPhoto
             operatorId={profile.operatorId}
-            version={version}
+            version={profile.version}
             className="aspect-[3/2] w-full"
           />
         ) : (

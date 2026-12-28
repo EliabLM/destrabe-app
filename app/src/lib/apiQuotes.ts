@@ -13,6 +13,7 @@ export interface QuoteItem {
     truckType: string;
     rating: number | null;
     hasPhoto?: boolean;
+    photoVersion?: string | null;
   };
   createdAt?: string;
 }

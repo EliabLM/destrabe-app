@@ -23,6 +23,7 @@ interface QuoteCardProps {
   truckType?: string;
   operatorId?: string;
   hasPhoto?: boolean;
+  photoVersion?: string | null;
   licensePlate?: string;
   note?: string | null;
   onAccept?: () => void;
@@ -51,6 +52,7 @@ export function QuoteCard({
   truckType,
   operatorId,
   hasPhoto,
+  photoVersion,
   licensePlate,
   note,
   onAccept,
@@ -65,7 +67,11 @@ export function QuoteCard({
     <Card selected={selected}>
       <View className="flex-row items-center gap-3">
         {operatorId && hasPhoto ? (
-          <OperatorPhoto operatorId={operatorId} className="size-[72px]" />
+          <OperatorPhoto
+            operatorId={operatorId}
+            version={photoVersion}
+            className="size-[72px]"
+          />
         ) : null}
         <View className="flex-1">
           <Text className="font-heading-black text-[28px] leading-8">

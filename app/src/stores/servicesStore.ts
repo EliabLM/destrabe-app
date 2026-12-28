@@ -24,6 +24,7 @@ export interface ServiceItem {
   operator?: {
     id?: string;
     hasPhoto?: boolean;
+    photoVersion?: string | null;
     name: string | null;
     truckType: string;
     phoneNumber?: string | null;
