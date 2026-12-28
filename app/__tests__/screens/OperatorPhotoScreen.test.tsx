@@ -4,6 +4,7 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { UserRole } from '@destrabe/shared';
 import { OperatorAccountStack } from '../../src/navigation/OperatorAccountStack';
+import OperatorPhotoScreen from '../../src/screens/operator/OperatorPhotoScreen';
 import { authStore } from '../../src/stores/authStore';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
@@ -229,7 +230,11 @@ describe('Cuenta del operador · foto de la grúa', () => {
 
   it('si no se sabe si hay fotos, lo dice y Reintentar lo vuelve a consultar', async () => {
     api({ 'GET /api/photos': 'offline' });
-    await openPhotoScreen();
+    await render(
+      <NavigationContainer>
+        <OperatorPhotoScreen />
+      </NavigationContainer>,
+    );
 
     expect(
       await screen.findByText('No pudimos revisar si hay fotos disponibles.'),
