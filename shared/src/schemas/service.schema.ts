@@ -5,7 +5,6 @@ import {
   acceptedAmountSchema,
   arrivalMinutesSchema,
   copAmountSchema,
-  httpsUrlSchema,
   latitudeQuerySchema,
   latitudeSchema,
   longitudeQuerySchema,
@@ -41,7 +40,6 @@ export const createServiceSchema = z.object({
   originReference: referenceSchema,
   destReference: referenceSchema,
   description: z.string().max(SERVICE_DESCRIPTION_MAX_LENGTH).optional(),
-  photoUrl: httpsUrlSchema.optional(),
   vehicleType: vehicleTypeSchema,
   vehicleDescription: vehicleDescriptionSchema,
 });
@@ -116,7 +114,6 @@ export const serviceListItemSchema = z
     destLat: z.number().nullable(),
     destLng: z.number().nullable(),
     description: z.string().nullable(),
-    photoUrl: z.string().nullable(),
     vehicleType: vehicleTypeSchema.nullable(),
     vehicleDescription: z.string().nullable(),
     expiresAt: z.string().datetime(),

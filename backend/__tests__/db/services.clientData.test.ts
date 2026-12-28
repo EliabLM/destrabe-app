@@ -231,7 +231,7 @@ describe('#232 — con la reserva pagada', () => {
     const res = await operator.agent.get(`/services/${serviceId}`);
     expect(res.status).toBe(200);
     expect(res.body.originLat).toBe(ORIGIN.lat);
-    expect(res.body.photoUrl).toBe(PHOTO);
+    expect(res.body).not.toHaveProperty('photoUrl');
     expect(res.body.payment.status).toBe('CONFIRMED');
     expect(res.body).not.toHaveProperty('client');
     expect(res.body).not.toHaveProperty('clientProfileId');

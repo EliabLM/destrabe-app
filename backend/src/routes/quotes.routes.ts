@@ -343,7 +343,10 @@ quotesAcceptRouter.post(
             create: { serviceId: service.id, ...reserve },
             update: reserve,
           });
-          return tx.service.findUniqueOrThrow({ where: { id: service.id } });
+          return tx.service.findUniqueOrThrow({
+            where: { id: service.id },
+            omit: { photoUrl: true },
+          });
         });
         res.json(updated);
       } catch (err) {

@@ -31,6 +31,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Destrabe usa la cámara para que tome fotos de su vehículo y las vea el operador antes de cotizar.",
+          "photosPermission": "Destrabe usa sus fotos para que elija las de su vehículo y las vea el operador antes de cotizar.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",

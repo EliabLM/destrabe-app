@@ -204,7 +204,7 @@ describe('DCC-02 — servicio ACTIVE asignado al operador A', () => {
     expect(aGet.status).toBe(200);
     expect(aGet.body.originLat).toBe(ORIGIN.lat);
     expect(aGet.body.destLng).toBe(DEST.lng);
-    expect(aGet.body.photoUrl).toBe(PHOTO);
+    expect(aGet.body).not.toHaveProperty('photoUrl');
     expect(aGet.body).not.toHaveProperty('client');
     expect(aGet.body).not.toHaveProperty('clientProfileId');
 
@@ -250,7 +250,7 @@ describe('DCC-02 — operador no asignado en PENDING/QUOTED', () => {
 
     const owner = await client.get(`/services/${serviceId}`);
     expect(owner.body.originLat).toBe(ORIGIN.lat);
-    expect(owner.body.photoUrl).toBe(PHOTO);
+    expect(owner.body).not.toHaveProperty('photoUrl');
   });
 
   it('404 si el servicio expiró o ya no admite cotizaciones', async () => {

@@ -11,7 +11,6 @@ export interface CreateServiceInput {
   originReference?: string;
   destReference?: string;
   description?: string;
-  photoUrl?: string;
   vehicleType: VehicleType;
   vehicleDescription: string;
 }

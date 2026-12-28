@@ -5,9 +5,13 @@ import {
   render,
   screen,
   userEvent,
+  waitFor,
   within,
 } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { Linking } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator } from 'expo-image-manipulator';
 import * as Location from 'expo-location';
 import { UserRole } from '@destrabe/shared';
 import { ClientStack } from '../../src/navigation/ClientStack';
@@ -38,10 +42,18 @@ const OUT =
 const TIMEOUT =
   'Si no acepta una cotización en 15 minutos, la solicitud se cancela.';
 
-const api = (post?: Reply) =>
+const PHOTOS = { available: true, maxPerService: 3, maxBytes: 5 * 1024 * 1024 };
+
+const api = (
+  post?: Reply,
+  extra: Record<string, Reply> = {},
+  photos: Partial<typeof PHOTOS> = {},
+) =>
   fakeApi({
     'GET /services': [200, { items: [], nextCursor: null }],
+    'GET /api/photos': [200, { ...PHOTOS, ...photos }],
     ...(post && { 'POST /services': post }),
+    ...extra,
   });
 const posts = (calls: string[]) =>
   calls.filter((call) => call === 'POST /services').length;
@@ -528,22 +540,6 @@ describe('Nuevo servicio', () => {
     expect(posts(calls)).toBe(2);
   });
 
-  it('avisa en la pantalla si el enlace de la foto no sirve', async () => {
-    const { calls } = api();
-    await open();
-    await bothPoints();
-    await userEvent.type(
-      screen.getByLabelText('Foto (enlace, opcional)'),
-      'http://ejemplo.com/foto.jpg',
-    );
-
-    await fillVehicle();
-    await userEvent.press(submit());
-
-    expect(screen.getByText(/Revise estos campos/)).toBeOnTheScreen();
-    expect(posts(calls)).toBe(0);
-  });
-
   it('con los dos puntos la cámara muestra ambos', async () => {
     api();
     await open();
@@ -628,5 +624,313 @@ describe('Nuevo servicio', () => {
       screen.getByText('Mapa no disponible: falta EXPO_PUBLIC_MAPBOX_TOKEN.'),
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Solicitar' })).toBeNull();
+  });
+
+  describe('fotos', () => {
+    const NOTICE =
+      'La verán los operadores cercanos. Evite que salgan personas o la placa.';
+    const photo = (name: string, width = 4000, height = 3000) => ({
+      canceled: false,
+      assets: [{ uri: `file:///${name}.jpg`, width, height }],
+    });
+    const take = () =>
+      userEvent.press(screen.getByRole('button', { name: 'Tomar foto' }));
+    const gallery = () =>
+      userEvent.press(screen.getByRole('button', { name: 'Galería' }));
+    const defaultManipulate = jest
+      .mocked(ImageManipulator.manipulate)
+      .getMockImplementation();
+    const uploads = (calls: string[]) =>
+      calls.filter((call) => call === 'POST /services/s1/photos');
+
+    beforeEach(() => {
+      jest
+        .mocked(ImagePicker.requestCameraPermissionsAsync)
+        .mockResolvedValue({ granted: true } as never);
+      jest
+        .mocked(ImagePicker.launchCameraAsync)
+        .mockResolvedValue({ canceled: true } as never);
+      jest
+        .mocked(ImagePicker.launchImageLibraryAsync)
+        .mockResolvedValue({ canceled: true } as never);
+      jest.mocked(ImageManipulator.manipulate).mockClear();
+      jest
+        .mocked(ImageManipulator.manipulate)
+        .mockImplementation(defaultManipulate!);
+      global.fetch = jest.fn(async (uri: string) => ({
+        blob: async () => ({ from: uri }),
+      })) as never;
+    });
+
+    it('ya no pide un enlace y avisa quién verá las fotos antes de agregar', async () => {
+      api();
+      await open();
+
+      expect(await screen.findByText('Fotos (opcional)')).toBeOnTheScreen();
+      expect(screen.queryByLabelText('Foto (enlace, opcional)')).toBeNull();
+      expect(screen.getByText('0 de 3')).toBeOnTheScreen();
+      expect(screen.getByText(NOTICE)).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Tomar foto' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Galería' })).toBeEnabled();
+    });
+
+    it('si el servidor no tiene fotos, no muestra la opción', async () => {
+      api(undefined, {}, { available: false });
+      await open();
+      await screen.findByText(ORIGIN);
+
+      expect(screen.queryByText('Fotos (opcional)')).toBeNull();
+      expect(screen.queryByText(NOTICE)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Tomar foto' })).toBeNull();
+    });
+
+    it('si no se sabe si hay fotos, tampoco muestra la opción', async () => {
+      fakeApi({
+        'GET /services': [200, { items: [], nextCursor: null }],
+        'GET /api/photos': 'offline',
+      });
+      await open();
+      await screen.findByText(ORIGIN);
+
+      expect(screen.queryByRole('button', { name: 'Tomar foto' })).toBeNull();
+    });
+
+    it('toma una foto, la reduce a 1600 px y la muestra con su contador', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      jest
+        .mocked(ImagePicker.launchCameraAsync)
+        .mockResolvedValue(photo('a', 4000, 3000) as never);
+
+      await take();
+
+      expect(await screen.findByLabelText('Foto 1')).toBeOnTheScreen();
+      expect(screen.getByText('1 de 3')).toBeOnTheScreen();
+      const context = jest.mocked(ImageManipulator.manipulate).mock.results[0]
+        .value;
+      expect(ImageManipulator.manipulate).toHaveBeenCalledWith('file:///a.jpg');
+      expect(context.resize).toHaveBeenCalledWith({ width: 1600 });
+    });
+
+    it('una foto vertical se reduce por el alto, y una pequeña no se agranda', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      jest
+        .mocked(ImagePicker.launchCameraAsync)
+        .mockResolvedValueOnce(photo('v', 3000, 4000) as never)
+        .mockResolvedValueOnce(photo('p', 800, 600) as never);
+
+      await take();
+      await screen.findByLabelText('Foto 1');
+      await take();
+      await screen.findByLabelText('Foto 2');
+
+      const [vertical, small] = jest
+        .mocked(ImageManipulator.manipulate)
+        .mock.results.map((r) => r.value);
+      expect(vertical.resize).toHaveBeenCalledWith({ height: 1600 });
+      expect(small.resize).not.toHaveBeenCalled();
+    });
+
+    it('elige de la galería hasta completar 3 y entonces oculta los botones', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+        canceled: false,
+        assets: ['a', 'b', 'c', 'd'].map((n) => ({
+          uri: `file:///${n}.jpg`,
+          width: 1000,
+          height: 800,
+        })),
+      } as never);
+
+      await gallery();
+
+      expect(await screen.findByText('3 de 3')).toBeOnTheScreen();
+      expect(screen.getAllByLabelText(/^Foto \d$/)).toHaveLength(3);
+      expect(screen.queryByRole('button', { name: 'Galería' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Tomar foto' })).toBeNull();
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mediaTypes: ['images'],
+          allowsMultipleSelection: true,
+          selectionLimit: 3,
+        }),
+      );
+    });
+
+    const slowReduction = () => {
+      const release: (() => void)[] = [];
+      jest.mocked(ImageManipulator.manipulate).mockImplementation(((
+        uri: string,
+      ) => {
+        const context = {
+          resize: jest.fn(() => context),
+          renderAsync: async () => ({
+            saveAsync: () =>
+              new Promise((resolve) => {
+                release.push(() => resolve({ uri: `reducida:${uri}` }));
+              }),
+          }),
+        };
+        return context;
+      }) as never);
+      return release;
+    };
+
+    it('reduce las fotos de una en una', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      const release = slowReduction();
+      jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+        canceled: false,
+        assets: ['a', 'b'].map((n) => ({
+          uri: `file:///${n}.jpg`,
+          width: 4000,
+          height: 3000,
+        })),
+      } as never);
+
+      await gallery();
+      await waitFor(() => expect(release).toHaveLength(1));
+      expect(ImageManipulator.manipulate).toHaveBeenCalledTimes(1);
+      release[0]();
+      await waitFor(() => expect(release).toHaveLength(2));
+      release[1]();
+
+      expect(await screen.findByLabelText('Foto 2')).toBeOnTheScreen();
+    });
+
+    it('«Solicitar» espera mientras se reduce una foto', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      await bothPoints();
+      await fillVehicle();
+      await waitFor(() => expect(submit()).toBeEnabled());
+      const release = slowReduction();
+      jest
+        .mocked(ImagePicker.launchCameraAsync)
+        .mockResolvedValue(photo('a') as never);
+
+      await take();
+      await waitFor(() => expect(release).toHaveLength(1));
+      expect(submit()).toBeDisabled();
+      release[0]();
+
+      expect(await screen.findByLabelText('Foto 1')).toBeOnTheScreen();
+      expect(submit()).toBeEnabled();
+    });
+
+    it('si cancela el selector no agrega nada', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+
+      await take();
+
+      expect(screen.getByText('0 de 3')).toBeOnTheScreen();
+    });
+
+    it('quita una foto antes de enviar', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      jest
+        .mocked(ImagePicker.launchCameraAsync)
+        .mockResolvedValue(photo('a') as never);
+      await take();
+      await screen.findByLabelText('Foto 1');
+
+      await userEvent.press(
+        screen.getByRole('button', { name: 'Quitar foto 1' }),
+      );
+
+      expect(screen.queryByLabelText('Foto 1')).toBeNull();
+      expect(screen.getByText('0 de 3')).toBeOnTheScreen();
+    });
+
+    it('si niega la cámara lo explica, abre Ajustes y deja enviar sin fotos', async () => {
+      const openSettings = jest
+        .spyOn(Linking, 'openSettings')
+        .mockResolvedValue();
+      const { calls } = api([201, { id: 's1' }]);
+      jest
+        .mocked(ImagePicker.requestCameraPermissionsAsync)
+        .mockResolvedValue({ granted: false, canAskAgain: false } as never);
+      await open();
+      await screen.findByText('Fotos (opcional)');
+
+      await take();
+
+      expect(
+        await screen.findByText(
+          /Destrabe no tiene permiso para usar la cámara\. Puede enviar la solicitud sin fotos, o activarlo en Ajustes › Destrabe › Cámara\./,
+        ),
+      ).toBeOnTheScreen();
+      expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+      await userEvent.press(
+        screen.getByRole('button', { name: 'Abrir Ajustes' }),
+      );
+      expect(openSettings).toHaveBeenCalledTimes(1);
+      await bothPoints();
+      await fillVehicle();
+      expect(submit()).toBeEnabled();
+      await userEvent.press(submit());
+      expect(posts(calls)).toBe(1);
+    });
+
+    it('crea la solicitud primero, sube cada foto y abre el detalle', async () => {
+      const { calls, bodies } = api([201, { id: 's1' }], {
+        'POST /services/s1/photos': [201, { id: 'p1' }],
+        'GET /services/s1': [
+          200,
+          {
+            id: 's1',
+            type: 'BREAKDOWN',
+            status: 'PENDING',
+            originLat: 10.4,
+            originLng: -75.5,
+            photos: [],
+          },
+        ],
+        'GET /services/s1/quotes': [200, []],
+        'GET /services/s1/cancellation': 'pending',
+      });
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      jest
+        .mocked(ImagePicker.launchCameraAsync)
+        .mockResolvedValueOnce(photo('a') as never)
+        .mockResolvedValueOnce(photo('b') as never);
+      await take();
+      await screen.findByLabelText('Foto 1');
+      await take();
+      await screen.findByLabelText('Foto 2');
+      await bothPoints();
+      await fillVehicle();
+
+      await userEvent.press(submit());
+
+      await waitFor(() => expect(uploads(calls)).toHaveLength(2));
+      expect(posts(calls)).toBe(1);
+      expect(calls.indexOf('POST /services')).toBeLessThan(
+        calls.indexOf('POST /services/s1/photos'),
+      );
+      expect(bodies.filter((b) => b && 'from' in (b as object))).toEqual([
+        { from: 'reducida:file:///a.jpg' },
+        { from: 'reducida:file:///b.jpg' },
+      ]);
+      expect(bodies[calls.indexOf('POST /services')]).not.toHaveProperty(
+        'photoUrl',
+      );
+      expect(
+        await screen.findByText('Esperando cotizaciones'),
+      ).toBeOnTheScreen();
+    });
   });
 });

@@ -57,7 +57,6 @@ function svc(status: string, paymentStatus: string | null) {
     type: 'BREAKDOWN',
     status,
     description: 'Llanta pinchada',
-    photoUrl: 'https://example.com/foto.jpg',
     originLat: 10.391049,
     originLng: -75.479426,
     originAddress: 'Calle 1 # 2-3',
@@ -131,7 +130,7 @@ describe('GET /services/:id del operador asignado (#232)', () => {
       expect(res.body.originLat).toBe(10.391049);
       expect(res.body.originAddress).toBe('Calle 1 # 2-3');
       expect(res.body.destAddress).toBe('Calle 2 # 3-4');
-      expect(res.body.photoUrl).toBe('https://example.com/foto.jpg');
+      expect(res.body).not.toHaveProperty('photoUrl');
       expect(res.body.payment.status).toBe('CONFIRMED');
       expect(res.body).not.toHaveProperty('client');
       expect(res.body).not.toHaveProperty('clientProfileId');

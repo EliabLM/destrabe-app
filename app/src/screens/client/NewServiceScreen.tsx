@@ -10,6 +10,7 @@ import {
   COLOMBIA_LATITUDE_MIN,
   COLOMBIA_LONGITUDE_MAX,
   COLOMBIA_LONGITUDE_MIN,
+  MAX_SERVICE_PHOTOS,
   SERVICE_DESCRIPTION_MAX_LENGTH,
   VEHICLE_DESCRIPTION_MAX_LENGTH,
   SERVICE_REFERENCE_MAX_LENGTH,
@@ -27,6 +28,10 @@ import { VehiclePicker } from '../../components/VehiclePicker';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import {
+  PhotoPicker,
+  type LocalPhoto,
+} from '../../components/photos/PhotoPicker';
 import { Text } from '../../components/ui/text';
 import { ToggleGroup } from '../../components/ui/toggle-group';
 import { createService, type CreateServiceInput } from '../../lib/apiServices';
@@ -37,6 +42,8 @@ import {
   keyboardAvoidingBehavior,
   referenceError,
 } from '../../lib/keyboard';
+import { usePhotoConfig } from '../../lib/usePhotoConfig';
+import { pendingPhotosStore } from '../../stores/pendingPhotosStore';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
 import { serviceTypeLabel } from '../../lib/status';
 import { vehicleMissing } from '../../lib/vehicle';
@@ -72,7 +79,8 @@ export default function NewServiceScreen() {
   const [vehicleType, setVehicleType] = useState<VehicleType | null>(null);
   const [vehicleDescription, setVehicleDescription] = useState('');
   const [showMissing, setShowMissing] = useState(false);
-  const [photoUrl, setPhotoUrl] = useState('');
+  const photoConfig = usePhotoConfig();
+  const [photos, setPhotos] = useState<LocalPhoto[]>([]);
   const [origin, setOrigin] = useState<MapPoint>(null);
   const [dest, setDest] = useState<MapPoint>(null);
   const [references, setReferences] = useState({ origin: '', dest: '' });
@@ -83,6 +91,7 @@ export default function NewServiceScreen() {
   const [outside, setOutside] = useState(false);
   const [gpsFailed, setGpsFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [reducing, setReducing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const sending = useRef(false);
 
@@ -97,7 +106,7 @@ export default function NewServiceScreen() {
   const refsValid =
     referenceError(references.origin) == null &&
     referenceError(references.dest) == null;
-  const canSubmit = ready && descError == null && refsValid;
+  const canSubmit = ready && descError == null && refsValid && !reducing;
   const current = selected === 'origin' ? origin : dest;
   const searching = loading && !isTransfer && origin == null;
   const noGps =
@@ -197,7 +206,6 @@ export default function NewServiceScreen() {
       originReference: references.origin.trim() || undefined,
       destReference: references.dest.trim() || undefined,
       description: description.trim() || undefined,
-      photoUrl: photoUrl.trim() || undefined,
       vehicleType,
       vehicleDescription: vehicleDescription.trim(),
     };
@@ -207,8 +215,16 @@ export default function NewServiceScreen() {
     sending.current = true;
     setSubmitting(true);
     try {
-      await createService(input);
-      nav.goBack();
+      const created = await createService(input);
+      if (photos.length > 0) {
+        pendingPhotosStore.getState().enqueue(
+          created.id,
+          photos.map((photo) => photo.uri),
+        );
+        nav.replace('ServiceDetail', { serviceId: created.id });
+      } else {
+        nav.goBack();
+      }
     } catch (err: unknown) {
       setFailure(apiErrorMessage(err, 'No pudimos enviar su solicitud.'));
       sending.current = false;
@@ -390,15 +406,27 @@ export default function NewServiceScreen() {
             inputClassName="max-h-40"
           />
 
-          <Input
-            label="Foto (enlace, opcional)"
-            placeholder="https://…"
-            value={photoUrl}
-            onChangeText={setPhotoUrl}
-            disabled={submitting}
-            keyboardType="url"
-            autoCapitalize="none"
-          />
+          {photoConfig && (
+            <PhotoPicker
+              photos={photos}
+              disabled={submitting}
+              onBusyChange={setReducing}
+              onAdd={(uris) =>
+                setPhotos((current) =>
+                  [
+                    ...current,
+                    ...uris.map((uri, index) => ({
+                      id: `${Date.now()}-${current.length + index}`,
+                      uri,
+                    })),
+                  ].slice(0, MAX_SERVICE_PHOTOS),
+                )
+              }
+              onRemove={(id) =>
+                setPhotos((current) => current.filter((p) => p.id !== id))
+              }
+            />
+          )}
         </ScrollView>
 
         <View className="gap-2 border-t border-border bg-card p-4">

@@ -20,5 +20,11 @@ jest.mock(
 
 jest.mock('@rnmapbox/maps', () => jest.requireActual('./mapbox'));
 
+jest.mock('expo-image-picker', () => jest.requireActual('./imagePicker'));
+
+jest.mock('expo-image-manipulator', () =>
+  jest.requireActual('./imageManipulator'),
+);
+
 jest.setTimeout(30_000);
 configure({ asyncUtilTimeout: 5000 });

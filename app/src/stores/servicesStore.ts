@@ -12,9 +12,9 @@ export interface ServiceItem {
   originReference?: string | null;
   destReference?: string | null;
   description?: string | null;
-  photoUrl?: string | null;
   vehicleType?: string | null;
   vehicleDescription?: string | null;
+  photos?: { id: string }[];
   expiresAt?: string;
   acceptedQuoteId?: string | null;
   quoteCount?: number | null;

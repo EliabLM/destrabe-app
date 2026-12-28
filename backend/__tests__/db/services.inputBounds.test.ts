@@ -119,20 +119,6 @@ describe('POST /services — coordenadas', () => {
     });
     expect(await prisma.service.count()).toBe(0);
   });
-
-  it('400 con photoUrl http', async () => {
-    const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
-    const res = await client.post('/services').send({
-      vehicleType: 'CAR',
-      vehicleDescription: 'Chevrolet Spark',
-      type: ServiceType.BREAKDOWN,
-      originLat: QUERY.lat,
-      originLng: QUERY.lng,
-      photoUrl: 'http://cdn.example.com/f.jpg',
-    });
-    expect(res.status).toBe(400);
-    expect(res.body.code).toBe('VALIDATION_ERROR');
-  });
 });
 
 describe('GET /services/nearby — radio y límite', () => {

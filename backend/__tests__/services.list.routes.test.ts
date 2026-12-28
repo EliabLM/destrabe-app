@@ -26,7 +26,6 @@ const row = (id: string, createdAt = '2026-11-15T12:00:00.000Z') => ({
   destLat: null,
   destLng: null,
   description: null,
-  photoUrl: null,
   vehicleType: 'CAR',
   vehicleDescription: 'Chevrolet Spark',
   expiresAt: new Date('2026-11-16'),
@@ -71,6 +70,8 @@ describe('GET /services HTTP', () => {
     expect(first.body.items.map((x: { id: string }) => x.id)).toEqual(['b']);
     expect(first.body.nextCursor).toEqual(expect.any(String));
     expect(first.body.items[0]).not.toHaveProperty('clientProfileId');
+    expect(first.body.items[0]).not.toHaveProperty('photoUrl');
+    expect(findMany.mock.calls[0][0].select).not.toHaveProperty('photoUrl');
     expect(findMany.mock.calls[0][0]).toMatchObject({
       where: { clientProfileId: 'cp-1' },
       take: 2,

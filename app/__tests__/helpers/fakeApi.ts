@@ -16,13 +16,23 @@ afterEach(() => {
   }
 });
 
+const NO_PHOTOS: Reply = [
+  200,
+  { available: false, maxPerService: 3, maxBytes: 5 * 1024 * 1024 },
+];
+
 export function fakeApi(routes: Record<string, Reply>) {
+  routes['GET /api/photos'] ??= NO_PHOTOS;
   const calls: string[] = [];
   const bodies: unknown[] = [];
   api.defaults.adapter = async (config) => {
     const call = `${config.method?.toUpperCase()} ${config.url}`;
     calls.push(call);
-    bodies.push(config.data ? JSON.parse(config.data as string) : undefined);
+    bodies.push(
+      typeof config.data === 'string'
+        ? JSON.parse(config.data)
+        : (config.data ?? undefined),
+    );
     const reply = routes[call];
     if (!reply) unexpected.push(call);
     if (!reply || reply === 'offline') {

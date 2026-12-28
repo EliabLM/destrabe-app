@@ -59,7 +59,6 @@ function svc(overrides: Record<string, unknown> = {}) {
     type: 'BREAKDOWN',
     status: 'PENDING',
     description: 'Llanta pinchada',
-    photoUrl: 'https://example.com/foto.jpg',
     vehicleType: 'CAR',
     vehicleDescription: 'Chevrolet Spark',
     originLat: 10.391049,
@@ -165,7 +164,10 @@ describe('GET /services/:id — rol OPERATOR', () => {
     const res = await request(createApp()).get('/services/svc-1');
     expect(res.status).toBe(200);
     expect(res.body.originLat).toBe(10.391049);
-    expect(res.body.photoUrl).toBe('https://example.com/foto.jpg');
+    expect(res.body).not.toHaveProperty('photoUrl');
+    expect(m.serviceFindUnique.mock.calls[0][0].omit).toEqual({
+      photoUrl: true,
+    });
     expect(res.body).not.toHaveProperty('client');
     expect(res.body).not.toHaveProperty('clientProfileId');
     expect(m.operatorFindUnique).toHaveBeenCalledWith({
@@ -226,7 +228,7 @@ describe('GET /services/:id — rol OPERATOR', () => {
     as('client-user', 'CLIENT');
     const owner = await request(createApp()).get('/services/svc-1');
     expect(owner.status).toBe(200);
-    expect(owner.body.photoUrl).toBe('https://example.com/foto.jpg');
+    expect(owner.body).not.toHaveProperty('photoUrl');
     as('other-client', 'CLIENT');
     expect((await request(createApp()).get('/services/svc-1')).status).toBe(
       404,
@@ -257,6 +259,7 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
     await request(createApp()).get('/services/svc-1');
     expect(m.serviceFindUnique).toHaveBeenCalledWith({
       where: { id: 'svc-1' },
+      omit: { photoUrl: true },
       include: {
         client: true,
         assignedOperator: {
