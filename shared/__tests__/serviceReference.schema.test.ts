@@ -7,6 +7,8 @@ const base = {
   originLng: -75.479,
   destLat: 10.4,
   destLng: -75.5,
+  vehicleType: 'CAR',
+  vehicleDescription: 'Chevrolet Spark',
 };
 
 describe('REQ-PR-001: referencia opcional de hasta 80 caracteres', () => {

@@ -89,7 +89,6 @@ export default function NewServiceScreen() {
   const isTransfer = type === 'TRANSFER';
   const descError = descriptionError(description);
   const ready = origin != null && dest != null && done.origin && done.dest;
-  const canSubmit = ready && descError == null;
   const vehicleGaps = vehicleMissing({
     type: vehicleType,
     description: vehicleDescription,

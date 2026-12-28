@@ -171,6 +171,7 @@ describe('Nuevo servicio', () => {
       await tapMap(-75.5, 10.4);
       await userEvent.type(reference('destino'), 'Taller Los Hermanos');
       await userEvent.press(confirm('destino'));
+      await fillVehicle();
       await userEvent.press(submit());
 
       expect(bodies[calls.indexOf('POST /services')]).toMatchObject({
@@ -214,6 +215,7 @@ describe('Nuevo servicio', () => {
       await open();
       await bothPoints();
 
+      await fillVehicle();
       await userEvent.press(submit());
 
       const body = bodies[calls.indexOf('POST /services')] as object;

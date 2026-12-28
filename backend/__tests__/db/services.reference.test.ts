@@ -86,6 +86,8 @@ function expectHidden(body: Record<string, unknown>) {
 
 async function createService(client: Agent, extra = {}) {
   const res = await client.post('/services').send({
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     type: ServiceType.BREAKDOWN,
     originLat: ORIGIN.lat,
     originLng: ORIGIN.lng,
@@ -138,6 +140,8 @@ describe('REQ-PR-001: la API guarda las referencias', () => {
     const client = await signIn(CLIENT, UserRole.CLIENT);
 
     const res = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: ORIGIN.lat,
       originLng: ORIGIN.lng,
