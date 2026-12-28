@@ -239,6 +239,8 @@ describe('DCC-07 — /services/nearby con varias ofertas', () => {
       type: ServiceType.BREAKDOWN,
       originLat: ORIGIN.lat,
       originLng: ORIGIN.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     expect(created.status).toBe(201);
     const serviceId = created.body.id as string;

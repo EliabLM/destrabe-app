@@ -15,6 +15,8 @@ const service = (p: { lat: number; lng: number }) => ({
   type: 'BREAKDOWN',
   originLat: p.lat,
   originLng: p.lng,
+  destLat: 10.4,
+  destLng: -75.5,
 });
 
 describe('REQ-CO-001: rectángulo de Colombia', () => {

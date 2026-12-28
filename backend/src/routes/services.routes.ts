@@ -81,8 +81,8 @@ servicesRouter.post(
         type: ServiceType;
         originLat: number;
         originLng: number;
-        destLat?: number;
-        destLng?: number;
+        destLat: number;
+        destLng: number;
         description?: string;
         photoUrl?: string;
       };
@@ -105,8 +105,8 @@ servicesRouter.post(
             type: data.type,
             originLat: data.originLat,
             originLng: data.originLng,
-            destLat: data.destLat ?? null,
-            destLng: data.destLng ?? null,
+            destLat: data.destLat,
+            destLng: data.destLng,
             description: data.description ?? null,
             photoUrl: data.photoUrl ?? null,
             status: ServiceStatus.PENDING,

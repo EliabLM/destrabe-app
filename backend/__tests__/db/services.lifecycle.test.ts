@@ -192,6 +192,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
       description: 'Grúa solicitada en Bogotá',
     });
 
@@ -216,6 +218,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     expect(res.status).toBe(401);
   });
@@ -226,6 +230,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     expect(res.status).toBe(403);
   });
@@ -238,6 +244,8 @@ describe('GET /services/:id (REQ-004) — visibilidad por rol', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     const id = postRes.body.id;
 
@@ -255,6 +263,8 @@ describe('GET /services/:id (REQ-004) — visibilidad por rol', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     const id = postRes.body.id;
 
@@ -272,6 +282,8 @@ describe('GET /services/:id (REQ-004) — visibilidad por rol', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     const id = postRes.body.id;
 
@@ -293,6 +305,8 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     const id = postRes.body.id;
 
@@ -313,6 +327,8 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     const id = postRes.body.id;
 
@@ -330,6 +346,8 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
+      destLat: 4.7,
+      destLng: -74.05,
     });
     const id = postRes.body.id;
     await prisma.service.update({

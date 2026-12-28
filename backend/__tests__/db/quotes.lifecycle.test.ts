@@ -105,6 +105,8 @@ async function createPendingService(phone: string) {
     type: ServiceType.BREAKDOWN,
     originLat: 4.65,
     originLng: -74.1,
+    destLat: 4.7,
+    destLng: -74.05,
   });
   expect(res.status).toBe(201);
   return { client, serviceId: res.body.id as string };

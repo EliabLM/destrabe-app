@@ -11,6 +11,8 @@ const validService = {
   type: 'BREAKDOWN',
   originLat: 4.65,
   originLng: -74.1,
+  destLat: 4.7,
+  destLng: -74.05,
 };
 
 const outOfRangeLat = [90.0001, -90.0001, 1000, Infinity, -Infinity, NaN];
