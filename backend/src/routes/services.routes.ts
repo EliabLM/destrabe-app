@@ -35,6 +35,7 @@ import { lockActiveAccount } from '../services/accountDeletion';
 import { shownOriginWithin } from '../services/nearbyFilter';
 import {
   isOpenForQuotes,
+  roundCoord,
   toClientOperatorView,
   seesClientData,
   toClientRefund,
@@ -64,6 +65,7 @@ import {
   ALL_VEHICLE_TYPES,
   findOperatorViewer,
 } from '../services/operatorVehicles';
+import { measureRoute } from '../services/routeDistance';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
@@ -100,6 +102,11 @@ servicesRouter.post(
         vehicleDescription: string;
       };
 
+      const distance = await measureRoute(
+        { lat: roundCoord(data.originLat), lng: roundCoord(data.originLng) },
+        { lat: roundCoord(data.destLat), lng: roundCoord(data.destLng) },
+      );
+
       const service = await prisma.$transaction(async (tx) => {
         await lockActiveAccount(tx, user.id);
         const clientProfile = await tx.clientProfile.upsert({
@@ -125,6 +132,8 @@ servicesRouter.post(
             description: data.description ?? null,
             vehicleType: data.vehicleType,
             vehicleDescription: data.vehicleDescription,
+            distanceMeters: distance.meters,
+            distanceKind: distance.kind,
             status: ServiceStatus.PENDING,
             expiresAt,
           },
@@ -249,6 +258,8 @@ servicesRouter.get(
           description: string | null;
           vehicleType: string | null;
           vehicleDescription: string | null;
+          distanceMeters: number | null;
+          distanceKind: 'ROAD' | 'STRAIGHT_LINE' | null;
           expiresAt: Date;
           createdAt: Date;
           updatedAt: Date;
@@ -260,6 +271,7 @@ servicesRouter.get(
           s.id, s.type, s.status, s."originLat", s."originLng",
           s."destLat", s."destLng", s.description,
           s."vehicleType", s."vehicleDescription",
+          s."distanceMeters", s."distanceKind",
           s."expiresAt", s."createdAt", s."updatedAt",
           (SELECT COUNT(*)::int FROM "Quote" q WHERE q."serviceId" = s.id)
             AS "quoteCount",
