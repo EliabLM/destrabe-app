@@ -195,6 +195,57 @@ describe('correo de devoluciones (#248)', () => {
   });
 });
 
+describe('borrado de fotos (#294)', () => {
+  const PHOTO_BUCKET = {
+    endpoint: 'http://127.0.0.1:9',
+    region: 'sa-bogota-1',
+    bucket: 'fotos',
+    accessKeyId: 'llave',
+    secretAccessKey: 'secreto',
+  };
+
+  it('con bucket arranca cada 15 minutos y se detiene al cerrar', async () => {
+    const stop = vi.fn().mockResolvedValue(undefined);
+    const startPhotos = vi.fn(() => ({ stop }));
+    running = startServer(
+      {
+        PORT: 0,
+        NODE_ENV: 'test',
+        SERVICE_EXPIRY_SWEEP_SECONDS: 60,
+        PHOTO_BUCKET,
+      },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      startPhotos,
+    );
+    await once(running.server, 'listening');
+    expect(startPhotos).toHaveBeenCalledWith(expect.any(Object), 900_000);
+    expect(running.photoCleanup).toBeDefined();
+
+    await running.close();
+    running = undefined;
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it('sin bucket no arranca', async () => {
+    const startPhotos = vi.fn(() => ({ stop: vi.fn() }));
+    running = startServer(
+      { PORT: 0, NODE_ENV: 'test', SERVICE_EXPIRY_SWEEP_SECONDS: 60 },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      startPhotos,
+    );
+    await once(running.server, 'listening');
+
+    expect(startPhotos).not.toHaveBeenCalled();
+    await expect(running.photoCleanup.stop()).resolves.toBeUndefined();
+  });
+});
+
 describe('close', () => {
   it('waits for the sweep in progress before closing the server', async () => {
     let finishSweep: () => void = () => {};
