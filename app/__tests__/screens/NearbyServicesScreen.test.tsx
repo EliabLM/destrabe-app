@@ -6,6 +6,7 @@ import {
   render,
   screen,
   userEvent,
+  within,
 } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import * as Location from 'expo-location';
@@ -538,7 +539,11 @@ describe('Hoja de cotizar', () => {
         'Esta solicitud es de Camión o bus y no está en sus vehículos que carga. Si ya puede cargarlo, cámbielo en Cuenta y vuelva a cotizar.',
       ),
     ).toBeVisible();
-    await userEvent.press(button('Volver'));
+    await userEvent.press(
+      within(screen.getByTestId('alert-dialog')).getByRole('button', {
+        name: 'Volver',
+      }),
+    );
     expect(
       screen.queryByText('No carga este tipo de vehículo'),
     ).not.toBeOnTheScreen();
