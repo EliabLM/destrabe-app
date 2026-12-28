@@ -174,9 +174,11 @@ export function QuoteSheet({
             {[
               serviceTypeLabel(service.type),
               vehicleLabel(service.vehicleType, service.vehicleDescription),
-              service.distanceMeters != null
-                ? formatKm(service.distanceMeters)
-                : null,
+              service.distanceMeters == null
+                ? null
+                : service.distanceKind === 'ROAD'
+                  ? formatKm(service.distanceMeters)
+                  : `${formatKm(service.distanceMeters)} en línea recta`,
             ]
               .filter(Boolean)
               .join(' · ')}

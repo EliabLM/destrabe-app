@@ -112,14 +112,16 @@ export default function NearbyServicesScreen() {
     });
   }, [nav, preview]);
 
-  useEffect(() => {
-    if (!preview) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setPreview(null);
-      return true;
-    });
-    return () => sub.remove();
-  }, [preview]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!preview) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setPreview(null);
+        return true;
+      });
+      return () => sub.remove();
+    }, [preview]),
+  );
 
   const fetchNearby = useCallback(() => {
     if (!origin) return Promise.resolve();

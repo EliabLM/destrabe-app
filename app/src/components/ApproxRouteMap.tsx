@@ -52,16 +52,16 @@ function shapes(points: [PointName, Point][]): GeoJSON.FeatureCollection {
 }
 
 function camera(points: Point[]) {
-  if (points.length === 1) {
-    const [only] = points as [Point];
-    return { centerCoordinate: [only.lng, only.lat], zoomLevel: 14 };
-  }
+  const latPad = APPROX_RADIUS_METERS / METERS_PER_DEGREE;
+  const lngPad = Math.max(
+    ...points.map((p) => latPad / Math.cos((p.lat * Math.PI) / 180)),
+  );
   const lats = points.map((p) => p.lat);
   const lngs = points.map((p) => p.lng);
   return {
     bounds: {
-      ne: [Math.max(...lngs), Math.max(...lats)],
-      sw: [Math.min(...lngs), Math.min(...lats)],
+      ne: [Math.max(...lngs) + lngPad, Math.max(...lats) + latPad],
+      sw: [Math.min(...lngs) - lngPad, Math.min(...lats) - latPad],
       paddingTop: 60,
       paddingBottom: 40,
       paddingLeft: 40,
