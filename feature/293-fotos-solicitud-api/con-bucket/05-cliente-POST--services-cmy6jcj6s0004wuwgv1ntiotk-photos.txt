@@ -1,0 +1,5 @@
+POST /services/cmy6jcj6s0004wuwgv1ntiotk/photos (cliente)
+Estado: 201
+etag: W/"2d-0l9hNeB+ExmFgMCc6XrYJi0MYWw"
+Enviado: <image/png, 133 bytes>
+Recibido: {"id":"0f0fd42e-d5b3-4ee3-a132-1baa6badc08a"}
