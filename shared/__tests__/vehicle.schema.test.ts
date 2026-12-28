@@ -88,7 +88,6 @@ describe('vehículo en la solicitud', () => {
       destLat: null,
       destLng: null,
       description: null,
-      photoUrl: null,
       expiresAt: '2026-12-01T00:00:00.000Z',
       createdAt: '2026-12-01T00:00:00.000Z',
       paymentDueAt: null,
