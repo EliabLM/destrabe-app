@@ -328,23 +328,25 @@ export default function ServiceDetailScreen() {
       <ScrollView contentContainerClassName="gap-3.5 p-4">
         <ServiceCard service={service} full />
 
-        {photoConfig && (open || photos.length + pending.length > 0) && (
-          <ServicePhotosCard
-            serviceId={serviceId}
-            photos={photos}
-            pending={pending}
-            editable={open}
-            showFixedNote={reserving}
-            onAdd={(uris) =>
-              pendingPhotosStore.getState().enqueue(serviceId, uris)
-            }
-            onRemove={setRemovingPhoto}
-            onDiscard={(id) =>
-              pendingPhotosStore.getState().discard(serviceId, id)
-            }
-            onRetry={() => pendingPhotosStore.getState().retry(serviceId)}
-          />
-        )}
+        {(open || photos.length + pending.length > 0) &&
+          (photoConfig || photos.length + pending.length > 0) && (
+            <ServicePhotosCard
+              serviceId={serviceId}
+              photos={photos}
+              pending={pending}
+              editable={open}
+              canAdd={photoConfig != null}
+              showFixedNote={reserving}
+              onAdd={(uris) =>
+                pendingPhotosStore.getState().enqueue(serviceId, uris)
+              }
+              onRemove={setRemovingPhoto}
+              onDiscard={(id) =>
+                pendingPhotosStore.getState().discard(serviceId, id)
+              }
+              onRetry={() => pendingPhotosStore.getState().retry(serviceId)}
+            />
+          )}
 
         {refunds}
         {open && payment && !refund && (

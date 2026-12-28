@@ -18,6 +18,7 @@ interface ServicePhotosCardProps {
   photos: { id: string }[];
   pending: PendingPhoto[];
   editable: boolean;
+  canAdd: boolean;
   showFixedNote: boolean;
   onAdd: (uris: string[]) => void;
   onRemove: (photoId: string) => void;
@@ -30,6 +31,7 @@ export function ServicePhotosCard({
   photos,
   pending,
   editable,
+  canAdd,
   showFixedNote,
   onAdd,
   onRemove,
@@ -37,7 +39,9 @@ export function ServicePhotosCard({
   onRetry,
 }: ServicePhotosCardProps) {
   const total = photos.length + pending.length;
-  const failed = pending.filter((photo) => photo.status === 'failed').length;
+  const failedPhotos = pending.filter((photo) => photo.status === 'failed');
+  const failed = failedPhotos.length;
+  const reason = failedPhotos.find((photo) => photo.reason)?.reason;
   return (
     <Card className="gap-3">
       <View className="flex-row items-baseline justify-between">
@@ -65,7 +69,7 @@ export function ServicePhotosCard({
               source={{ uri: photo.uri }}
               status={photo.status}
               onRemove={
-                editable && photo.status === 'failed'
+                photo.status === 'failed'
                   ? () => onDiscard(photo.id)
                   : undefined
               }
@@ -73,14 +77,22 @@ export function ServicePhotosCard({
           ))}
         </View>
       )}
-      {failed > 0 && editable && (
-        <Alert variant="danger" actionLabel="Reintentar" onAction={onRetry}>
-          {failed === 1
-            ? '1 foto no se subió. La solicitud ya está enviada.'
-            : `${failed} fotos no se subieron. La solicitud ya está enviada.`}
+      {failed > 0 && (
+        <Alert
+          variant="danger"
+          actionLabel={editable ? 'Reintentar' : undefined}
+          onAction={editable ? onRetry : undefined}
+        >
+          {`${
+            failed === 1
+              ? '1 foto no se subió.'
+              : `${failed} fotos no se subieron.`
+          } La solicitud ya está enviada.${reason ? ` ${reason}` : ''}${
+            editable ? '' : ' Ya no se pueden agregar fotos.'
+          }`}
         </Alert>
       )}
-      {editable && (
+      {editable && canAdd && (
         <>
           <PhotoAdder
             remaining={MAX_SERVICE_PHOTOS - total}

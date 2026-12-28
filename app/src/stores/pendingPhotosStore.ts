@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { create } from 'zustand';
 import { MAX_SERVICE_PHOTOS } from '@destrabe/shared';
 import { uploadServicePhoto } from '../lib/apiPhotos';
@@ -6,6 +7,27 @@ export interface PendingPhoto {
   id: string;
   uri: string;
   status: 'uploading' | 'failed';
+  reason?: string;
+}
+
+function reasonFor(error: unknown): string {
+  if (!axios.isAxiosError(error) || !error.response) {
+    return 'Revise su conexión.';
+  }
+  const { status, data } = error.response;
+  const code = (data as { code?: string } | undefined)?.code;
+  if (status === 409 && code === 'PHOTOS_LOCKED') {
+    return 'Ya no se pueden cambiar las fotos.';
+  }
+  if (status === 409) {
+    return `Ya tiene ${MAX_SERVICE_PHOTOS} fotos en la solicitud.`;
+  }
+  if (status === 413) return 'La foto pesa demasiado.';
+  if (status === 429) {
+    return 'Espere un momento: se subieron muchas fotos seguidas.';
+  }
+  if (status === 503) return 'Las fotos no están disponibles ahora.';
+  return 'Revise su conexión.';
 }
 
 export interface PendingPhotosState {
@@ -36,9 +58,12 @@ export const pendingPhotosStore = create<PendingPhotosState>((set, get) => {
     serviceId: string,
     id: string,
     status: PendingPhoto['status'],
+    reason?: string,
   ) =>
     update(serviceId, (photos) =>
-      photos.map((photo) => (photo.id === id ? { ...photo, status } : photo)),
+      photos.map((photo) =>
+        photo.id === id ? { ...photo, status, reason } : photo,
+      ),
     );
 
   const send = async (serviceId: string, photos: PendingPhoto[]) => {
@@ -47,8 +72,8 @@ export const pendingPhotosStore = create<PendingPhotosState>((set, get) => {
         await uploadServicePhoto(serviceId, photo.uri);
         update(serviceId, (all) => all.filter((p) => p.id !== photo.id));
         set((state) => ({ uploaded: state.uploaded + 1 }));
-      } catch {
-        mark(serviceId, photo.id, 'failed');
+      } catch (error) {
+        mark(serviceId, photo.id, 'failed', reasonFor(error));
       }
     }
   };

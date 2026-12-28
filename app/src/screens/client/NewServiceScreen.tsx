@@ -91,6 +91,7 @@ export default function NewServiceScreen() {
   const [outside, setOutside] = useState(false);
   const [gpsFailed, setGpsFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [reducing, setReducing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const sending = useRef(false);
 
@@ -105,7 +106,7 @@ export default function NewServiceScreen() {
   const refsValid =
     referenceError(references.origin) == null &&
     referenceError(references.dest) == null;
-  const canSubmit = ready && descError == null && refsValid;
+  const canSubmit = ready && descError == null && refsValid && !reducing;
   const current = selected === 'origin' ? origin : dest;
   const searching = loading && !isTransfer && origin == null;
   const noGps =
@@ -409,6 +410,7 @@ export default function NewServiceScreen() {
             <PhotoPicker
               photos={photos}
               disabled={submitting}
+              onBusyChange={setReducing}
               onAdd={(uris) =>
                 setPhotos((current) =>
                   [

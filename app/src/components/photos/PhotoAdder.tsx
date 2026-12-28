@@ -19,12 +19,22 @@ interface PhotoAdderProps {
   remaining: number;
   disabled?: boolean;
   onAdd: (uris: string[]) => void;
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export function PhotoAdder({ remaining, disabled, onAdd }: PhotoAdderProps) {
+export function PhotoAdder({
+  remaining,
+  disabled,
+  onAdd,
+  onBusyChange,
+}: PhotoAdderProps) {
   const [denied, setDenied] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
 
   if (remaining <= 0) return null;
 

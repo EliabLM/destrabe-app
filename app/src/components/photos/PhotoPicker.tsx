@@ -16,6 +16,7 @@ interface PhotoPickerProps {
   disabled?: boolean;
   onAdd: (uris: string[]) => void;
   onRemove: (id: string) => void;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 export function PhotoPicker({
@@ -23,6 +24,7 @@ export function PhotoPicker({
   disabled,
   onAdd,
   onRemove,
+  onBusyChange,
 }: PhotoPickerProps) {
   return (
     <View className="gap-3">
@@ -54,6 +56,7 @@ export function PhotoPicker({
         remaining={MAX_SERVICE_PHOTOS - photos.length}
         disabled={disabled}
         onAdd={onAdd}
+        onBusyChange={onBusyChange}
       />
     </View>
   );

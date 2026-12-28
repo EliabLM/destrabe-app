@@ -31,7 +31,9 @@ async function reduce(asset: Asset): Promise<string> {
 
 async function reduceAll(result: ImagePicker.ImagePickerResult) {
   if (result.canceled) return { uris: [] };
-  return { uris: await Promise.all(result.assets.map(reduce)) };
+  const uris: string[] = [];
+  for (const asset of result.assets) uris.push(await reduce(asset));
+  return { uris };
 }
 
 export async function takePhoto(): Promise<PickResult> {

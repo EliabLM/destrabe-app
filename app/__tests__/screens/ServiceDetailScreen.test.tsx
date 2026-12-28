@@ -1043,17 +1043,20 @@ describe('Detalle · fotos', () => {
     [413, 'PHOTO_TOO_LARGE', 'pesa demasiado'],
     [429, 'PHOTO_RATE_LIMITED', 'Espere un momento'],
     [503, 'PHOTO_STORAGE_UNAVAILABLE', 'no están disponibles'],
-  ])('si el servidor responde %s dice el motivo', async (status, code, reason) => {
-    detail([200, service()], [200, []], {
-      [UPLOAD]: [status, { code }],
-    });
-    pendingPhotosStore.getState().enqueue('s1', ['file:///b.jpg']);
+  ])(
+    'si el servidor responde %s dice el motivo',
+    async (status, code, reason) => {
+      detail([200, service()], [200, []], {
+        [UPLOAD]: [status, { code }],
+      });
+      pendingPhotosStore.getState().enqueue('s1', ['file:///b.jpg']);
 
-    await open();
+      await open();
 
-    expect(await screen.findByText('No se subió')).toBeOnTheScreen();
-    expect(screen.getByText(reason, { exact: false })).toBeOnTheScreen();
-  });
+      expect(await screen.findByText('No se subió')).toBeOnTheScreen();
+      expect(screen.getByText(reason, { exact: false })).toBeOnTheScreen();
+    },
+  );
 
   it('después de aceptar, una foto que no se subió se puede quitar y no ofrece reintentar', async () => {
     detail(
