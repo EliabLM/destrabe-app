@@ -808,6 +808,7 @@ describe('Nuevo servicio', () => {
       );
       expect(openSettings).toHaveBeenCalledTimes(1);
       await bothPoints();
+      await fillVehicle();
       expect(submit()).toBeEnabled();
       await userEvent.press(submit());
       expect(posts(calls)).toBe(1);
@@ -841,6 +842,7 @@ describe('Nuevo servicio', () => {
       await take();
       await screen.findByLabelText('Foto 2');
       await bothPoints();
+      await fillVehicle();
 
       await userEvent.press(submit());
 
