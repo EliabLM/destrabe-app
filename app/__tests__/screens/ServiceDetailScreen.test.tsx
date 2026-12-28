@@ -1,12 +1,21 @@
 import React from 'react';
 import { Linking } from 'react-native';
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import * as ImagePicker from 'expo-image-picker';
+import {
+  act,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { UserRole } from '@destrabe/shared';
 import { ClientStack } from '../../src/navigation/ClientStack';
 import { authStore } from '../../src/stores/authStore';
+import { pendingPhotosStore } from '../../src/stores/pendingPhotosStore';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
+const PHOTOS = { available: true, maxPerService: 3, maxBytes: 5 * 1024 * 1024 };
 const SERVICE = 'GET /services/s1';
 const QUOTES = 'GET /services/s1/quotes';
 
@@ -31,6 +40,7 @@ const detail = (
   fakeApi({
     [SERVICE]: svc,
     [QUOTES]: quotes,
+    'GET /api/photos': [200, PHOTOS],
     'GET /services/s1/cancellation': 'pending',
     'GET /services/s1/no-show': 'pending',
     ...extra,
@@ -80,6 +90,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 const wait = (ms = 5_000) => act(() => jest.advanceTimersByTimeAsync(ms));
 
 beforeEach(() => {
+  pendingPhotosStore.setState({ byService: {}, uploaded: 0 });
   authStore.setState({
     token: 'token-1',
     user: { id: 'u1', phone: '+573001112233', role: UserRole.CLIENT },
@@ -788,5 +799,248 @@ describe('Detalle · cancelar la solicitud', () => {
 
     expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
     expect(screen.queryByText(TITLE)).not.toBeOnTheScreen();
+  });
+});
+
+describe('Detalle · fotos', () => {
+  const FIXED =
+    'Quedan fijas mientras el servicio sigue. Si vuelve a recibir cotizaciones, podrá cambiarlas.';
+  const NOTICE =
+    'La verán los operadores cercanos. Evite que salgan personas o la placa.';
+  const photos = (...ids: string[]) => ids.map((id) => ({ id }));
+  const UPLOAD = 'POST /services/s1/photos';
+
+  beforeEach(() => {
+    global.fetch = jest.fn(async (uri: string) => ({
+      blob: async () => ({ from: uri }),
+    })) as never;
+    jest
+      .mocked(ImagePicker.requestCameraPermissionsAsync)
+      .mockResolvedValue({ granted: true } as never);
+  });
+
+  it('con la solicitud abierta muestra las fotos, el contador y cómo agregar o quitar', async () => {
+    detail([200, service({ photos: photos('p1', 'p2') })]);
+
+    await open();
+
+    expect(await screen.findByText('Fotos')).toBeOnTheScreen();
+    expect(screen.getByText('2 de 3')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Foto 1')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Foto 2')).toBeOnTheScreen();
+    expect(button('Quitar foto 1')).toBeOnTheScreen();
+    expect(button('Quitar foto 2')).toBeOnTheScreen();
+    expect(button('Tomar foto')).toBeOnTheScreen();
+    expect(button('Galería')).toBeOnTheScreen();
+    expect(screen.getByText(NOTICE)).toBeOnTheScreen();
+  });
+
+  it('sin fotos todavía deja agregar mientras recibe cotizaciones', async () => {
+    detail();
+
+    await open();
+
+    expect(await screen.findByText('0 de 3')).toBeOnTheScreen();
+    expect(button('Tomar foto')).toBeOnTheScreen();
+  });
+
+  it('si el servidor no tiene fotos, no muestra la tarjeta', async () => {
+    detail([200, service()], [200, []], {
+      'GET /api/photos': [200, { ...PHOTOS, available: false }],
+    });
+
+    await open();
+    await screen.findByText('El carro no prende.');
+
+    expect(screen.queryByText('Fotos')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tomar foto' })).toBeNull();
+  });
+
+  it('con 3 fotos no ofrece agregar más', async () => {
+    detail([200, service({ photos: photos('p1', 'p2', 'p3') })]);
+
+    await open();
+
+    expect(await screen.findByText('3 de 3')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Galería' })).toBeNull();
+  });
+
+  it('quita una foto después de confirmar', async () => {
+    const { calls } = detail(
+      [200, service({ photos: photos('p1', 'p2') })],
+      [200, []],
+      {
+        'DELETE /services/s1/photos/p1': [204],
+      },
+    );
+    await open();
+    await screen.findByText('2 de 3');
+
+    await userEvent.press(button('Quitar foto 1'));
+
+    expect(await screen.findByText('¿Quitar esta foto?')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Los operadores ya no la verán. Puede agregar otra mientras reciba cotizaciones.',
+      ),
+    ).toBeOnTheScreen();
+    expect(calls).not.toContain('DELETE /services/s1/photos/p1');
+    detail([200, service({ photos: photos('p2') })], [200, []], {
+      'DELETE /services/s1/photos/p1': [204],
+    });
+    await userEvent.press(button('Quitar foto'));
+
+    expect(await screen.findByText('1 de 3')).toBeOnTheScreen();
+    expect(screen.queryByText('¿Quitar esta foto?')).toBeNull();
+  });
+
+  it('«Volver» deja la foto donde estaba', async () => {
+    const { calls } = detail([200, service({ photos: photos('p1') })]);
+    await open();
+    await screen.findByText('1 de 3');
+
+    await userEvent.press(button('Quitar foto 1'));
+    await userEvent.press(button('Volver'));
+
+    expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false);
+    expect(screen.getByLabelText('Foto 1')).toBeOnTheScreen();
+  });
+
+  it('agrega una foto desde el detalle y la sube', async () => {
+    const { calls, bodies } = detail([200, service()], [200, []], {
+      [UPLOAD]: [201, { id: 'p1' }],
+    });
+    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///a.jpg', width: 800, height: 600 }],
+    } as never);
+    await open();
+    await screen.findByText('0 de 3');
+
+    await userEvent.press(button('Tomar foto'));
+
+    await waitFor(() => expect(calls).toContain(UPLOAD));
+    expect(bodies[calls.indexOf(UPLOAD)]).toEqual({
+      from: 'reducida:file:///a.jpg',
+    });
+  });
+
+  it('las fotos recién enviadas aparecen «Subiendo» con el aviso de solicitud enviada', async () => {
+    detail([200, service()], [200, []], { [UPLOAD]: 'pending' });
+    pendingPhotosStore.getState().enqueue('s1', ['file:///a.jpg']);
+
+    await open();
+
+    expect(await screen.findByText('Subiendo')).toBeOnTheScreen();
+    expect(screen.getByText('1 de 3')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Solicitud enviada. Subiendo 1 foto…'),
+    ).toBeOnTheScreen();
+  });
+
+  it('si una foto falla, la solicitud sigue enviada y «Reintentar» sube solo esa', async () => {
+    const { calls } = detail(
+      [200, service({ photos: photos('p1') })],
+      [200, []],
+      {
+        [UPLOAD]: [503, { code: 'PHOTO_STORAGE_UNAVAILABLE' }],
+      },
+    );
+    pendingPhotosStore.getState().enqueue('s1', ['file:///b.jpg']);
+    await open();
+
+    expect(await screen.findByText('No se subió')).toBeOnTheScreen();
+    expect(
+      screen.getByText('1 foto no se subió. La solicitud ya está enviada.', {
+        exact: false,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('2 de 3')).toBeOnTheScreen();
+    expect(calls.filter((c) => c === 'POST /services')).toHaveLength(0);
+
+    detail([200, service({ photos: photos('p1', 'p2') })], [200, []], {
+      [UPLOAD]: [201, { id: 'p2' }],
+    });
+    await userEvent.press(button('Reintentar'));
+
+    await waitFor(() => expect(screen.queryByText('No se subió')).toBeNull());
+    expect(await screen.findByText('2 de 3')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  it('con la reserva por pagar las fotos quedan fijas', async () => {
+    detail([
+      200,
+      service({
+        status: 'AWAITING_PAYMENT',
+        photos: photos('p1', 'p2'),
+        payment: {
+          id: 'pay1',
+          status: 'PENDING',
+          amount: 95000,
+          commission: 9500,
+          operatorAmount: 85500,
+        },
+      }),
+    ]);
+
+    await open();
+
+    expect(await screen.findByText(FIXED)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Foto 1')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Quitar foto/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tomar foto' })).toBeNull();
+  });
+
+  it('si el servidor las cerró (409), la pantalla se actualiza y las muestra fijas', async () => {
+    detail([200, service({ photos: photos('p1') })], [200, []], {
+      'DELETE /services/s1/photos/p1': [409, { code: 'PHOTOS_LOCKED' }],
+    });
+    await open();
+    await screen.findByText('1 de 3');
+    await userEvent.press(button('Quitar foto 1'));
+    detail(
+      [
+        200,
+        service({
+          status: 'AWAITING_PAYMENT',
+          photos: photos('p1'),
+          payment: {
+            id: 'pay1',
+            status: 'PENDING',
+            amount: 95000,
+            commission: 9500,
+            operatorAmount: 85500,
+          },
+        }),
+      ],
+      [200, []],
+      { 'DELETE /services/s1/photos/p1': [409, { code: 'PHOTOS_LOCKED' }] },
+    );
+
+    await userEvent.press(button('Quitar foto'));
+
+    expect(await screen.findByText(FIXED)).toBeOnTheScreen();
+  });
+
+  it('una solicitud sin fotos y ya cotizada no muestra la tarjeta de fotos', async () => {
+    detail([
+      200,
+      service({
+        status: 'AWAITING_PAYMENT',
+        payment: {
+          id: 'pay1',
+          status: 'PENDING',
+          amount: 95000,
+          commission: 9500,
+          operatorAmount: 85500,
+        },
+      }),
+    ]);
+
+    await open();
+    await screen.findByText('El carro no prende.');
+
+    expect(screen.queryByText('Fotos')).toBeNull();
   });
 });
