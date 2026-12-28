@@ -1,0 +1,5 @@
+POST /services/cmy6jcj6s0004wuwgv1ntiotk/photos (cliente)
+Estado: 503
+etag: W/"77-YMwzdFZ9uYX5822FCm3FCkVGjwk"
+Enviado: <image/jpeg, 25980 bytes>
+Recibido: {"error":"Internal Server Error","code":"PHOTO_STORAGE_UNAVAILABLE","requestId":"38781205-25d8-424a-b613-6096d81ffbe6"}
