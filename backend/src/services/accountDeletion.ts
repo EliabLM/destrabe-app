@@ -98,7 +98,6 @@ export async function deleteAccount(userId: string): Promise<void> {
           originReference: null,
           destReference: null,
           description: null,
-          photoUrl: null,
         },
       });
       await queueClientPhotos(tx, client.id);
@@ -111,7 +110,6 @@ export async function deleteAccount(userId: string): Promise<void> {
           lastLatitude: null,
           lastLongitude: null,
           lastSeenAt: null,
-          photoUrl: null,
           photoKey: null,
           mpAccountId: null,
           licensePlate: 'ELIMINADO',
