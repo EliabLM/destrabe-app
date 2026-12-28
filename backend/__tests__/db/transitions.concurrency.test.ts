@@ -145,6 +145,8 @@ async function createService(client: Agent): Promise<string> {
     type: ServiceType.BREAKDOWN,
     originLat: 4.65,
     originLng: -74.1,
+    destLat: 4.7,
+    destLng: -74.05,
   });
   expect(res.status).toBe(201);
   return res.body.id as string;
