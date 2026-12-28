@@ -1,0 +1,3 @@
+Objetos en el bucket al final: 2
+service-photos/cmy6jcj6s0004wuwgv1ntiotk/0f0fd42e-d5b3-4ee3-a132-1baa6badc08a.jpg
+service-photos/cmy6jcj6s0004wuwgv1ntiotk/a905ecaa-4c4d-454f-b7c6-af2252da13f7.jpg
