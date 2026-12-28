@@ -72,7 +72,7 @@ Vehículo con el que el operador presta el servicio.
 _Avoid_: Vehículo del operador
 
 **Foto de la solicitud**:
-Imagen del vehículo que el cliente agrega a su solicitud, hasta 3. La ven los operadores antes de cotizar.
+Imagen del vehículo que el cliente agrega a su solicitud, hasta 3. La ven los operadores antes de cotizar. Se borra 90 días después de que el servicio termina o se cancela, y al eliminar la cuenta.
 _Avoid_: Adjunto, evidencia
 
 **Vehículos que carga**:

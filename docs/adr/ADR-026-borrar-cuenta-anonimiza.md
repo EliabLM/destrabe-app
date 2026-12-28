@@ -2,7 +2,7 @@
 
 **Fecha:** 6 de diciembre de 2026 (#21); ampliado el 12 de diciembre de 2026 (#185, #190, #202, #204, #206) y el 25 de diciembre de 2026 (#231, #243, #245, #246)
 **Estado:** Aceptado
-**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/services/refundCases.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /services/:id/cancel`, `POST /services/:id/no-show`, `POST /api/operator/profile` y `PATCH /api/operator/location`
+**Aplica a:** `backend/src/services/accountDeletion.ts`, `backend/src/services/photoCleanup.ts`, `backend/src/services/paymentSettlement.ts`, `backend/src/services/refundCases.ts`, `backend/src/lib/auth.ts`, `DELETE /api/me`, `POST /quotes/:id/accept`, `POST /services`, `POST /services/:id/quotes`, `POST /services/:id/cancel`, `POST /services/:id/no-show`, `POST /api/operator/profile` y `PATCH /api/operator/location`
 
 ## Contexto
 
@@ -21,6 +21,7 @@ El borrado se ordena con las demás escrituras de la cuenta usando la fila de `U
 ## Consecuencias
 
 - Un dato personal nuevo en `User` o en un perfil debe limpiarse también aquí.
+- Las fotos de las solicitudes del cliente salen de la base en la misma transacción y sus archivos se borran del bucket después (ADR-064, #294). Subir una foto toma el bloqueo de la cuenta antes de guardarla, así que nunca queda una en una cuenta eliminada.
 - El mismo teléfono puede registrarse de nuevo, con una cuenta distinta.
 - `originLat` y `originLng` son obligatorias, así que en un servicio de una cuenta eliminada `0, 0` significa "sin ubicación", no un punto. Quien lea servicios terminados o cancelados puede encontrarlo.
 - Las cuentas eliminadas antes de #185 conservan esos datos en sus servicios: no hubo migración.

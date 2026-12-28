@@ -65,7 +65,13 @@ Las fotos de las solicitudes van en un bucket privado de OCI compatible con S3 (
 
 Con algunas, el contenedor no arranca y el log nombra las que faltan. Sin ninguna, `GET /api/photos` responde `available: false`, subir responde 503 `PHOTOS_UNAVAILABLE` y las fotos no se muestran; lo demás funciona. `PHOTO_UPLOADS_PER_HOUR` (20 por defecto) limita las subidas de cada usuario.
 
-Si el bucket no responde, subir y ver una foto responden 503 `PHOTO_STORAGE_UNAVAILABLE`, a más tardar a los 20 s. Una línea `photo object left in bucket` es un archivo que no se pudo borrar: no se muestra y lo limpia #294.
+Si el bucket no responde, subir y ver una foto responden 503 `PHOTO_STORAGE_UNAVAILABLE`, a más tardar a los 20 s. Una línea `photo object left in bucket` es un archivo que no se pudo borrar: no se muestra y lo limpia el proceso de fotos.
+
+Cada 15 minutos, el proceso de fotos borra las de servicios terminados o cancelados hace 90 días, las de cuentas eliminadas y los archivos sin registro con más de una hora (ADR-064). Lo que falla queda en la tabla `PhotoDeletion` y se reintenta en la siguiente pasada. En el log:
+
+- `photo_deletion_retry`: el bucket no respondió; las claves esperan. Si se repite, revise el bucket o la llave.
+- `photo_orphan_scan_failed`: no se pudo listar `service-photos/`. La llave necesita permiso para listar (`OBJECT_INSPECT`); sin él lo demás sigue.
+- `photo_cleanup_failed`: falló la pasada completa, por ejemplo la base.
 
 ## Errores
 

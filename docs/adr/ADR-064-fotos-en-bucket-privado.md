@@ -1,8 +1,8 @@
 # ADR-064: las fotos van en un bucket privado y las entrega la API
 
 **Fecha:** 27 de diciembre de 2026 (#284)
-**Estado:** Aceptado. Las fotos de la solicitud, en la API desde #293; el borrado a los 90 días y la foto de la grúa, pendientes en #294 y #296
-**Aplica a:** las fotos de la solicitud y la foto de la grúa, `backend/src/lib/photoStorage.ts`, `backend/src/lib/photoImage.ts`, `backend/src/services/servicePhotos.ts` y `backend/src/routes/photos.routes.ts`
+**Estado:** Aceptado. Las fotos de la solicitud, en la API desde #293; el borrado, desde #294; la foto de la grúa, pendiente en #296
+**Aplica a:** las fotos de la solicitud y la foto de la grúa, `backend/src/lib/photoStorage.ts`, `backend/src/lib/photoImage.ts`, `backend/src/services/servicePhotos.ts`, `backend/src/services/photoCleanup.ts`, `backend/src/jobs/photoCleanup.job.ts` y `backend/src/routes/photos.routes.ts`
 
 ## Contexto
 
@@ -19,9 +19,12 @@ La app pedía un enlace a una foto alojada en otro sitio. Destrabe no controlaba
 ## Consecuencias
 
 - Cada foto pasa por el backend, que gasta memoria y red al recibirla y al entregarla.
-- Borrar en el bucket y en la base no es una sola operación: un proceso reintenta lo que quede pendiente.
+- Borrar en el bucket y en la base no es una sola operación. La foto sale de `ServicePhoto` y su archivo entra en `PhotoDeletion` en la misma sentencia; un proceso cada 15 minutos borra esos archivos y reintenta en cada pasada los que fallen (#294).
+- El plazo de 90 días cuenta desde `Service.updatedAt` de un servicio `COMPLETED` o `CANCELLED`: todos los caminos que lo terminan o cancelan lo escriben. Una escritura posterior alarga el plazo, nunca lo acorta. Un camino nuevo que escriba un servicio terminado lo alarga también.
+- Al eliminar la cuenta, las fotos de sus solicitudes salen de la base en la misma transacción (ADR-026) y sus archivos quedan en `PhotoDeletion`.
+- El mismo proceso borra los archivos bajo `service-photos/` sin fila en `ServicePhoto` y con más de una hora en el bucket; la hora protege una subida en curso. Para eso la llave necesita permiso de listar. Otra carpeta, como la de la foto de la grúa (#296), debe sumar su propia limpieza.
 - Una foto se sube al bucket antes de guardar su fila. Si la base la rechaza, se borra del bucket; si ese borrado falla, queda un archivo sin registro que nadie ve. Así nunca hay una fila de una foto que no existe.
-- Al quitar una foto se borra primero la fila. Si el bucket falla después, la foto ya no se ve y el archivo queda sin registro.
+- Al quitar una foto se borra primero la fila. Si el bucket falla después, la foto ya no se ve y el archivo queda sin registro hasta la limpieza.
 - La API entrega cada foto con `Cache-Control: private, no-cache` y su `ETag`: el teléfono vuelve a preguntar y, si tiene la misma, recibe 304 después de comprobar el permiso.
 - Sin las cinco variables `S3_*` no hay bucket: `GET /api/photos` responde `available: false`, subir responde 503 `PHOTOS_UNAVAILABLE` y las vistas traen `photos: []`.
 
