@@ -419,6 +419,7 @@ describe('vistas', () => {
     const res = await op.post('/api/operator/profile').send({
       truckType: 'Grúa',
       licensePlate: 'ABC123',
+      vehicleTypes: ['CAR'],
       photoUrl: 'https://example.com/g.jpg',
     });
     expect(res.status).toBe(201);
