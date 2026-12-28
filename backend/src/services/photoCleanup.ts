@@ -9,6 +9,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const PHOTO_RETENTION_DAYS = 90;
 export const ORPHAN_GRACE_MS = 60 * 60 * 1000;
 const DELETIONS_PER_PASS = 200;
+const MAX_FAILURES_IN_A_ROW = 5;
+export const MAX_ORPHANS_PER_PASS = 20;
+const SMALL_ORPHAN_BATCH = 3;
+const MAX_ORPHAN_SHARE = 0.5;
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -46,26 +50,40 @@ export async function queueClientPhotos(
 
 async function drainDeletions(
   storage: PhotoStorage,
+  now: Date,
   signal: AbortSignal | undefined,
 ): Promise<void> {
   const pending = await prisma.photoDeletion.findMany({
-    orderBy: { createdAt: 'asc' },
+    where: { nextAttemptAt: { lte: now } },
+    orderBy: [{ nextAttemptAt: 'asc' }, { createdAt: 'asc' }],
     take: DELETIONS_PER_PASS,
     select: { key: true },
   });
+  let failures = 0;
   for (const { key } of pending) {
-    if (signal?.aborted) return;
+    if (signal?.aborted || failures >= MAX_FAILURES_IN_A_ROW) return;
     try {
       await storage.delete(key);
     } catch (err) {
+      failures += 1;
       log.warn(
-        { event: 'photo_deletion_retry', err, pending: pending.length },
+        { event: 'photo_deletion_retry', err, key },
         'photo deletion will be retried',
       );
-      return;
+      await prisma.photoDeletion.updateMany({
+        where: { key },
+        data: { nextAttemptAt: now },
+      });
+      continue;
     }
-    await prisma.photoDeletion.delete({ where: { key } });
+    failures = 0;
+    await prisma.photoDeletion.deleteMany({ where: { key } });
   }
+}
+
+export function orphanGuardTripped(orphans: number, listed: number): boolean {
+  if (orphans > MAX_ORPHANS_PER_PASS) return true;
+  return orphans > SMALL_ORPHAN_BATCH && orphans / listed > MAX_ORPHAN_SHARE;
 }
 
 async function removeOrphans(
@@ -94,15 +112,33 @@ async function removeOrphans(
       })
     ).map((photo) => photo.key),
   );
-  for (const key of candidates) {
-    if (registered.has(key)) continue;
-    if (signal?.aborted) return;
+  const orphans = candidates.filter((key) => !registered.has(key));
+  if (orphans.length === 0) return;
+  if (orphanGuardTripped(orphans.length, stored.length)) {
+    log.error(
+      {
+        event: 'photo_orphan_guard',
+        orphans: orphans.length,
+        listed: stored.length,
+      },
+      'too many photos without a record; none deleted',
+    );
+    return;
+  }
+  let failures = 0;
+  for (const key of orphans) {
+    if (signal?.aborted || failures >= MAX_FAILURES_IN_A_ROW) return;
     try {
       await storage.delete(key);
     } catch (err) {
-      log.warn({ event: 'photo_orphan_retry', err }, 'orphan left for later');
-      return;
+      failures += 1;
+      log.warn(
+        { event: 'photo_orphan_retry', err, key },
+        'orphan left for later',
+      );
+      continue;
     }
+    failures = 0;
     log.info({ event: 'photo_orphan_removed', key }, 'orphan photo removed');
   }
 }
@@ -117,6 +153,6 @@ export async function cleanUpPhotos(input: {
   if (queued > 0) {
     log.info({ event: 'photos_expired', count: queued }, 'expired photos');
   }
-  await drainDeletions(input.storage, input.signal);
+  await drainDeletions(input.storage, now, input.signal);
   await removeOrphans(input.storage, now, input.signal);
 }

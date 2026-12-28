@@ -432,10 +432,12 @@ model ServicePhoto {
 }
 
 model PhotoDeletion {
-  key       String   @id
-  createdAt DateTime @default(now())
+  key           String   @id
+  createdAt     DateTime @default(now())
+  nextAttemptAt DateTime @default(now())
 
   @@index([createdAt])
+  @@index([nextAttemptAt])
 }
 
 model PhotoUploadLog {

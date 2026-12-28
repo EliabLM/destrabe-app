@@ -113,13 +113,16 @@ export class S3PhotoStorage implements PhotoStorage {
     }
   }
 
-  delete(key: string): Promise<void> {
-    return guarded(async () => {
+  async delete(key: string): Promise<void> {
+    try {
       await this.client.send(
         new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
         this.limit(),
       );
-    });
+    } catch (error) {
+      if (isNotFound(error)) return;
+      throw new PhotoStorageError(error);
+    }
   }
 
   list(prefix: string): Promise<StoredPhoto[]> {
