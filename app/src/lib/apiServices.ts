@@ -8,6 +8,8 @@ export interface CreateServiceInput {
   originLng: number;
   destLat: number;
   destLng: number;
+  originReference?: string;
+  destReference?: string;
   description?: string;
   photoUrl?: string;
   vehicleType: VehicleType;

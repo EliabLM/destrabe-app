@@ -9,6 +9,8 @@ export interface ServiceItem {
   originLng: number;
   destLat?: number | null;
   destLng?: number | null;
+  originReference?: string | null;
+  destReference?: string | null;
   description?: string | null;
   photoUrl?: string | null;
   vehicleType?: string | null;

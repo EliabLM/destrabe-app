@@ -12,6 +12,7 @@ import {
   COLOMBIA_LONGITUDE_MIN,
   SERVICE_DESCRIPTION_MAX_LENGTH,
   VEHICLE_DESCRIPTION_MAX_LENGTH,
+  SERVICE_REFERENCE_MAX_LENGTH,
   createServiceSchema,
   type VehicleType,
 } from '@destrabe/shared';
@@ -31,7 +32,11 @@ import { ToggleGroup } from '../../components/ui/toggle-group';
 import { createService, type CreateServiceInput } from '../../lib/apiServices';
 import { defaultCenter } from '../../lib/location';
 import { useDeviceLocation } from '../../lib/useDeviceLocation';
-import { descriptionError, keyboardAvoidingBehavior } from '../../lib/keyboard';
+import {
+  descriptionError,
+  keyboardAvoidingBehavior,
+  referenceError,
+} from '../../lib/keyboard';
 import { apiErrorMessage, validationMessage } from '../../lib/inputErrors';
 import { serviceTypeLabel } from '../../lib/status';
 import { vehicleMissing } from '../../lib/vehicle';
@@ -70,6 +75,7 @@ export default function NewServiceScreen() {
   const [photoUrl, setPhotoUrl] = useState('');
   const [origin, setOrigin] = useState<MapPoint>(null);
   const [dest, setDest] = useState<MapPoint>(null);
+  const [references, setReferences] = useState({ origin: '', dest: '' });
   const [selected, setSelected] = useState<PointName>('origin');
   const [done, setDone] = useState({ origin: false, dest: false });
   const [fromGps, setFromGps] = useState(false);
@@ -88,6 +94,11 @@ export default function NewServiceScreen() {
     type: vehicleType,
     description: vehicleDescription,
   });
+  const refError = referenceError(references[selected]);
+  const refsValid =
+    referenceError(references.origin) == null &&
+    referenceError(references.dest) == null;
+  const canSubmit = ready && descError == null && refsValid;
   const current = selected === 'origin' ? origin : dest;
   const searching = loading && !isTransfer && origin == null;
   const noGps =
@@ -184,6 +195,8 @@ export default function NewServiceScreen() {
       originLng: origin.lng,
       destLat: dest.lat,
       destLng: dest.lng,
+      originReference: references.origin.trim() || undefined,
+      destReference: references.dest.trim() || undefined,
       description: description.trim() || undefined,
       photoUrl: photoUrl.trim() || undefined,
       vehicleType,
@@ -355,6 +368,18 @@ export default function NewServiceScreen() {
           />
 
           <Input
+            label={`Punto de referencia de la ${selected === 'origin' ? 'recogida' : 'destino'} (opcional)`}
+            placeholder="Ej.: frente a la bomba Terpel"
+            value={references[selected]}
+            onChangeText={(text) =>
+              setReferences({ ...references, [selected]: text })
+            }
+            counter={SERVICE_REFERENCE_MAX_LENGTH}
+            error={refError}
+            disabled={submitting}
+          />
+
+          <Input
             label="Descripción"
             placeholder="Cuéntele al operador qué pasó"
             value={description}
@@ -392,7 +417,11 @@ export default function NewServiceScreen() {
               <Text>{submitting ? 'Solicitando…' : 'Solicitar'}</Text>
             </Button>
           ) : (
-            <Button size="lg" disabled={current == null} onPress={confirm}>
+            <Button
+              size="lg"
+              disabled={current == null || refError != null}
+              onPress={confirm}
+            >
               <Text>
                 {selected === 'origin'
                   ? 'Confirmar recogida'

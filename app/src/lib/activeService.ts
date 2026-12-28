@@ -17,6 +17,14 @@ export interface Active {
   service: OperatorServiceItem;
   payment: ServiceItem['payment'];
   distanceKm: number | null;
+  references: { origin: string | null; dest: string | null };
+}
+
+function referencesOf(service: AssignedService): Active['references'] {
+  return {
+    origin: service.originReference ?? null,
+    dest: service.destReference ?? null,
+  };
 }
 
 type CancelledService = Pick<AssignedService, 'id' | 'type' | 'createdAt'>;
@@ -84,11 +92,16 @@ export async function loadActive(): Promise<Current> {
     services.find((item) => item.status === 'ACTIVE') ??
     services.find((item) => item.status === 'AWAITING_PAYMENT');
   if (!service) return unseenCancellation(services);
-  const [{ payment }, distance] = await Promise.all([
+  const [assigned, distance] = await Promise.all([
     getAssignedService(service.id),
     service.status === 'AWAITING_PAYMENT' ? distanceTo(service) : null,
   ]);
-  return { service, payment, distanceKm: distance };
+  return {
+    service,
+    payment: assigned.payment,
+    distanceKm: distance,
+    references: referencesOf(assigned),
+  };
 }
 
 export async function checkActive(active: Active): Promise<Current> {
@@ -103,7 +116,11 @@ export async function checkActive(active: Active): Promise<Current> {
   }
   switch (current.status) {
     case active.service.status:
-      return { ...active, payment: current.payment };
+      return {
+        ...active,
+        payment: current.payment,
+        references: referencesOf(current),
+      };
     case 'PENDING':
     case 'QUOTED':
       return { kind: 'released' };

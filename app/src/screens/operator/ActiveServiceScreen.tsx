@@ -113,6 +113,8 @@ const coordinates = (lat: number, lng: number, decimals: number) =>
 const routeUrl = (lat: number, lng: number) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
 
+const quoted = (text: string | null) => (text ? `«${text}»` : null);
+
 function Row({ label, values }: { label: string; values: (string | null)[] }) {
   return (
     <View className="gap-0.5 border-b border-border py-2.5">
@@ -217,7 +219,7 @@ function Waiting({ active, error }: { active: Active; error?: unknown }) {
 }
 
 function Confirmed({ active, error }: { active: Active; error?: unknown }) {
-  const { service, payment } = active;
+  const { service, payment, references } = active;
   const { name, phoneNumber } = service.client;
   const paid = canCompleteService(payment);
   return (
@@ -247,6 +249,7 @@ function Confirmed({ active, error }: { active: Active; error?: unknown }) {
           values={[
             service.originAddress,
             coordinates(service.originLat, service.originLng, 4),
+            quoted(references.origin),
           ]}
         />
         {(service.destAddress || service.destLat != null) && (
@@ -257,6 +260,7 @@ function Confirmed({ active, error }: { active: Active; error?: unknown }) {
               service.destLat != null && service.destLng != null
                 ? coordinates(service.destLat, service.destLng, 4)
                 : null,
+              quoted(references.dest),
             ]}
           />
         )}
