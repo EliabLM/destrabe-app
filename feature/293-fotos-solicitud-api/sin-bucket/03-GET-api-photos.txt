@@ -1,0 +1,8 @@
+GET /api/photos
+Estado: 200
+Enviado: (sin cuerpo)
+Recibido: {
+  "available": false,
+  "maxPerService": 3,
+  "maxBytes": 5242880
+}
