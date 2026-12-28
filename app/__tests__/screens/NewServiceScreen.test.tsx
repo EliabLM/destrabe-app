@@ -75,6 +75,12 @@ const drag = (id: 'origin-pin' | 'dest-pin', lng: number, lat: number) =>
     geometry: { type: 'Point', coordinates: [lng, lat] },
   });
 const description = () => screen.getByLabelText('Descripción');
+const vehicle = (name: string) => screen.getByRole('radio', { name });
+const brand = () => screen.getByLabelText('Marca y línea');
+async function fillVehicle() {
+  await userEvent.press(vehicle('Automóvil'));
+  await userEvent.type(brand(), 'Chevrolet Spark');
+}
 
 async function bothPoints() {
   await screen.findByText(ORIGIN);
@@ -137,6 +143,7 @@ describe('Nuevo servicio', () => {
       screen.getByText('Toque «Recogida» o «Destino» para corregir un punto.'),
     ).toBeOnTheScreen();
     expect(screen.getByText(TIMEOUT)).toBeOnTheScreen();
+    await fillVehicle();
     await userEvent.press(submit());
     expect(bodies[calls.indexOf('POST /services')]).toEqual({
       type: 'BREAKDOWN',
@@ -144,6 +151,8 @@ describe('Nuevo servicio', () => {
       originLng: -75.5478,
       destLat: 10.4,
       destLng: -75.5,
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
     });
   });
 
@@ -177,6 +186,7 @@ describe('Nuevo servicio', () => {
 
     await point('Recogida');
     await tapMap(-75.6, 10.5);
+    await fillVehicle();
     await userEvent.press(submit());
 
     expect(bodies[calls.indexOf('POST /services')]).toMatchObject({
@@ -184,6 +194,8 @@ describe('Nuevo servicio', () => {
       originLng: -75.6,
       destLat: 10.4,
       destLng: -75.5,
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
     });
   });
 
@@ -242,6 +254,7 @@ describe('Nuevo servicio', () => {
     await userEvent.press(confirm('recogida'));
     await tapMap(-75.5, 10.4);
     await userEvent.press(confirm('destino'));
+    await fillVehicle();
     await userEvent.press(submit());
 
     expect(bodies[calls.indexOf('POST /services')]).toEqual({
@@ -250,6 +263,8 @@ describe('Nuevo servicio', () => {
       originLng: -75.55,
       destLat: 10.4,
       destLng: -75.5,
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
     });
   });
 
@@ -292,6 +307,82 @@ describe('Nuevo servicio', () => {
     expect(confirm('recogida')).toBeEnabled();
   });
 
+  it('pide el tipo de vehículo y la marca y línea', async () => {
+    api();
+    await open();
+    await bothPoints();
+
+    for (const name of [
+      'Moto',
+      'Automóvil',
+      'Camioneta o SUV',
+      'Van o microbús',
+      'Camión o bus',
+    ]) {
+      expect(vehicle(name)).not.toBeChecked();
+    }
+    expect(
+      screen.getByText('Incluye motocarro y cuatrimoto'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Incluye campero y picó')).toBeOnTheScreen();
+    expect(
+      screen.getByPlaceholderText('Ej.: Chevrolet Spark'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Sin año ni placa.')).toBeOnTheScreen();
+  });
+
+  it('sin vehículo no envía y dice qué falta', async () => {
+    const { calls } = api([201, { id: 's1' }]);
+    await open();
+    await bothPoints();
+
+    await userEvent.press(submit());
+
+    expect(
+      screen.getByText(
+        'Faltan 2 datos: el tipo de vehículo y la marca y línea.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Elija el tipo de vehículo.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Escriba la marca y la línea, por ejemplo «Renault Logan».',
+      ),
+    ).toBeOnTheScreen();
+    expect(posts(calls)).toBe(0);
+  });
+
+  it('con solo espacios en la marca y línea falta ese dato', async () => {
+    const { calls } = api([201, { id: 's1' }]);
+    await open();
+    await bothPoints();
+    await userEvent.press(vehicle('Moto'));
+    await userEvent.type(brand(), '   ');
+
+    await userEvent.press(submit());
+
+    expect(
+      screen.getByText('Falta 1 dato: la marca y línea.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Elija el tipo de vehículo.')).toBeNull();
+    expect(posts(calls)).toBe(0);
+  });
+
+  it('envía el tipo y la marca y línea recortada', async () => {
+    const { calls, bodies } = api([201, { id: 's1' }]);
+    await open();
+    await bothPoints();
+    await userEvent.press(vehicle('Camioneta o SUV'));
+    await userEvent.type(brand(), '  Toyota Fortuner ');
+
+    await userEvent.press(submit());
+
+    expect(bodies[calls.indexOf('POST /services')]).toMatchObject({
+      vehicleType: 'PICKUP_SUV',
+      vehicleDescription: 'Toyota Fortuner',
+    });
+  });
+
   it('con una descripción muy larga dice cuánto lleva y no deja solicitar', async () => {
     api();
     await open();
@@ -315,6 +406,7 @@ describe('Nuevo servicio', () => {
     await open();
     await bothPoints();
 
+    await fillVehicle();
     await userEvent.press(submit());
 
     const sending = screen.getByRole('button', { name: 'Solicitando…' });
@@ -328,6 +420,7 @@ describe('Nuevo servicio', () => {
     const { calls } = api('pending');
     await open();
     await bothPoints();
+    await fillVehicle();
     const press = submit().props.onClick;
 
     await act(async () => {
@@ -344,6 +437,7 @@ describe('Nuevo servicio', () => {
     await open();
     await bothPoints();
 
+    await fillVehicle();
     await userEvent.press(submit());
 
     expect(await screen.findByText('Aún no tiene servicios')).toBeOnTheScreen();
@@ -354,6 +448,7 @@ describe('Nuevo servicio', () => {
     await open();
     await bothPoints();
 
+    await fillVehicle();
     await userEvent.press(submit());
 
     expect(
@@ -374,6 +469,7 @@ describe('Nuevo servicio', () => {
       'http://ejemplo.com/foto.jpg',
     );
 
+    await fillVehicle();
     await userEvent.press(submit());
 
     expect(screen.getByText(/Revise estos campos/)).toBeOnTheScreen();

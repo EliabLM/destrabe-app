@@ -24,6 +24,29 @@ describe('ServiceCard', () => {
     expect(screen.getByText('30-sept-2026')).toBeOnTheScreen();
   });
 
+  it('muestra el vehículo, o que no está especificado', async () => {
+    const { rerender } = await render(
+      <ServiceCard
+        service={{
+          ...service,
+          vehicleType: 'CAR',
+          vehicleDescription: 'Chevrolet Spark',
+        }}
+      />,
+    );
+    expect(screen.getByText('Automóvil · Chevrolet Spark')).toBeOnTheScreen();
+
+    await rerender(
+      <ServiceCard
+        service={{ ...service, vehicleType: null, vehicleDescription: null }}
+      />,
+    );
+    expect(screen.getByText('Vehículo sin especificar')).toBeOnTheScreen();
+
+    await rerender(<ServiceCard service={service} />);
+    expect(screen.getByText('Vehículo sin especificar')).toBeOnTheScreen();
+  });
+
   it('con onPress abre el servicio', async () => {
     const onPress = jest.fn();
     await render(<ServiceCard service={service} onPress={onPress} />);
