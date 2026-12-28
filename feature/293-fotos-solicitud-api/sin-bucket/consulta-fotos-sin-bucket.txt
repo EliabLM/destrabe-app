@@ -1,0 +1,6 @@
+select count(*) as fotos from "ServicePhoto";
+
+ fotos 
+-------
+     0
+(1 row)
