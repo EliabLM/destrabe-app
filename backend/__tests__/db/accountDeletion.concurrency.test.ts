@@ -266,6 +266,7 @@ const createProfile = () =>
     .send({
       truckType: 'grua',
       licensePlate: 'BBB222',
+      vehicleTypes: ['CAR'],
       photoUrl: 'https://example.com/grua.jpg',
       available: true,
       lastLatitude: 4.65,

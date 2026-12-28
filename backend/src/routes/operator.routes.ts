@@ -3,6 +3,7 @@ import { UserRole } from '@destrabe/shared';
 import type {
   CreateOperatorProfileInput,
   ListOperatorServicesQuery,
+  UpdateOperatorProfileInput,
   UpdateLocationInput,
 } from '@destrabe/shared';
 import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
@@ -13,6 +14,7 @@ import {
   createOperatorProfileSchema,
   listOperatorServicesQuerySchema,
   updateLocationSchema,
+  updateOperatorProfileSchema,
 } from '@destrabe/shared';
 import { ConflictError } from '../lib/errors';
 import { lockActiveAccount } from '../services/accountDeletion';
@@ -57,6 +59,7 @@ operatorRouter.post(
             userId: user.id,
             truckType: data.truckType,
             licensePlate: data.licensePlate,
+            vehicleTypes: data.vehicleTypes,
             photoUrl: data.photoUrl ?? null,
             available: data.available ?? false,
             lastLatitude: data.lastLatitude ?? null,
@@ -66,6 +69,43 @@ operatorRouter.post(
       });
 
       res.status(201).json(profile);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+operatorRouter.patch(
+  '/profile',
+  requireRole(UserRole.OPERATOR),
+  validate(updateOperatorProfileSchema, 'body'),
+  async (req, res, next) => {
+    try {
+      const r = req as OperatorRequest;
+      const user = r.user!;
+      const data = r.validated!['body'] as UpdateOperatorProfileInput;
+
+      const updated = await prisma.$transaction(async (tx) => {
+        await lockActiveAccount(tx, user.id);
+        const existing = await tx.operatorProfile.findUnique({
+          where: { userId: user.id },
+          select: { id: true },
+        });
+        if (!existing) return null;
+        return tx.operatorProfile.update({
+          where: { userId: user.id },
+          data: { vehicleTypes: data.vehicleTypes },
+        });
+      });
+
+      if (!updated) {
+        return res.status(404).json({
+          error: 'Operator profile not found',
+          code: 'NOT_FOUND',
+        });
+      }
+
+      res.status(200).json(updated);
     } catch (err) {
       next(err);
     }

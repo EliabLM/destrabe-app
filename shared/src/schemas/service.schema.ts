@@ -18,6 +18,13 @@ import {
 export const serviceStatusSchema = z.nativeEnum(ServiceStatus);
 export const serviceTypeSchema = z.nativeEnum(ServiceType);
 export const vehicleTypeSchema = z.nativeEnum(VehicleType);
+
+export const vehicleTypesSchema = z
+  .array(vehicleTypeSchema)
+  .min(1, 'vehicleTypes needs at least one type')
+  .refine((types) => new Set(types).size === types.length, {
+    message: 'vehicleTypes has repeated types',
+  });
 export const vehicleDescriptionSchema = z
   .string()
   .trim()

@@ -83,15 +83,16 @@ model ClientProfile {
 }
 
 model OperatorProfile {
-  id            String    @id @default(cuid())
-  userId        String    @unique
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   truckType     String
   licensePlate  String
+  vehicleTypes  VehicleType[] @default([MOTORCYCLE, CAR, PICKUP_SUV, VAN, TRUCK_BUS])
   photoUrl      String?
-  available     Boolean   @default(false)
-  rating        Float     @default(0)
-  ratingCount   Int       @default(0)
+  available     Boolean       @default(false)
+  rating        Float         @default(0)
+  ratingCount   Int           @default(0)
   lastLatitude  Float?
   lastLongitude Float?
   lastSeenAt    DateTime?
@@ -143,7 +144,7 @@ model Service {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  quotes       Quote[]       @relation("ServiceQuotes")
+  quotes       Quote[]        @relation("ServiceQuotes")
   messages     Message[]
   payment      Payment?
   review       Review?

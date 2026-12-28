@@ -52,6 +52,9 @@ const MINIMUM = 'La cotización mínima es de $50.000.';
 const POST = 'POST /services/s1/quotes';
 
 const NEARBY = 'GET /services/nearby';
+const CARRIED = ['CAR', 'PICKUP_SUV'];
+const EDIT_HINT =
+  'Solo recibe solicitudes de los tipos marcados. Las solicitudes viejas, sin tipo, le llegan igual.';
 const LOAD_FAILED = 'No pudimos cargar los servicios';
 
 function held() {
@@ -146,13 +149,27 @@ describe('Servicios cercanos', () => {
     expect(await screen.findAllByLabelText('Cargando')).not.toHaveLength(0);
   });
 
-  it('sin servicios lo dice', async () => {
-    api({ 'GET /services/nearby': [200, []] });
+  it('sin servicios recuerda los vehículos que carga', async () => {
+    api({
+      'GET /api/me': [
+        200,
+        { operatorProfile: { available: false, vehicleTypes: CARRIED } },
+      ],
+      'GET /services/nearby': [200, []],
+    });
     await open();
 
+    expect(await screen.findByText('No hay solicitudes cerca')).toBeVisible();
     expect(
-      await screen.findByText('No hay servicios cerca por ahora'),
+      await screen.findByText(
+        'Le llegan las de: Automóvil y Camioneta o SUV, a 5 km o menos.',
+      ),
     ).toBeVisible();
+
+    await userEvent.press(button('Cambiar vehículos que carga'));
+
+    expect(await screen.findByText(EDIT_HINT)).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Cuenta' })).toBeSelected();
   });
 
   it('si no carga, permite reintentar', async () => {
@@ -164,6 +181,38 @@ describe('Servicios cercanos', () => {
     await userEvent.press(button('Reintentar'));
 
     expect(await screen.findByText('Servicio s1')).toBeVisible();
+  });
+
+  it('cambiar los vehículos desde Cercanos vuelve a Cuenta al guardar', async () => {
+    api({
+      'GET /api/me': [
+        200,
+        { operatorProfile: { available: false, vehicleTypes: CARRIED } },
+      ],
+      'GET /services/nearby': [200, []],
+      'PATCH /api/operator/profile': [
+        200,
+        { vehicleTypes: ['CAR', 'PICKUP_SUV', 'VAN'] },
+      ],
+    });
+    await open();
+    await userEvent.press(
+      await screen.findByText('Cambiar vehículos que carga'),
+    );
+    await screen.findByText(EDIT_HINT);
+
+    await userEvent.press(
+      await screen.findByRole('checkbox', { name: 'Van o microbús' }),
+    );
+    await userEvent.press(button('Guardar'));
+
+    expect(
+      await screen.findByText(
+        'Listo. Recibirá solicitudes de 3 tipos de vehículo.',
+      ),
+    ).toBeVisible();
+    expect(button('Cerrar sesión')).toBeVisible();
+    expect(screen.queryByText(EDIT_HINT)).not.toBeOnTheScreen();
   });
 
   it('si falla una actualización, conserva la lista y avisa', async () => {
@@ -467,6 +516,37 @@ describe('Hoja de cotizar', () => {
     ).toBeVisible();
     await userEvent.press(button('Ir a Disponibilidad'));
     expect(screen.getByRole('tab', { name: 'Disponible' })).toBeSelected();
+  });
+
+  it('si no carga el tipo de vehículo, lo explica y lleva a cambiarlo', async () => {
+    api({
+      [NEARBY]: [200, [{ ...LIST[0], vehicleType: 'TRUCK_BUS' }]],
+      [POST]: [409, { code: 'VEHICLE_TYPE_NOT_CARRIED' }],
+    });
+    await openSheet();
+    await fillQuote();
+
+    await userEvent.press(send());
+
+    expect(
+      await screen.findByText('No carga este tipo de vehículo'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Esta solicitud es de Camión o bus y no está en sus vehículos que carga. Si ya puede cargarlo, cámbielo en Cuenta y vuelva a cotizar.',
+      ),
+    ).toBeVisible();
+    await userEvent.press(button('Volver'));
+    expect(
+      screen.queryByText('No carga este tipo de vehículo'),
+    ).not.toBeOnTheScreen();
+
+    await userEvent.press(send());
+    await screen.findByText('No carga este tipo de vehículo');
+    await userEvent.press(button('Ir a vehículos que carga'));
+
+    expect(await screen.findByText(EDIT_HINT)).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Cuenta' })).toBeSelected();
   });
 });
 

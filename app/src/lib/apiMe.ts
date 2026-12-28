@@ -1,3 +1,4 @@
+import type { VehicleType } from '@destrabe/shared';
 import { api } from './api';
 
 export interface MeResponse {
@@ -17,6 +18,7 @@ export interface MeResponse {
     userId: string;
     truckType: string;
     licensePlate: string;
+    vehicleTypes?: VehicleType[];
     photoUrl?: string | null;
     available: boolean;
     lastLatitude?: number | null;
@@ -35,4 +37,14 @@ export async function getMe(token?: string): Promise<MeResponse> {
 
 export async function deleteAccount(): Promise<void> {
   await api.delete('/api/me');
+}
+
+export async function updateVehicleTypes(
+  vehicleTypes: VehicleType[],
+): Promise<VehicleType[]> {
+  const res = await api.patch<{ vehicleTypes: VehicleType[] }>(
+    '/api/operator/profile',
+    { vehicleTypes },
+  );
+  return res.data.vehicleTypes;
 }

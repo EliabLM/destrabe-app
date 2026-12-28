@@ -15,6 +15,7 @@ import { prisma } from '../lib/prisma';
 import type { PhotoStorage } from '../lib/photoStorage';
 import { InvalidImageError } from '../lib/photoImage';
 import { canSeePhotos } from '../services/serviceAccess';
+import { findOperatorViewer } from '../services/operatorVehicles';
 import {
   addServicePhoto,
   assertCanAddPhoto,
@@ -142,6 +143,7 @@ photosRouter.get(
             select: {
               status: true,
               expiresAt: true,
+              vehicleType: true,
               assignedOperatorProfileId: true,
               client: { select: { userId: true } },
             },
@@ -149,19 +151,18 @@ photosRouter.get(
         },
       });
       if (!photo) return res.status(404).json(notFound);
-      const operatorProfileId =
+      const viewer =
         user.role === UserRole.OPERATOR
-          ? ((
-              await prisma.operatorProfile.findUnique({
-                where: { userId: user.id },
-                select: { id: true },
-              })
-            )?.id ?? null)
+          ? await findOperatorViewer(user.id, {
+              id: req.params.id as string,
+              vehicleType: photo.service.vehicleType,
+            })
           : null;
       const allowed = canSeePhotos(photo.service, {
         role: user.role,
         isOwner: photo.service.client.userId === user.id,
-        operatorProfileId,
+        operatorProfileId: viewer?.id ?? null,
+        receives: viewer?.receives ?? true,
       });
       if (!allowed) return res.status(404).json(notFound);
 

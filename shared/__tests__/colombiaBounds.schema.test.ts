@@ -95,7 +95,11 @@ describe('REQ-CO-001: rectángulo de Colombia', () => {
         lastLongitude: SANTIAGO.lng,
       }).success,
     ).toBe(false);
-    const profile = { truckType: 'grúa', licensePlate: 'ABC123' };
+    const profile = {
+      truckType: 'grúa',
+      licensePlate: 'ABC123',
+      vehicleTypes: ['CAR'],
+    };
     expect(
       createOperatorProfileSchema.safeParse({
         ...profile,

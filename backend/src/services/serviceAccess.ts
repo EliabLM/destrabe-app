@@ -31,6 +31,7 @@ export interface PhotoViewer {
   role: string;
   isOwner: boolean;
   operatorProfileId: string | null;
+  receives: boolean;
 }
 
 export function canSeePhotos(
@@ -48,7 +49,7 @@ export function canSeePhotos(
     viewer.operatorProfileId !== null &&
     service.assignedOperatorProfileId === viewer.operatorProfileId;
   if (assigned) return service.status !== ServiceStatus.CANCELLED;
-  return isOpenForQuotes(service, now);
+  return viewer.receives && isOpenForQuotes(service, now);
 }
 
 export interface ServicePreviewSource {

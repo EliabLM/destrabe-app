@@ -2,7 +2,11 @@ import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { createOperatorProfileSchema } from '@destrabe/shared';
+import {
+  createOperatorProfileSchema,
+  type VehicleType,
+} from '@destrabe/shared';
+import { VehicleTypesPicker } from '../../components/VehicleTypesPicker';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
@@ -11,11 +15,13 @@ import { Switch } from '../../components/ui/switch';
 import { Text } from '../../components/ui/text';
 import { createOperatorProfile } from '../../lib/apiOnboarding';
 import { keyboardAvoidingBehavior } from '../../lib/keyboard';
+import { NO_VEHICLE_TYPES } from '../../lib/vehicle';
 import { errorCode, nextStep } from '../../lib/userMessage';
 import { authStore } from '../../stores/authStore';
 
 const FIELD_ERRORS: Record<string, string> = {
-  truckType: 'El tipo de vehículo admite máximo 60 caracteres.',
+  truckType: 'El tipo de grúa admite máximo 60 caracteres.',
+  vehicleTypes: NO_VEHICLE_TYPES,
   licensePlate: 'Revise la placa: formato AAA123 o AAA12B, sin guiones.',
   photoUrl: 'Debe empezar por https://',
 };
@@ -24,6 +30,7 @@ export default function OperatorProfileScreen() {
   const headerHeight = useHeaderHeight();
   const [truckType, setTruckType] = useState('');
   const [licensePlate, setLicensePlate] = useState('');
+  const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [photoUrl, setPhotoUrl] = useState('');
   const [available, setAvailable] = useState(false);
   const [invalid, setInvalid] = useState<string[]>([]);
@@ -36,8 +43,9 @@ export default function OperatorProfileScreen() {
   const fieldError = (field: string) =>
     invalid.includes(field) ? FIELD_ERRORS[field] : null;
   const edit =
-    (field: string, set: (text: string) => void) => (text: string) => {
-      set(text);
+    <T,>(field: string, set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
       setInvalid((fields) => fields.filter((f) => f !== field));
     };
 
@@ -46,6 +54,7 @@ export default function OperatorProfileScreen() {
     const input = {
       truckType: truckType.trim(),
       licensePlate: licensePlate.trim(),
+      vehicleTypes,
       photoUrl: photoUrl.trim() || undefined,
       available,
     };
@@ -92,7 +101,7 @@ export default function OperatorProfileScreen() {
           </Text>
 
           <Input
-            label="Tipo de vehículo *"
+            label="Tipo de grúa *"
             placeholder="Ej.: grúa de plataforma, grúa de gancho"
             value={truckType}
             onChangeText={edit('truckType', setTruckType)}
@@ -110,6 +119,24 @@ export default function OperatorProfileScreen() {
             disabled={submitting}
             autoCapitalize="characters"
           />
+
+          <View className="gap-2">
+            <View className="gap-1">
+              <Text className="font-semibold text-body-sm">
+                Vehículos que carga *
+              </Text>
+              <Text className="text-body-sm text-muted-foreground">
+                Solo recibirá solicitudes de los tipos que marque. Puede
+                cambiarlos en Cuenta.
+              </Text>
+            </View>
+            <VehicleTypesPicker
+              value={vehicleTypes}
+              onValueChange={edit('vehicleTypes', setVehicleTypes)}
+              error={fieldError('vehicleTypes')}
+              disabled={submitting}
+            />
+          </View>
 
           <Input
             label="Foto del vehículo (enlace, opcional)"
@@ -156,7 +183,7 @@ export default function OperatorProfileScreen() {
           </Button>
           {!canSubmit && (
             <Text className="text-center text-caption text-muted-foreground">
-              Complete el tipo de vehículo y la placa.
+              Complete el tipo de grúa y la placa.
             </Text>
           )}
         </View>

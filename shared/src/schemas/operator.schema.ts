@@ -13,6 +13,7 @@ import {
   serviceStatusSchema,
   serviceTypeSchema,
   vehicleTypeSchema,
+  vehicleTypesSchema,
 } from './service.schema';
 
 export const licensePlateSchema = z
@@ -31,11 +32,16 @@ export const createOperatorProfileSchema = z.object({
     .min(1, 'truckType is required')
     .max(TRUCK_TYPE_MAX_LENGTH),
   licensePlate: licensePlateSchema,
+  vehicleTypes: vehicleTypesSchema,
   photoUrl: httpsUrlSchema.optional(),
   available: z.boolean().optional().default(false),
   lastLatitude: latitudeSchema.optional(),
   lastLongitude: longitudeSchema.optional(),
 });
+
+export const updateOperatorProfileSchema = z
+  .object({ vehicleTypes: vehicleTypesSchema })
+  .strict();
 
 export const updateLocationSchema = z
   .object({
@@ -103,6 +109,9 @@ export const listOperatorServicesResponseSchema = z
 
 export type CreateOperatorProfileInput = z.infer<
   typeof createOperatorProfileSchema
+>;
+export type UpdateOperatorProfileInput = z.infer<
+  typeof updateOperatorProfileSchema
 >;
 export type UpdateLocationInput = z.infer<typeof updateLocationSchema>;
 export type ListOperatorServicesQuery = z.infer<

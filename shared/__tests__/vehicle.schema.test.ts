@@ -3,6 +3,8 @@ import {
   VehicleType,
   VEHICLE_DESCRIPTION_MAX_LENGTH,
   createServiceSchema,
+  createOperatorProfileSchema,
+  updateOperatorProfileSchema,
   listServicesResponseSchema,
 } from '../src';
 
@@ -102,5 +104,42 @@ describe('vehículo en la solicitud', () => {
     );
     expect(parse({ vehicleType: null, vehicleDescription: null })).toBe(true);
     expect(parse({})).toBe(false);
+  });
+});
+
+describe('vehículos que carga el operador', () => {
+  const profile = { truckType: 'Grúa de plataforma', licensePlate: 'TKM482' };
+
+  it('el perfil exige de 1 a 5 tipos válidos y sin repetir', () => {
+    for (const vehicleTypes of [
+      undefined,
+      [],
+      ['AVION'],
+      ['CAR', 'CAR'],
+      'CAR',
+    ]) {
+      expect(
+        createOperatorProfileSchema.safeParse({ ...profile, vehicleTypes })
+          .success,
+      ).toBe(false);
+    }
+    const ok = createOperatorProfileSchema.safeParse({
+      ...profile,
+      vehicleTypes: ['CAR', 'PICKUP_SUV'],
+    });
+    expect(ok.success && ok.data.vehicleTypes).toEqual(['CAR', 'PICKUP_SUV']);
+  });
+
+  it('cambiar la lista solo admite vehicleTypes', () => {
+    expect(
+      updateOperatorProfileSchema.safeParse({ vehicleTypes: ['VAN'] }).success,
+    ).toBe(true);
+    for (const body of [
+      {},
+      { vehicleTypes: [] },
+      { vehicleTypes: ['VAN'], truckType: 'Otra' },
+    ]) {
+      expect(updateOperatorProfileSchema.safeParse(body).success).toBe(false);
+    }
   });
 });

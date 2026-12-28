@@ -54,6 +54,7 @@ function noSession() {
 const VALID_PROFILE_BODY = {
   truckType: 'grua',
   licensePlate: 'ABC123',
+  vehicleTypes: ['CAR', 'VAN'],
 };
 
 const VALID_LOCATION_BODY = {
@@ -100,6 +101,7 @@ describe('POST /api/operator/profile', () => {
         userId: 'user-op-1',
         truckType: 'grua',
         licensePlate: 'ABC123',
+        vehicleTypes: ['CAR', 'VAN'],
         photoUrl: null,
         available: false,
         lastLatitude: null,

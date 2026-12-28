@@ -25,6 +25,7 @@ import { notifyClient } from '../lib/notifications';
 import { env } from '../lib/env';
 import { calculateCommission } from '../services/commission';
 import { paymentDeadline } from '../services/serviceRelease';
+import { receivesVehicle } from '../services/operatorVehicles';
 import {
   lockActiveAccount,
   lockQuoteAccounts,
@@ -97,6 +98,13 @@ serviceQuotesRouter.post(
           error: 'Operator profile required to quote',
           code: 'OPERATOR_PROFILE_REQUIRED',
         });
+      }
+
+      if (!receivesVehicle(operatorProfile.vehicleTypes, service.vehicleType)) {
+        throw new ConflictError(
+          'Operator does not carry this vehicle type',
+          'VEHICLE_TYPE_NOT_CARRIED',
+        );
       }
 
       if (!operatorProfile.available) {

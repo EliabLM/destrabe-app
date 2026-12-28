@@ -72,7 +72,12 @@ beforeEach(() => {
   );
 });
 
-const operator = (available = true) => ({ id: 'op-a', available });
+const ALL_VEHICLES = ['MOTORCYCLE', 'CAR', 'PICKUP_SUV', 'VAN', 'TRUCK_BUS'];
+const operator = (available = true) => ({
+  id: 'op-a',
+  available,
+  vehicleTypes: ALL_VEHICLES,
+});
 
 describe('POST /services/:id/quotes', () => {
   const post = () =>

@@ -60,6 +60,10 @@ import {
 } from '../services/noShowReport';
 import { notifyClient } from '../lib/notifications';
 import { photoStorageOf } from './photos.routes';
+import {
+  ALL_VEHICLE_TYPES,
+  findOperatorViewer,
+} from '../services/operatorVehicles';
 
 type ServiceRequest = AuthedRequest & ValidatedRequest;
 
@@ -226,7 +230,12 @@ servicesRouter.get(
         (radiusKm ?? Math.min(env.NEARBY_RADIUS_KM, NEARBY_MAX_RADIUS_KM)) *
         1000;
 
-      const operatorProfileId = await findOperatorProfileId(sr.user!.id);
+      const profile = await prisma.operatorProfile.findUnique({
+        where: { userId: sr.user!.id },
+        select: { id: true, vehicleTypes: true },
+      });
+      const operatorProfileId = profile?.id ?? null;
+      const carried: string[] = profile?.vehicleTypes ?? ALL_VEHICLE_TYPES;
 
       const services = await prisma.$queryRaw<
         Array<{
@@ -264,6 +273,10 @@ servicesRouter.get(
           ${shownOriginWithin({ lat, lng }, radiusMeters)}
           AND s.status IN ('PENDING'::"ServiceStatus", 'QUOTED'::"ServiceStatus")
           AND s."expiresAt" > NOW()
+          AND (
+            s."vehicleType" IS NULL
+            OR s."vehicleType"::text = ANY(${carried}::text[])
+          )
           AND NOT EXISTS (
             SELECT 1 FROM "Quote" mine
             WHERE mine."serviceId" = s.id
@@ -350,11 +363,8 @@ servicesRouter.get('/:id', async (req, res, next) => {
     }
 
     if (user.role === UserRole.OPERATOR) {
-      const operatorProfileId = await findOperatorProfileId(user.id);
-      if (
-        operatorProfileId !== null &&
-        service.assignedOperatorProfileId === operatorProfileId
-      ) {
+      const viewer = await findOperatorViewer(user.id, service);
+      if (viewer !== null && service.assignedOperatorProfileId === viewer.id) {
         if (service.status === ServiceStatus.CANCELLED) {
           return res.json({
             ...toOperatorCancelledView(service),
@@ -376,7 +386,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
         } = service;
         return res.json({ ...assignedData, photos });
       }
-      if (isOpenForQuotes(service)) {
+      if ((viewer?.receives ?? true) && isOpenForQuotes(service)) {
         return res.json(toOperatorPreview(service, photos));
       }
     }

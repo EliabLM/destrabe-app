@@ -82,7 +82,11 @@ const as = (id: string, role: string) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  m.operatorFindUnique.mockResolvedValue({ id: 'op-a' });
+  m.operatorFindUnique.mockResolvedValue({
+    id: 'op-a',
+    vehicleTypes: ['CAR'],
+    quotes: [],
+  });
   m.attemptFindMany.mockResolvedValue([]);
   m.refundCaseFindMany.mockResolvedValue([]);
 });
