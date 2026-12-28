@@ -1,0 +1,5 @@
+GET /api/photos (cliente)
+Estado: 200
+etag: W/"37-v5SX9HoBQOt7X2KwHEowcdzUY1Y"
+Enviado: null
+Recibido: {"available":true,"maxPerService":3,"maxBytes":5242880}
