@@ -56,6 +56,17 @@ Para volver al simulado: `PAYMENT_GATEWAY=stub` y `PAYMENT_WEBHOOK_TOKEN` defini
 
 Al arrancar, la línea `payment_gateway` dice la pasarela y, con Wompi, `wompiEnvironment` (`sandbox` o `production`), según el prefijo de las llaves. Con Wompi, el backend también consulta el pago al volver del checkout y cada 15 segundos para los intentos abiertos y los que vencieron hace menos de 30 minutos (ADR-053). Una línea `payment_check_failed` es una consulta que falló, con la referencia y el motivo: el operador se libera igual a la hora límite y el aviso sigue confirmando. Si aparece en cada pasada del proceso de fondo, revise la llave privada o la búsqueda por referencia. Una línea `payment_voided_after_approval` es un rechazo o anulación de una transacción que ya había cobrado un intento: el servicio no cambió y hay que revisarla en el panel de Wompi.
 
+## Fotos
+
+Las fotos de las solicitudes van en un bucket privado de OCI compatible con S3 (ADR-064). En Coolify, las cinco variables o ninguna:
+
+- `S3_ENDPOINT`: `https://<namespace>.compat.objectstorage.<región>.oraclecloud.com`.
+- `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` y `S3_SECRET_ACCESS_KEY` (llave secreta de cliente de OCI).
+
+Con algunas, el contenedor no arranca y el log nombra las que faltan. Sin ninguna, `GET /api/photos` responde `available: false`, subir responde 503 `PHOTOS_UNAVAILABLE` y las fotos no se muestran; lo demás funciona. `PHOTO_UPLOADS_PER_HOUR` (20 por defecto) limita las subidas de cada usuario.
+
+Si el bucket no responde, subir y ver una foto responden 503 `PHOTO_STORAGE_UNAVAILABLE`. Una línea `photo object left in bucket` es un archivo que no se pudo borrar: no se muestra y lo limpia #294.
+
 ## Errores
 
 - 4xx: igual que antes, `{ error, code }`.

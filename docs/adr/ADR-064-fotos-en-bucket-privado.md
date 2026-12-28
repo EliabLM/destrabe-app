@@ -1,8 +1,8 @@
 # ADR-064: las fotos van en un bucket privado y las entrega la API
 
 **Fecha:** 27 de diciembre de 2026 (#284)
-**Estado:** Aceptado, pendiente de implementar en #284
-**Aplica a:** las fotos de la solicitud y la foto de la grúa
+**Estado:** Aceptado. Las fotos de la solicitud, en la API desde #293; el borrado a los 90 días y la foto de la grúa, pendientes en #294 y #296
+**Aplica a:** las fotos de la solicitud y la foto de la grúa, `backend/src/lib/photoStorage.ts`, `backend/src/lib/photoImage.ts`, `backend/src/services/servicePhotos.ts` y `backend/src/routes/photos.routes.ts`
 
 ## Contexto
 
@@ -20,6 +20,10 @@ La app pedía un enlace a una foto alojada en otro sitio. Destrabe no controlaba
 
 - Cada foto pasa por el backend, que gasta memoria y red al recibirla y al entregarla.
 - Borrar en el bucket y en la base no es una sola operación: un proceso reintenta lo que quede pendiente.
+- Una foto se sube al bucket antes de guardar su fila. Si la base la rechaza, se borra del bucket; si ese borrado falla, queda un archivo sin registro que nadie ve. Así nunca hay una fila de una foto que no existe.
+- Al quitar una foto se borra primero la fila. Si el bucket falla después, la foto ya no se ve y el archivo queda sin registro.
+- La API entrega cada foto con `Cache-Control: private, no-cache` y su `ETag`: el teléfono vuelve a preguntar y, si tiene la misma, recibe 304 después de comprobar el permiso.
+- Sin las cinco variables `S3_*` no hay bucket: `GET /api/photos` responde `available: false`, subir responde 503 `PHOTOS_UNAVAILABLE` y las vistas traen `photos: []`.
 
 ## Alternativas descartadas
 
