@@ -4,7 +4,7 @@ import { env } from '../lib/env';
 import { ConflictError } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
-import type { PhotoStorage } from '../lib/photoStorage';
+import { SERVICE_PHOTO_PREFIX, type PhotoStorage } from '../lib/photoStorage';
 import { reencodePhoto } from '../lib/photoImage';
 import { lockActiveAccount } from './accountDeletion';
 import { isOpenForQuotes } from './serviceAccess';
@@ -47,8 +47,6 @@ export const photoLimitError = () =>
     `La solicitud ya tiene ${MAX_SERVICE_PHOTOS} fotos`,
     'PHOTO_LIMIT_REACHED',
   );
-
-export const SERVICE_PHOTO_PREFIX = 'service-photos/';
 
 export function photoKey(serviceId: string, photoId: string): string {
   return `${SERVICE_PHOTO_PREFIX}${serviceId}/${photoId}.jpg`;

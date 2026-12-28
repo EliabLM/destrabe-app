@@ -18,6 +18,8 @@ export class PhotoStorageError extends Error {
   }
 }
 
+export const SERVICE_PHOTO_PREFIX = 'service-photos/';
+
 export interface StoredPhoto {
   key: string;
   lastModified: Date;

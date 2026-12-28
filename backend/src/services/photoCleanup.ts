@@ -1,8 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
-import type { PhotoStorage } from '../lib/photoStorage';
-import { SERVICE_PHOTO_PREFIX } from './servicePhotos';
+import { SERVICE_PHOTO_PREFIX, type PhotoStorage } from '../lib/photoStorage';
 
 const log = logger.child({ module: 'photoCleanup' });
 
