@@ -1023,6 +1023,66 @@ describe('Detalle · fotos', () => {
     expect(await screen.findByText(FIXED)).toBeOnTheScreen();
   });
 
+  it('si falla la consulta de fotos, conserva la tarjeta y el «Reintentar» de lo pendiente', async () => {
+    detail([200, service({ photos: photos('p1') })], [200, []], {
+      'GET /api/photos': [500, {}],
+      [UPLOAD]: [503, { code: 'PHOTO_STORAGE_UNAVAILABLE' }],
+    });
+    pendingPhotosStore.getState().enqueue('s1', ['file:///b.jpg']);
+
+    await open();
+
+    expect(await screen.findByText('No se subió')).toBeOnTheScreen();
+    expect(screen.getByText('Fotos')).toBeOnTheScreen();
+    expect(button('Reintentar')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Foto 1')).toBeOnTheScreen();
+  });
+
+  it.each([
+    [409, 'PHOTO_LIMIT_REACHED', 'Ya tiene 3 fotos'],
+    [413, 'PHOTO_TOO_LARGE', 'pesa demasiado'],
+    [429, 'PHOTO_RATE_LIMITED', 'Espere un momento'],
+    [503, 'PHOTO_STORAGE_UNAVAILABLE', 'no están disponibles'],
+  ])('si el servidor responde %s dice el motivo', async (status, code, reason) => {
+    detail([200, service()], [200, []], {
+      [UPLOAD]: [status, { code }],
+    });
+    pendingPhotosStore.getState().enqueue('s1', ['file:///b.jpg']);
+
+    await open();
+
+    expect(await screen.findByText('No se subió')).toBeOnTheScreen();
+    expect(screen.getByText(reason, { exact: false })).toBeOnTheScreen();
+  });
+
+  it('después de aceptar, una foto que no se subió se puede quitar y no ofrece reintentar', async () => {
+    detail(
+      [
+        200,
+        service({
+          status: 'AWAITING_PAYMENT',
+          payment: {
+            id: 'pay1',
+            status: 'PENDING',
+            amount: 95000,
+            commission: 9500,
+            operatorAmount: 85500,
+          },
+        }),
+      ],
+      [200, []],
+      { [UPLOAD]: [409, { code: 'PHOTOS_LOCKED' }] },
+    );
+    pendingPhotosStore.getState().enqueue('s1', ['file:///b.jpg']);
+
+    await open();
+
+    expect(await screen.findByText('No se subió')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    await userEvent.press(button('Quitar foto 1'));
+    expect(screen.queryByText('No se subió')).toBeNull();
+  });
+
   it('una solicitud sin fotos y ya cotizada no muestra la tarjeta de fotos', async () => {
     detail([
       200,

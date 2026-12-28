@@ -637,6 +637,9 @@ describe('Nuevo servicio', () => {
       userEvent.press(screen.getByRole('button', { name: 'Tomar foto' }));
     const gallery = () =>
       userEvent.press(screen.getByRole('button', { name: 'Galería' }));
+    const defaultManipulate = jest
+      .mocked(ImageManipulator.manipulate)
+      .getMockImplementation();
     const uploads = (calls: string[]) =>
       calls.filter((call) => call === 'POST /services/s1/photos');
 
@@ -651,6 +654,9 @@ describe('Nuevo servicio', () => {
         .mocked(ImagePicker.launchImageLibraryAsync)
         .mockResolvedValue({ canceled: true } as never);
       jest.mocked(ImageManipulator.manipulate).mockClear();
+      jest
+        .mocked(ImageManipulator.manipulate)
+        .mockImplementation(defaultManipulate!);
       global.fetch = jest.fn(async (uri: string) => ({
         blob: async () => ({ from: uri }),
       })) as never;
@@ -754,6 +760,70 @@ describe('Nuevo servicio', () => {
           selectionLimit: 3,
         }),
       );
+    });
+
+    const slowReduction = () => {
+      const release: (() => void)[] = [];
+      jest.mocked(ImageManipulator.manipulate).mockImplementation(((
+        uri: string,
+      ) => {
+        const context = {
+          resize: jest.fn(() => context),
+          renderAsync: async () => ({
+            saveAsync: () =>
+              new Promise((resolve) => {
+                release.push(() => resolve({ uri: `reducida:${uri}` }));
+              }),
+          }),
+        };
+        return context;
+      }) as never);
+      return release;
+    };
+
+    it('reduce las fotos de una en una', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      const release = slowReduction();
+      jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+        canceled: false,
+        assets: ['a', 'b'].map((n) => ({
+          uri: `file:///${n}.jpg`,
+          width: 4000,
+          height: 3000,
+        })),
+      } as never);
+
+      await gallery();
+      await waitFor(() => expect(release).toHaveLength(1));
+      expect(ImageManipulator.manipulate).toHaveBeenCalledTimes(1);
+      release[0]();
+      await waitFor(() => expect(release).toHaveLength(2));
+      release[1]();
+
+      expect(await screen.findByLabelText('Foto 2')).toBeOnTheScreen();
+    });
+
+    it('«Solicitar» espera mientras se reduce una foto', async () => {
+      api();
+      await open();
+      await screen.findByText('Fotos (opcional)');
+      await bothPoints();
+      await fillVehicle();
+      await waitFor(() => expect(submit()).toBeEnabled());
+      const release = slowReduction();
+      jest
+        .mocked(ImagePicker.launchCameraAsync)
+        .mockResolvedValue(photo('a') as never);
+
+      await take();
+      await waitFor(() => expect(release).toHaveLength(1));
+      expect(submit()).toBeDisabled();
+      release[0]();
+
+      expect(await screen.findByLabelText('Foto 1')).toBeOnTheScreen();
+      expect(submit()).toBeEnabled();
     });
 
     it('si cancela el selector no agrega nada', async () => {
