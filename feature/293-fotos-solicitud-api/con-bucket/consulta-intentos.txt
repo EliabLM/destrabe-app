@@ -1,0 +1,6 @@
+select count(*) as intentos from "PhotoUploadLog";
+
+ intentos 
+----------
+        5
+(1 row)
