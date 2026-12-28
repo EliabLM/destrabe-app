@@ -10,6 +10,7 @@ export interface FakeBucket {
   url: string;
   objects: Map<string, StoredObject>;
   down: boolean;
+  hanging: boolean;
   close(): Promise<void>;
 }
 
@@ -24,10 +25,12 @@ export async function startFakeBucket(bucket: string): Promise<FakeBucket> {
     url: '',
     objects: new Map(),
     down: false,
+    hanging: false,
     close: async () => {},
   };
   const server = createServer(async (req, res) => {
     const body = await readBody(req);
+    if (fake.hanging) return;
     if (fake.down) {
       res.writeHead(503).end();
       return;
@@ -70,8 +73,9 @@ export async function startFakeBucket(bucket: string): Promise<FakeBucket> {
   const { port } = server.address() as AddressInfo;
   fake.url = `http://127.0.0.1:${port}`;
   fake.close = () =>
-    new Promise<void>((resolve, reject) =>
-      server.close((err) => (err ? reject(err) : resolve())),
-    );
+    new Promise<void>((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+      server.closeAllConnections();
+    });
   return fake;
 }

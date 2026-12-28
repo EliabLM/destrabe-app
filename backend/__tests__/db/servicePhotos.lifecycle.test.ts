@@ -60,23 +60,28 @@ async function truncateAll() {
 
 let bucket: FakeBucket;
 let storage: PhotoStorage;
+const STORAGE_TIMEOUT_MS = 400;
 
 beforeAll(async () => {
   await prisma.$connect();
   bucket = await startFakeBucket(BUCKET);
-  storage = new S3PhotoStorage({
-    endpoint: bucket.url,
-    region: 'sa-bogota-1',
-    bucket: BUCKET,
-    accessKeyId: 'llave',
-    secretAccessKey: 'secreto',
-  });
+  storage = new S3PhotoStorage(
+    {
+      endpoint: bucket.url,
+      region: 'sa-bogota-1',
+      bucket: BUCKET,
+      accessKeyId: 'llave',
+      secretAccessKey: 'secreto',
+    },
+    { timeoutMs: STORAGE_TIMEOUT_MS },
+  );
 });
 
 beforeEach(async () => {
   await truncateAll();
   bucket.objects.clear();
   bucket.down = false;
+  bucket.hanging = false;
   capturedSendOtps.length = 0;
 });
 
@@ -621,5 +626,102 @@ describe('fotos en las vistas', () => {
     const cancelled = await assigned.get(`/services/${serviceId}`);
     expect(cancelled.status).toBe(200);
     expect(cancelled.body.photos).toEqual([]);
+  });
+});
+
+describe('bucket que no responde', () => {
+  it('al subir responde 503 a tiempo y no deja registro', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    bucket.hanging = true;
+
+    const started = Date.now();
+    const res = await upload(client, serviceId, await jpeg());
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('PHOTO_STORAGE_UNAVAILABLE');
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(await prisma.servicePhoto.count()).toBe(0);
+  }, 10_000);
+
+  it('al entregar responde 503 a tiempo', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    const photoId = await uploadOk(client, serviceId);
+    bucket.hanging = true;
+
+    const res = await getPhoto(client, serviceId, photoId);
+    expect(res.status).toBe(503);
+  }, 10_000);
+});
+
+function withDimensions(jpegBytes: Buffer, width: number, height: number) {
+  const out = Buffer.from(jpegBytes);
+  for (let i = 2; i < out.length - 9; i += 1) {
+    if (out[i] === 0xff && out[i + 1]! >= 0xc0 && out[i + 1]! <= 0xc2) {
+      out.writeUInt16BE(height, i + 5);
+      out.writeUInt16BE(width, i + 7);
+      return out;
+    }
+  }
+  throw new Error('JPEG sin SOF');
+}
+
+describe('tamaño de la foto en píxeles', () => {
+  it('admite una foto de 50 MP de cámara de celular', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    const big = await sharp({
+      create: { width: 8160, height: 6120, channels: 3, background: '#556' },
+    })
+      .jpeg({ quality: 50 })
+      .toBuffer();
+
+    const res = await upload(client, serviceId, big);
+    expect(res.status).toBe(201);
+    const [stored] = [...bucket.objects.values()];
+    const meta = await sharp(stored!.body).metadata();
+    expect(Math.max(meta.width!, meta.height!)).toBe(1600);
+  }, 30_000);
+
+  it('una foto de más de 64 MP responde 413 con su propio código', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    const huge = withDimensions(await jpeg(), 9000, 8000);
+
+    const res = await upload(client, serviceId, huge);
+    expect(res.status).toBe(413);
+    expect(res.body.code).toBe('PHOTO_TOO_MANY_PIXELS');
+    expect(bucket.objects.size).toBe(0);
+  });
+
+  it('GIF y SVG con tipo de imagen responden 400', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    const gif = await sharp({
+      create: { width: 4, height: 4, channels: 3, background: '#f00' },
+    })
+      .gif()
+      .toBuffer();
+    const svg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>',
+    );
+    for (const [body, type] of [
+      [gif, 'image/gif'],
+      [svg, 'image/svg+xml'],
+    ] as const) {
+      const res = await client
+        .post(`/services/${serviceId}/photos`)
+        .set('Content-Type', type)
+        .send(body);
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('INVALID_IMAGE');
+    }
+  });
+
+  it('pedir una foto sin sesión responde 401', async () => {
+    const res = await request(createApp({ photoStorage: storage })).get(
+      '/services/x/photos/y',
+    );
+    expect(res.status).toBe(401);
   });
 });
