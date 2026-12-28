@@ -70,6 +70,7 @@ Si el bucket no responde, subir y ver una foto responden 503 `PHOTO_STORAGE_UNAV
 Cada 15 minutos, el proceso de fotos borra las de servicios terminados o cancelados hace 90 días, las de cuentas eliminadas y los archivos sin registro con más de una hora (ADR-064). Lo que falla queda en la tabla `PhotoDeletion` y se reintenta en la siguiente pasada. En el log:
 
 - `photo_deletion_retry`: el bucket no respondió; las claves esperan. Si se repite, revise el bucket o la llave.
+- `photo_orphan_guard` (error): había demasiados archivos sin registro y no se borró ninguno. Revise que `DATABASE_URL` y las `S3_*` sean del mismo entorno; cada entorno tiene su bucket. Si de verdad sobran, bórrelos a mano.
 - `photo_orphan_scan_failed`: no se pudo listar `service-photos/`. La llave necesita permiso para listar (`OBJECT_INSPECT`); sin él lo demás sigue.
 - `photo_cleanup_failed`: falló la pasada completa, por ejemplo la base.
 

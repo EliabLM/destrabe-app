@@ -25,7 +25,7 @@ Escenario: el día 90
 
 ## REQ-PD-003: reintentos
 
-Si el bucket falla al borrar un archivo, este queda pendiente y se vuelve a intentar en cada pasada hasta lograrlo.
+Si el bucket falla al borrar un archivo, este queda pendiente y se vuelve a intentar en cada pasada hasta lograrlo. Un archivo que falla siempre no impide borrar los demás, y un 404 del bucket cuenta como borrado. Dos copias de la API a la vez no se estorban.
 
 ```gherkin
 Escenario: bucket caído al eliminar la cuenta
@@ -40,6 +40,17 @@ Escenario: bucket caído al eliminar la cuenta
 ## REQ-PD-004: archivos sin registro
 
 Un archivo bajo `service-photos/` sin fila en la base y con más de una hora en el bucket se borra. Uno más reciente se deja, porque puede ser una subida en curso. Las demás carpetas del bucket no se tocan.
+
+Si en una pasada hay más de 20 de esos archivos, o más de 3 y más de la mitad de lo listado, no se borra ninguno y queda un error en el log: lo normal es que la base esté vacía o sea de otro entorno.
+
+```gherkin
+Escenario: base vacía con el bucket de producción
+  Dado un bucket con 5 fotos de hace más de una hora
+  Y una base sin ninguna foto
+  Cuando corre una pasada
+  Entonces no se borra ninguna
+  Y el log tiene un error photo_orphan_guard
+```
 
 ## REQ-PD-005: el proceso
 
