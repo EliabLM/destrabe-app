@@ -14,7 +14,7 @@ La API de fotos ya existe (#293), pero la app sigue pidiendo un enlace y nadie v
 - Si niega el permiso de la cámara, envía la solicitud sin fotos y la app explica cómo activarlo.
 - El operador ve las fotos en la vista previa y las amplía.
 - Sin bucket en el servidor (`GET /api/photos` con `available: false`) la app no muestra la opción.
-- La API deja de recibir y de devolver `photoUrl` de la solicitud, y los enlaces guardados se vacían (aprobado por Eliab en el grill del 27-dic-2026).
+- La API deja de recibir y de devolver `photoUrl` de la solicitud (aprobado por Eliab en el grill del 27-dic-2026). Vaciar los enlaces guardados es de #297.
 
 ## Alternativas descartadas
 
@@ -31,4 +31,4 @@ La cámara y la galería usan `expo-image-picker` y `expo-image-manipulator`, do
 
 ## Rollback
 
-La migración solo pone en `NULL` los enlaces que la app nunca mostró. La imagen anterior sigue funcionando.
+Los enlaces guardados no se tocan en este cambio; #297 los vacía.

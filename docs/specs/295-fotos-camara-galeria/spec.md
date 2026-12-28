@@ -6,7 +6,7 @@
 
 - `POST /services` ignora `photoUrl` y no lo guarda.
 - Ninguna respuesta de servicios (`GET /services`, `GET /services/:id`, `GET /services/nearby`) trae `photoUrl`.
-- Una migración pone `Service.photoUrl` en `NULL` en las filas existentes. La columna queda.
+- Los enlaces ya guardados y la columna `Service.photoUrl` no se tocan aquí: #297 los vacía.
 
 ```gherkin
 Escenario: un cliente con la app vieja manda un enlace

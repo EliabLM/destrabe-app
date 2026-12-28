@@ -6,7 +6,7 @@
 
 - `createServiceSchema` pierde `photoUrl`; el objeto no es estricto, así que un `photoUrl` de la app vieja se descarta sin error. `serviceListItemSchema` también lo pierde.
 - `POST /services` deja de escribirlo; `GET /services` y la vista previa no lo seleccionan; el detalle usa `omit: { photoUrl: true }`; `GET /services/nearby` lo quita del SQL.
-- Migración `20261230150000_clear_service_photo_urls`: `UPDATE "Service" SET "photoUrl" = NULL`. Solo datos; la columna se quita en un despliegue posterior.
+- Vaciar los enlaces guardados y quitar la columna son de #297; este cambio solo deja de recibirlos y devolverlos.
 
 ## D2 — Módulos nativos
 
@@ -26,5 +26,5 @@
 
 ## Pruebas
 
-- API con base (`db/services.photoUrl.test.ts`): `photoUrl` ignorado al crear y ausente en las tres vistas; la migración vacía los enlaces.
+- API con base (`db/services.photoUrl.test.ts`): `photoUrl` ignorado al crear y ausente en las tres vistas; también al aceptar una cotización y al cancelar un servicio pagado.
 - Pantallas con la red simulada (ADR-039): crear con fotos y subida; permiso negado; una foto falla y «Reintentar» sin duplicar; agregar y quitar en el detalle; fijas; sin servidor de fotos; vista previa y ampliación del operador. Solo se reemplazan los módulos nativos del selector y del reductor.

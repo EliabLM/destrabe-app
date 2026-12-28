@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { TERMS_VERSION, ServiceType, UserRole } from '@destrabe/shared';
 import {
   describe,
@@ -114,8 +112,6 @@ describe('#295 — la solicitud ya no usa el enlace de foto', () => {
       destLng: -75.54,
       vehicleType: 'CAR',
       vehicleDescription: 'Chevrolet Spark',
-      vehicleType: 'CAR',
-      vehicleDescription: 'Chevrolet Spark',
       photoUrl: LINK,
     });
     expect(res.status).toBe(201);
@@ -169,42 +165,5 @@ describe('#295 — la solicitud ya no usa el enlace de foto', () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('CANCELLED');
     expect(res.body).not.toHaveProperty('photoUrl');
-  });
-});
-
-describe('#295 — migración que vacía los enlaces', () => {
-  it('pone en NULL los enlaces de las solicitudes y no toca el perfil de la grúa', async () => {
-    const { serviceId } = await legacyService(CLIENT_PHONE);
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { phoneNumber: CLIENT_PHONE },
-    });
-    await prisma.operatorProfile.create({
-      data: {
-        userId: user.id,
-        truckType: 'Grua',
-        licensePlate: 'ABC123',
-        photoUrl: 'https://example.com/grua.jpg',
-      },
-    });
-
-    const sql = readFileSync(
-      join(
-        __dirname,
-        '../../prisma/migrations/20261230150000_clear_service_photo_urls/migration.sql',
-      ),
-      'utf8',
-    )
-      .split(';')
-      .map((statement) => statement.trim())
-      .filter((statement) => statement.startsWith('UPDATE'));
-    expect(sql).toHaveLength(1);
-    for (const statement of sql) await prisma.$executeRawUnsafe(statement);
-
-    const service = await prisma.service.findUniqueOrThrow({
-      where: { id: serviceId },
-    });
-    expect(service.photoUrl).toBeNull();
-    const profile = await prisma.operatorProfile.findFirstOrThrow();
-    expect(profile.photoUrl).toBe('https://example.com/grua.jpg');
   });
 });
