@@ -48,8 +48,10 @@ export const photoLimitError = () =>
     'PHOTO_LIMIT_REACHED',
   );
 
+export const SERVICE_PHOTO_PREFIX = 'service-photos/';
+
 export function photoKey(serviceId: string, photoId: string): string {
-  return `service-photos/${serviceId}/${photoId}.jpg`;
+  return `${SERVICE_PHOTO_PREFIX}${serviceId}/${photoId}.jpg`;
 }
 
 export interface OwnedService {

@@ -431,6 +431,13 @@ model ServicePhoto {
   @@index([serviceId, createdAt])
 }
 
+model PhotoDeletion {
+  key       String   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 model PhotoUploadLog {
   id        String   @id @default(cuid())
   userId    String
