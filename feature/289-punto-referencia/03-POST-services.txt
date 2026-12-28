@@ -1,0 +1,19 @@
+POST /services
+Estado: 201
+Enviado: {
+  "type": "BREAKDOWN",
+  "originLat": 10.4236,
+  "originLng": -75.5478,
+  "destLat": 10.3987,
+  "destLng": -75.5539,
+  "originReference": "Frente a la bomba Terpel",
+  "destReference": "Taller Los Hermanos"
+}
+Recibido: {
+  "id": "cmy6m4maf0000prwgyv74ryqv",
+  "status": "PENDING",
+  "expiresAt": "2026-12-28T01:57:53.645Z",
+  "type": "BREAKDOWN",
+  "originLat": 10.4236,
+  "originLng": -75.5478
+}
