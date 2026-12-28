@@ -4,7 +4,7 @@ import { env } from '../lib/env';
 import { ConflictError } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
-import type { PhotoStorage } from '../lib/photoStorage';
+import { SERVICE_PHOTO_PREFIX, type PhotoStorage } from '../lib/photoStorage';
 import { reencodePhoto } from '../lib/photoImage';
 import { lockActiveAccount } from './accountDeletion';
 import { isOpenForQuotes } from './serviceAccess';
@@ -49,7 +49,7 @@ export const photoLimitError = () =>
   );
 
 export function photoKey(serviceId: string, photoId: string): string {
-  return `service-photos/${serviceId}/${photoId}.jpg`;
+  return `${SERVICE_PHOTO_PREFIX}${serviceId}/${photoId}.jpg`;
 }
 
 export interface OwnedService {

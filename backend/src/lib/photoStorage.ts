@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
@@ -17,10 +18,18 @@ export class PhotoStorageError extends Error {
   }
 }
 
+export const SERVICE_PHOTO_PREFIX = 'service-photos/';
+
+export interface StoredPhoto {
+  key: string;
+  lastModified: Date;
+}
+
 export interface PhotoStorage {
   put(key: string, data: Buffer, contentType: string): Promise<void>;
   get(key: string): Promise<Buffer | null>;
   delete(key: string): Promise<void>;
+  list(prefix: string): Promise<StoredPhoto[]>;
 }
 
 const isNotFound = (error: unknown) =>
@@ -104,12 +113,39 @@ export class S3PhotoStorage implements PhotoStorage {
     }
   }
 
-  delete(key: string): Promise<void> {
-    return guarded(async () => {
+  async delete(key: string): Promise<void> {
+    try {
       await this.client.send(
         new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
         this.limit(),
       );
+    } catch (error) {
+      if (isNotFound(error)) return;
+      throw new PhotoStorageError(error);
+    }
+  }
+
+  list(prefix: string): Promise<StoredPhoto[]> {
+    return guarded(async () => {
+      const found: StoredPhoto[] = [];
+      let token: string | undefined;
+      do {
+        const page = await this.client.send(
+          new ListObjectsV2Command({
+            Bucket: this.bucket,
+            Prefix: prefix,
+            ContinuationToken: token,
+          }),
+          this.limit(),
+        );
+        for (const object of page.Contents ?? []) {
+          if (object.Key && object.LastModified) {
+            found.push({ key: object.Key, lastModified: object.LastModified });
+          }
+        }
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
+      return found;
     });
   }
 }
