@@ -1,0 +1,10 @@
+POST /services/cmy6jcj6s0004wuwgv1ntiotk/photos
+Estado: 503
+Enviado: {
+  "foto": "sin bucket"
+}
+Recibido: {
+  "error": "Internal Server Error",
+  "code": "PHOTOS_UNAVAILABLE",
+  "requestId": "93b67f37-14df-47a8-aaf8-b00e7d985a03"
+}
