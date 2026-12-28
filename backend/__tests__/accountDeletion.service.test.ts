@@ -92,6 +92,8 @@ describe('deleteAccount', () => {
         destLat: null,
         destLng: null,
         destAddress: null,
+        originReference: null,
+        destReference: null,
         description: null,
         photoUrl: null,
       },

@@ -46,11 +46,12 @@ const active = (status: string): Reply => [
     nextCursor: null,
   },
 ];
-const detail = (status: string): Reply => [
+const detail = (status: string, references = {}): Reply => [
   200,
   {
     id: 's1',
     status: 'ACTIVE',
+    ...references,
     payment: {
       id: 'p1',
       status,
@@ -141,6 +142,27 @@ describe('Servicio activo', () => {
     expect(screen.getAllByText('Servicio activo')).toHaveLength(1);
     expect(complete()).toBeEnabled();
     expect(screen.queryByText(HINT)).not.toBeOnTheScreen();
+  });
+
+  it('muestra el punto de referencia de cada punto con la reserva pagada', async () => {
+    api('CONFIRMED', {
+      [DETAIL]: detail('CONFIRMED', {
+        originReference: 'Frente a la bomba Terpel',
+        destReference: 'Taller Los Hermanos',
+      }),
+    });
+    await open();
+
+    expect(await screen.findByText('«Frente a la bomba Terpel»')).toBeVisible();
+    expect(screen.getByText('«Taller Los Hermanos»')).toBeVisible();
+  });
+
+  it('sin referencias no muestra comillas vacías', async () => {
+    api();
+    await open();
+    await screen.findByText('Ana Ruiz');
+
+    expect(screen.queryByText('«»')).not.toBeOnTheScreen();
   });
 
   it('no falla si el servidor no manda el cliente ni las direcciones', async () => {

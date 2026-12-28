@@ -126,6 +126,9 @@ model Service {
   destLng       Float?
   destAddress   String?
 
+  originReference String?
+  destReference   String?
+
   acceptedQuoteId String? @unique
   acceptedQuote   Quote?  @relation("AcceptedQuote", fields: [acceptedQuoteId], references: [id])
 

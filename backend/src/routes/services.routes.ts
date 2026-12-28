@@ -89,6 +89,8 @@ servicesRouter.post(
         originLng: number;
         destLat: number;
         destLng: number;
+        originReference?: string;
+        destReference?: string;
         description?: string;
         photoUrl?: string;
         vehicleType: VehicleType;
@@ -115,6 +117,8 @@ servicesRouter.post(
             originLng: data.originLng,
             destLat: data.destLat,
             destLng: data.destLng,
+            originReference: data.originReference ?? null,
+            destReference: data.destReference ?? null,
             description: data.description ?? null,
             photoUrl: data.photoUrl ?? null,
             vehicleType: data.vehicleType,

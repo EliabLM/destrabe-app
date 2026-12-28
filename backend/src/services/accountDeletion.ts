@@ -94,6 +94,8 @@ export async function deleteAccount(userId: string): Promise<void> {
           destLat: null,
           destLng: null,
           destAddress: null,
+          originReference: null,
+          destReference: null,
           description: null,
           photoUrl: null,
         },
