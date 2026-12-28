@@ -42,6 +42,21 @@ export function formatDistance(km: number): string {
   return `A ${(meters / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
+export function formatKm(meters: number): string {
+  return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
+export function routeDistanceLabel(service: {
+  distanceMeters?: number | null;
+  distanceKind?: string | null;
+}): string | null {
+  if (service.distanceMeters == null) return null;
+  const km = formatKm(service.distanceMeters);
+  return service.distanceKind === 'ROAD'
+    ? `${km} de recogida a destino`
+    : `${km} en línea recta`;
+}
+
 export function formatAgo(iso: string, now: Date = new Date()): string {
   const minutes = Math.floor((now.getTime() - Date.parse(iso)) / 60_000);
   if (minutes < 1) return 'Hace un momento';

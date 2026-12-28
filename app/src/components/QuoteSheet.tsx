@@ -10,7 +10,7 @@ import {
   type QuoteEstimate,
 } from '@destrabe/shared';
 import { createQuote, estimateQuote } from '../lib/apiQuotes';
-import { formatCop } from '../lib/format';
+import { formatCop, formatKm } from '../lib/format';
 import {
   amountRangeMessage,
   digitsOnly,
@@ -171,7 +171,15 @@ export function QuoteSheet({
             className="text-muted-foreground"
           />
           <Text className="text-body-sm text-muted-foreground">
-            {`${serviceTypeLabel(service.type)} · ${service.originLat.toFixed(4)}, ${service.originLng.toFixed(4)}`}
+            {[
+              serviceTypeLabel(service.type),
+              `${service.originLat.toFixed(4)}, ${service.originLng.toFixed(4)}`,
+              service.distanceMeters != null
+                ? formatKm(service.distanceMeters)
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
         </View>
         <Input

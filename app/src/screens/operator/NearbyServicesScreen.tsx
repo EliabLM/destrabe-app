@@ -1,5 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { BackHandler, FlatList, View } from 'react-native';
 import {
   useFocusEffect,
   useNavigation,
@@ -7,14 +13,16 @@ import {
   type RouteProp,
 } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { CircleAlert, Inbox, MapPin } from 'lucide-react-native';
+import { ArrowLeft, CircleAlert, Inbox, MapPin } from 'lucide-react-native';
 import { MapPicker } from '../../components/MapPicker';
 import { PhotoStrip } from '../../components/photos/PhotoStrip';
 import { QuoteSheet } from '../../components/QuoteSheet';
 import { ServiceCard } from '../../components/ServiceCard';
+import { ServicePreview } from '../../components/ServicePreview';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { EmptyState } from '../../components/ui/empty-state';
+import { Icon } from '../../components/ui/icon';
 import { SkeletonCard } from '../../components/ui/skeleton';
 import { Text } from '../../components/ui/text';
 import { Toast } from '../../components/ui/toast';
@@ -22,7 +30,11 @@ import { getMe } from '../../lib/apiMe';
 import { getNearbyServices } from '../../lib/apiServices';
 import { vehicleTypeLabels } from '../../lib/vehicle';
 import { operatorStore } from '../../stores/operatorStore';
-import { formatAgo, formatDistance } from '../../lib/format';
+import {
+  formatAgo,
+  formatDistance,
+  routeDistanceLabel,
+} from '../../lib/format';
 import { distanceKm } from '../../lib/location';
 import { quoteSuccessMessage, WITHDRAWN_MESSAGE } from '../../lib/quoteAmount';
 import { quoteCountLabel } from '../../lib/quoteCount';
@@ -67,6 +79,7 @@ export default function NearbyServicesScreen() {
   const [services, setServices] = useState<ServiceItem[] | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [selected, setSelected] = useState<ServiceItem | null>(null);
+  const [preview, setPreview] = useState<ServiceItem | null>(null);
   const [sent, setSent] = useState<{ title: string; text: string } | null>(
     null,
   );
@@ -80,6 +93,33 @@ export default function NearbyServicesScreen() {
     setSent(WITHDRAWN_MESSAGE);
     nav.setParams({ withdrawn: undefined });
   }, [withdrawn, nav]);
+
+  useLayoutEffect(() => {
+    nav.setOptions({
+      title: preview ? 'Solicitud' : 'Servicios cercanos',
+      headerLeft: preview
+        ? () => (
+            <Button
+              variant="ghost"
+              size="icon"
+              accessibilityLabel="Volver"
+              onPress={() => setPreview(null)}
+            >
+              <Icon as={ArrowLeft} />
+            </Button>
+          )
+        : undefined,
+    });
+  }, [nav, preview]);
+
+  useEffect(() => {
+    if (!preview) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPreview(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [preview]);
 
   const fetchNearby = useCallback(() => {
     if (!origin) return Promise.resolve();
@@ -121,6 +161,7 @@ export default function NearbyServicesScreen() {
 
   const goToVehicles = () => {
     setSelected(null);
+    setPreview(null);
     nav.navigate('Cuenta', { screen: 'VehicleTypes', initial: false });
   };
 
@@ -151,7 +192,13 @@ export default function NearbyServicesScreen() {
         { latitude: item.originLat, longitude: item.originLng },
       ),
     );
-    const quotes = quoteCountLabel(item.quoteCount);
+    const summary = [
+      distance,
+      routeDistanceLabel(item),
+      quoteCountLabel(item.quoteCount),
+    ]
+      .filter(Boolean)
+      .join(' · ');
     return (
       <ServiceCard
         service={item}
@@ -159,10 +206,8 @@ export default function NearbyServicesScreen() {
       >
         <PhotoStrip serviceId={item.id} photos={item.photos ?? []} />
         <View className="flex-row items-center gap-2">
-          <Text className="flex-1 font-medium text-body-sm">
-            {quotes ? `${distance} · ${quotes}` : distance}
-          </Text>
-          <Button size="sm" onPress={() => setSelected(item)}>
+          <Text className="flex-1 font-medium text-body-sm">{summary}</Text>
+          <Button size="sm" onPress={() => setPreview(item)}>
             <Text>Cotizar</Text>
           </Button>
         </View>
@@ -213,6 +258,39 @@ export default function NearbyServicesScreen() {
     );
   };
 
+  const sheet = selected && (
+    <QuoteSheet
+      key={selected.id}
+      service={selected}
+      onClose={() => setSelected(null)}
+      onSent={(replaced) => {
+        setSelected(null);
+        setPreview(null);
+        setSent(quoteSuccessMessage(replaced));
+        fetchAfterRunning();
+      }}
+      onGoToAvailability={() => {
+        setSelected(null);
+        setPreview(null);
+        nav.navigate('Disponible');
+      }}
+      onGoToVehicles={goToVehicles}
+    />
+  );
+
+  if (preview) {
+    return (
+      <View className="flex-1 bg-background">
+        <ServicePreview
+          service={preview}
+          from={origin}
+          onQuote={() => setSelected(preview)}
+        />
+        {sheet}
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1 bg-background">
       <FlatList
@@ -247,23 +325,7 @@ export default function NearbyServicesScreen() {
         ListEmptyComponent={emptyState()}
       />
 
-      {selected && (
-        <QuoteSheet
-          key={selected.id}
-          service={selected}
-          onClose={() => setSelected(null)}
-          onSent={(replaced) => {
-            setSelected(null);
-            setSent(quoteSuccessMessage(replaced));
-            fetchAfterRunning();
-          }}
-          onGoToAvailability={() => {
-            setSelected(null);
-            nav.navigate('Disponible');
-          }}
-          onGoToVehicles={goToVehicles}
-        />
-      )}
+      {sheet}
 
       <Toast
         title={sent?.title}
