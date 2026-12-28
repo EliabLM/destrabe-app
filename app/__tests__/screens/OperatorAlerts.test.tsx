@@ -279,10 +279,11 @@ describe('Perfil de operador', () => {
     );
     await userEvent.press(await screen.findByText('Continuar'));
     await fireEvent.changeText(
-      screen.getByLabelText('Tipo de vehículo *'),
+      screen.getByLabelText('Tipo de grúa *'),
       'Grúa de plataforma',
     );
     await fireEvent.changeText(screen.getByLabelText('Placa *'), 'tkm482');
+    await userEvent.press(screen.getByRole('checkbox', { name: 'Automóvil' }));
 
     await press('Crear perfil');
     expect(alert()).toHaveTextContent(`No se creó su perfil. ${NEXT}`);

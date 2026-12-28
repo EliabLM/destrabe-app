@@ -31,9 +31,12 @@ async function open() {
 const submit = () => screen.getByRole('button', { name: 'Crear perfil' });
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
+const check = (name: string) =>
+  userEvent.press(screen.getByRole('checkbox', { name }));
 async function fill(plate = 'tkm482') {
-  await type('Tipo de vehículo *', 'Grúa de plataforma');
+  await type('Tipo de grúa *', 'Grúa de plataforma');
   await type('Placa *', plate);
+  await check('Automóvil');
 }
 
 describe('Perfil de operador', () => {
@@ -55,7 +58,7 @@ describe('Perfil de operador', () => {
     expect(screen.getByText('Formato AAA123 o AAA12B.')).toBeVisible();
     expect(submit()).toBeDisabled();
     expect(
-      screen.getByText('Complete el tipo de vehículo y la placa.'),
+      screen.getByText('Complete el tipo de grúa y la placa.'),
     ).toBeVisible();
 
     await fill();
@@ -113,6 +116,7 @@ describe('Perfil de operador', () => {
     expect(bodies.at(-1)).toEqual({
       truckType: 'Grúa de plataforma',
       licensePlate: 'tkm482',
+      vehicleTypes: ['CAR'],
       available: true,
     });
     expect(authStore.getState().profileReady).toBe(true);
@@ -126,5 +130,47 @@ describe('Perfil de operador', () => {
     await userEvent.press(submit());
 
     expect(authStore.getState().profileReady).toBe(true);
+  });
+
+  it('pide los vehículos que carga y no crea el perfil sin ninguno', async () => {
+    const { calls } = api([201, {}]);
+    await open();
+
+    expect(screen.getByText('Vehículos que carga *')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Solo recibirá solicitudes de los tipos que marque. Puede cambiarlos en Cuenta.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByText('Incluye motocarro y cuatrimoto')).toBeVisible();
+    await type('Tipo de grúa *', 'Grúa de plataforma');
+    await type('Placa *', 'tkm482');
+
+    await userEvent.press(submit());
+
+    expect(
+      screen.getByText('Marque al menos un tipo de vehículo.'),
+    ).toBeVisible();
+    expect(calls).toEqual(['GET /api/me']);
+
+    await check('Camioneta o SUV');
+    expect(
+      screen.queryByText('Marque al menos un tipo de vehículo.'),
+    ).not.toBeOnTheScreen();
+  });
+
+  it('envía los tipos marcados en el orden de la lista', async () => {
+    const { bodies } = api([201, {}]);
+    await open();
+    await fill();
+    await check('Camión o bus');
+    await check('Moto');
+    await check('Camión o bus');
+
+    await userEvent.press(submit());
+
+    expect(bodies.at(-1)).toMatchObject({
+      vehicleTypes: ['MOTORCYCLE', 'CAR'],
+    });
   });
 });
