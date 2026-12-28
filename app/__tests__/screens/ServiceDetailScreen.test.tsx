@@ -1170,7 +1170,9 @@ describe('Detalle · foto de la grúa (#296)', () => {
     await open();
     await screen.findByText('$95.000');
 
-    act(() => screen.getByTestId('operator-photo').props.onError());
+    await act(async () => {
+      screen.getByTestId('operator-photo').props.onError();
+    });
 
     expect(screen.queryByTestId('operator-photo')).toBeNull();
     expect(screen.getByLabelText('Grúa sin foto')).toBeOnTheScreen();
@@ -1201,7 +1203,7 @@ describe('Detalle · foto de la grúa (#296)', () => {
           },
         }),
       ],
-      QUOTE_LIST,
+      [200, [quote('q1', 95000)]],
     );
 
     await open();
@@ -1236,7 +1238,7 @@ describe('Detalle · foto de la grúa (#296)', () => {
           },
         }),
       ],
-      QUOTE_LIST,
+      [200, [quote('q1', 95000)]],
     );
 
     await open();
