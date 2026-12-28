@@ -1,0 +1,6 @@
+GET /services/cmy6jcj6s0004wuwgv1ntiotk/photos/9bc428a6-0cd0-422b-b4da-b34c5df2b516 (operador)
+Estado: 200
+cache-control: private, no-cache
+etag: "9bc428a6-0cd0-422b-b4da-b34c5df2b516"
+Enviado: null
+Recibido: <image/jpeg, 5952 bytes>
