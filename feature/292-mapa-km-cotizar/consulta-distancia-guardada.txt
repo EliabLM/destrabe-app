@@ -1,0 +1,7 @@
+select description, "originLat", "originLng", "destLat", "destLng", "distanceMeters", "distanceKind" from "Service" order by "createdAt";
+
+      description       | originLat | originLng  | destLat  |  destLng   | distanceMeters | distanceKind  
+------------------------+-----------+------------+----------+------------+----------------+---------------
+ Solicitud de prueba    |      4.65 |      -74.1 |          |            |                | 
+ Prueba #292: no prende |  4.650123 | -74.100234 | 4.700345 | -74.050456 |           7850 | STRAIGHT_LINE
+(2 rows)
