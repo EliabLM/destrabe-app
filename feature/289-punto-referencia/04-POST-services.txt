@@ -1,0 +1,26 @@
+POST /services
+Estado: 400
+Enviado: {
+  "type": "BREAKDOWN",
+  "originLat": 10.4236,
+  "originLng": -75.5478,
+  "destLat": 10.3987,
+  "destLng": -75.5539,
+  "originReference": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+Recibido: {
+  "error": "Validation failed",
+  "code": "VALIDATION_ERROR",
+  "issues": [
+    {
+      "origin": "string",
+      "code": "too_big",
+      "maximum": 80,
+      "inclusive": true,
+      "path": [
+        "originReference"
+      ],
+      "message": "Too big: expected string to have <=80 characters"
+    }
+  ]
+}
