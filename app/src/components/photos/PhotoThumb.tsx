@@ -24,7 +24,12 @@ export function PhotoThumb({
       accessibilityLabel={`Foto ${number}`}
       className="size-[88px] overflow-hidden rounded-lg border border-border bg-muted"
     >
-      <Image source={source} className="size-full" resizeMode="cover" />
+      <Image
+        testID="photo-image"
+        source={source}
+        className="size-full"
+        resizeMode="cover"
+      />
       {status && (
         <View
           className={

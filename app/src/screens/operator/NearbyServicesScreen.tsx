@@ -9,6 +9,7 @@ import {
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CircleAlert, Inbox, MapPin } from 'lucide-react-native';
 import { MapPicker } from '../../components/MapPicker';
+import { PhotoStrip } from '../../components/photos/PhotoStrip';
 import { QuoteSheet } from '../../components/QuoteSheet';
 import { ServiceCard } from '../../components/ServiceCard';
 import { Alert } from '../../components/ui/alert';
@@ -114,6 +115,7 @@ export default function NearbyServicesScreen() {
         service={item}
         when={item.createdAt ? formatAgo(item.createdAt) : undefined}
       >
+        <PhotoStrip serviceId={item.id} photos={item.photos ?? []} />
         <View className="flex-row items-center gap-2">
           <Text className="flex-1 font-medium text-body-sm">
             {quotes ? `${distance} · ${quotes}` : distance}
