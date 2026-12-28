@@ -13,6 +13,8 @@ export interface FakeBucket {
   down: boolean;
   hanging: boolean;
   pageSize: number;
+  failing: Set<string>;
+  notFoundOnDelete: boolean;
   close(): Promise<void>;
 }
 
@@ -51,6 +53,8 @@ export async function startFakeBucket(bucket: string): Promise<FakeBucket> {
     down: false,
     hanging: false,
     pageSize: 1000,
+    failing: new Set(),
+    notFoundOnDelete: false,
     close: async () => {},
   };
   const server = createServer(async (req, res) => {
@@ -78,6 +82,10 @@ export async function startFakeBucket(bucket: string): Promise<FakeBucket> {
       return;
     }
     const key = path.slice(prefix.length);
+    if (fake.failing.has(key)) {
+      res.writeHead(500).end();
+      return;
+    }
     if (req.method === 'PUT') {
       fake.objects.set(key, {
         body,
@@ -88,6 +96,12 @@ export async function startFakeBucket(bucket: string): Promise<FakeBucket> {
       return;
     }
     if (req.method === 'DELETE') {
+      if (fake.notFoundOnDelete && !fake.objects.has(key)) {
+        res
+          .writeHead(404, { 'Content-Type': 'application/xml' })
+          .end('<Error><Code>NoSuchKey</Code></Error>');
+        return;
+      }
       fake.objects.delete(key);
       res.writeHead(204).end();
       return;

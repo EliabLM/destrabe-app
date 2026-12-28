@@ -17,6 +17,7 @@ import {
 } from '@destrabe/shared';
 import { createPrismaClient } from '../../src/lib/prisma';
 import { startFakeBucket, type FakeBucket } from '../helpers/fakeBucket';
+import { captured } from '../helpers/mockLogger';
 
 const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => {
   process.env.PHOTO_UPLOADS_PER_HOUR = '6';
@@ -28,6 +29,9 @@ const { capturedSendOtps, sendOtpMock } = vi.hoisted(() => {
   };
 });
 vi.mock('../../src/lib/plivo', () => ({ sendOtp: sendOtpMock }));
+vi.mock('../../src/lib/logger', async (orig) =>
+  (await import('../helpers/mockLogger')).withCapturedLogger(await orig()),
+);
 
 import { createApp } from '../../src/app';
 import { S3PhotoStorage, type PhotoStorage } from '../../src/lib/photoStorage';
@@ -86,6 +90,9 @@ beforeEach(async () => {
   bucket.down = false;
   bucket.hanging = false;
   bucket.pageSize = 1000;
+  bucket.failing.clear();
+  bucket.notFoundOnDelete = false;
+  captured.clear();
   capturedSendOtps.length = 0;
 });
 
@@ -412,5 +419,148 @@ describe('apagado', () => {
     await cleanUpPhotos({ storage, now: at(90), signal: stopping.signal });
 
     expect(bucket.objects.size).toBe(1);
+  });
+});
+
+function putObject(key: string, lastModified: Date) {
+  bucket.objects.set(key, {
+    body: Buffer.from('x'),
+    contentType: 'image/jpeg',
+    lastModified,
+  });
+}
+
+async function queueDeletion(key: string, createdAt: Date) {
+  await prisma.photoDeletion.create({ data: { key, createdAt } });
+}
+
+describe('salvaguarda de los archivos sin registro', () => {
+  it('con la base vacía no borra las fotos del bucket y deja un error en el log', async () => {
+    const now = new Date(Date.now() + 3 * HOUR_MS);
+    for (let i = 0; i < 5; i += 1) {
+      putObject(
+        `service-photos/otra-base/${i}.jpg`,
+        new Date(now.getTime() - 2 * HOUR_MS),
+      );
+    }
+
+    await cleanUpPhotos({ storage, now });
+
+    expect(bucket.objects.size).toBe(5);
+    expect(captured.entries()).toContainEqual(
+      expect.objectContaining({
+        level: 50,
+        event: 'photo_orphan_guard',
+        orphans: 5,
+        listed: 5,
+      }),
+    );
+  });
+
+  it('con más de 20 sin registro no borra ninguno, aunque sean pocos frente al total', async () => {
+    const client = await login(UserRole.CLIENT);
+    const serviceId = await createService(client);
+    const now = new Date(Date.now() + 3 * HOUR_MS);
+    const old = new Date(now.getTime() - 2 * HOUR_MS);
+    const rows = Array.from({ length: 60 }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      serviceId,
+      key: `service-photos/${serviceId}/${i}.jpg`,
+    }));
+    await prisma.servicePhoto.createMany({ data: rows });
+    for (const row of rows) putObject(row.key, old);
+    for (let i = 0; i < 21; i += 1) {
+      putObject(`service-photos/huerfano/${i}.jpg`, old);
+    }
+
+    await cleanUpPhotos({ storage, now });
+
+    expect(bucket.objects.size).toBe(81);
+    expect(captured.entries()).toContainEqual(
+      expect.objectContaining({ level: 50, event: 'photo_orphan_guard' }),
+    );
+  });
+});
+
+describe('cola de borrados', () => {
+  it('dos pasadas a la vez no se estorban', async () => {
+    for (let round = 0; round < ROUNDS; round += 1) {
+      for (let i = 0; i < 5; i += 1) {
+        const key = `service-photos/cola-${round}/${i}.jpg`;
+        putObject(key, new Date());
+        await queueDeletion(key, new Date(Date.now() - (10 - i) * 1000));
+      }
+
+      await expect(
+        Promise.all([
+          cleanUpPhotos({ storage, now: new Date() }),
+          cleanUpPhotos({ storage, now: new Date() }),
+        ]),
+      ).resolves.toEqual([undefined, undefined]);
+
+      expect(await prisma.photoDeletion.count()).toBe(0);
+      expect(bucket.objects.size).toBe(0);
+    }
+  });
+
+  it('una clave que siempre falla no traba las demás', async () => {
+    const stuck = 'service-photos/trabada/a.jpg';
+    bucket.failing.add(stuck);
+    putObject(stuck, new Date());
+    await queueDeletion(stuck, new Date(Date.now() - 60_000));
+    for (let i = 0; i < 3; i += 1) {
+      const key = `service-photos/cola/${i}.jpg`;
+      putObject(key, new Date());
+      await queueDeletion(key, new Date(Date.now() - 30_000 + i));
+    }
+
+    await cleanUpPhotos({ storage, now: new Date() });
+
+    expect([...bucket.objects.keys()]).toEqual([stuck]);
+    expect(
+      (await prisma.photoDeletion.findMany()).map((row) => row.key),
+    ).toEqual([stuck]);
+  });
+
+  it('un archivo sin registro que falla no traba los demás', async () => {
+    const now = new Date(Date.now() + 3 * HOUR_MS);
+    const old = new Date(now.getTime() - 2 * HOUR_MS);
+    const stuck = 'service-photos/huerfano/a.jpg';
+    bucket.failing.add(stuck);
+    putObject(stuck, old);
+    putObject('service-photos/huerfano/b.jpg', old);
+
+    await cleanUpPhotos({ storage, now });
+
+    expect([...bucket.objects.keys()]).toEqual([stuck]);
+  });
+
+  it('si el bucket responde 404 al borrar, el archivo cuenta como borrado', async () => {
+    bucket.notFoundOnDelete = true;
+    await queueDeletion('service-photos/ya-no/a.jpg', new Date());
+
+    await cleanUpPhotos({ storage, now: new Date() });
+
+    expect(await prisma.photoDeletion.count()).toBe(0);
+  });
+});
+
+describe('operador asignado tras eliminar la cuenta', () => {
+  it('ya no ve la foto de un servicio terminado', async () => {
+    const client = await login(UserRole.CLIENT);
+    const op = await operator();
+    const serviceId = await activeService(client, op);
+    const [photo] = await prisma.servicePhoto.findMany({
+      where: { serviceId },
+    });
+    const complete = await op
+      .patch(`/services/${serviceId}/status`)
+      .send({ status: ServiceStatus.COMPLETED });
+    expect(complete.status).toBe(200);
+    expect((await getPhoto(op, serviceId, photo!.id)).status).toBe(200);
+
+    expect((await client.delete('/api/me')).status).toBe(204);
+
+    expect((await getPhoto(op, serviceId, photo!.id)).status).toBe(404);
   });
 });
