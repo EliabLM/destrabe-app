@@ -29,7 +29,7 @@ Escenario: sin referencias
 | ACTIVE o COMPLETED, pago CONFIRMED | el asignado | Sí, en `GET /services/:id` |
 | CANCELLED | el asignado | No |
 
-`GET /api/operator/services` la trae solo con la reserva pagada y el servicio no cancelado; en los demás casos va en `null`.
+`GET /api/operator/services` no las trae en ningún estado: la pestaña Activo las toma de `GET /services/:id`.
 
 ```gherkin
 Escenario: antes del pago
