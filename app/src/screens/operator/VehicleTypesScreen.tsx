@@ -16,8 +16,7 @@ import { operatorStore } from '../../stores/operatorStore';
 
 export default function VehicleTypesScreen() {
   const navigation = useNavigation();
-  const stored = operatorStore((s) => s.vehicleTypes);
-  const [selected, setSelected] = useState<VehicleType[] | null>(stored);
+  const [selected, setSelected] = useState<VehicleType[] | null>(null);
   const [loadFailure, setLoadFailure] = useState<unknown>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -29,7 +28,7 @@ export default function VehicleTypesScreen() {
       .then(({ operatorProfile }) => {
         const types = operatorProfile?.vehicleTypes ?? [];
         operatorStore.setState({ vehicleTypes: types });
-        setSelected((current) => current ?? types);
+        setSelected(types);
       })
       .catch(setLoadFailure);
   }, []);

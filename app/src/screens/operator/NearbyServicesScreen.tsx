@@ -121,7 +121,7 @@ export default function NearbyServicesScreen() {
 
   const goToVehicles = () => {
     setSelected(null);
-    nav.navigate('Cuenta', { screen: 'VehicleTypes' });
+    nav.navigate('Cuenta', { screen: 'VehicleTypes', initial: false });
   };
 
   useFocusEffect(

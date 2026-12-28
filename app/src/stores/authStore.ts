@@ -4,6 +4,7 @@ import { secureStorage } from '../lib/secureStorage';
 import { getMe } from '../lib/apiMe';
 import { otpSignOut } from '../lib/apiAuth';
 import { featuresStore } from './featuresStore';
+import { operatorStore } from './operatorStore';
 
 export interface AuthState {
   user: AuthUser | null;
@@ -48,6 +49,7 @@ export const authStore = create<AuthState>((set, get) => ({
   clearLocalSession: async () => {
     await secureStorage.clearAll();
     featuresStore.getState().reset();
+    operatorStore.setState({ vehicleTypes: null, notice: null });
     set({
       token: null,
       user: null,
