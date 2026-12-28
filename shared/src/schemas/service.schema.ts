@@ -13,6 +13,7 @@ import {
   nearbyRadiusKmQuerySchema,
   SERVICE_DESCRIPTION_MAX_LENGTH,
   VEHICLE_DESCRIPTION_MAX_LENGTH,
+  SERVICE_REFERENCE_MAX_LENGTH,
 } from './inputBounds.schema';
 
 export const serviceStatusSchema = z.nativeEnum(ServiceStatus);
@@ -24,12 +25,21 @@ export const vehicleDescriptionSchema = z
   .min(1)
   .max(VEHICLE_DESCRIPTION_MAX_LENGTH);
 
+const referenceSchema = z
+  .string()
+  .trim()
+  .max(SERVICE_REFERENCE_MAX_LENGTH)
+  .optional()
+  .transform((value) => value || undefined);
+
 export const createServiceSchema = z.object({
   type: serviceTypeSchema,
   originLat: latitudeSchema,
   originLng: longitudeSchema,
   destLat: latitudeSchema,
   destLng: longitudeSchema,
+  originReference: referenceSchema,
+  destReference: referenceSchema,
   description: z.string().max(SERVICE_DESCRIPTION_MAX_LENGTH).optional(),
   photoUrl: httpsUrlSchema.optional(),
   vehicleType: vehicleTypeSchema,
