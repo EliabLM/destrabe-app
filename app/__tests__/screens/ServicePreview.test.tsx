@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { OperatorTabs } from '../../src/navigation/OperatorTabs';
@@ -165,6 +166,67 @@ describe('Vista previa antes de cotizar (#292)', () => {
     await userEvent.press(button('Volver'));
 
     expect(screen.getByText('Servicios cercanos')).toBeVisible();
+    expect(screen.queryByText('Puntos aproximados')).not.toBeOnTheScreen();
+  });
+
+  it('la hoja marca la distancia en línea recta', async () => {
+    api({ ...ROAD, distanceMeters: 3_100, distanceKind: 'STRAIGHT_LINE' });
+    await openPreview();
+
+    await userEvent.press(button('Cotizar'));
+
+    expect(
+      screen.getByText(
+        'Avería · Automóvil · Chevrolet Spark · 3,1 km en línea recta',
+      ),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ['iguales', 10.411, -75.51],
+    ['muy cercanos', 10.4112, -75.5101],
+  ])(
+    'con A y B %s el mapa deja ver los dos círculos',
+    async (_caso, destLat, destLng) => {
+      api({ ...ROAD, destLat, destLng });
+      await openPreview();
+
+      const { bounds } = screen.getByTestId('mapbox-camera').props as {
+        bounds: { ne: [number, number]; sw: [number, number] };
+      };
+      const radiusLat = 110 / 111_320;
+      expect(bounds.ne[1] - bounds.sw[1]).toBeGreaterThanOrEqual(
+        Math.abs(destLat - ROAD.originLat) + 2 * radiusLat,
+      );
+      expect(bounds.ne[0] - bounds.sw[0]).toBeGreaterThanOrEqual(
+        Math.abs(destLng - ROAD.originLng) + 2 * radiusLat,
+      );
+    },
+  );
+
+  it('el botón atrás de Android no cierra la vista previa desde otra pestaña', async () => {
+    const handlers = new Set<() => boolean | null | undefined>();
+    jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, handler) => {
+        handlers.add(handler);
+        return { remove: () => handlers.delete(handler) };
+      });
+    const pressBack = () =>
+      act(() => {
+        [...handlers].reverse().some((handler) => handler());
+      });
+    api();
+    await openPreview();
+
+    await userEvent.press(screen.getByRole('tab', { name: 'Disponible' }));
+    await pressBack();
+    await userEvent.press(screen.getByRole('tab', { name: 'Cercanos' }));
+
+    expect(screen.getByText('Puntos aproximados')).toBeVisible();
+
+    await pressBack();
+
     expect(screen.queryByText('Puntos aproximados')).not.toBeOnTheScreen();
   });
 });
