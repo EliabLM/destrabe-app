@@ -149,6 +149,8 @@ async function create(client: Agent, origin: Point = ORIGIN, dest = DEST) {
     originLng: origin.lng,
     destLat: dest.lat,
     destLng: dest.lng,
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
   });
   expect(res.status).toBe(201);
   return res.body.id as string;
