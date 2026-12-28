@@ -380,6 +380,81 @@ describe('Nuevo servicio', () => {
     expect(posts(calls)).toBe(0);
   });
 
+  it('con los dos puntos la cámara muestra ambos', async () => {
+    api();
+    await open();
+
+    await bothPoints();
+
+    expect(screen.getByTestId('mapbox-camera').props.bounds).toMatchObject({
+      ne: [-75.5, 10.4236],
+      sw: [-75.5478, 10.4],
+    });
+  });
+
+  it('un toque hecho mientras llega la lectura de «Usar mi ubicación» no se pisa', async () => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+    let resolve!: (value: { granted: boolean }) => void;
+    permission.mockReturnValueOnce(new Promise((r) => (resolve = r)) as never);
+    await userEvent.press(
+      screen.getByRole('button', { name: 'Usar mi ubicación' }),
+    );
+
+    await tapMap(-75.51, 10.41);
+    await act(async () => resolve({ granted: true }));
+
+    expect(screen.getByText('10.4100, -75.5100')).toBeOnTheScreen();
+    expect(screen.queryByText(ORIGIN)).not.toBeOnTheScreen();
+  });
+
+  it('al pasar a Traslado desde Destino sigue diciendo que falta la recogida', async () => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+    await userEvent.press(confirm('recogida'));
+
+    await transfer();
+
+    expect(screen.getByText(NO_PICKUP)).toBeOnTheScreen();
+    expect(screen.getByText(NO_DEST)).toBeOnTheScreen();
+  });
+
+  it('un GPS fuera de Colombia no se guarda y se avisa', async () => {
+    permission.mockResolvedValue({ granted: true } as never);
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue({
+      coords: { latitude: -33.44, longitude: -70.66 },
+    } as never);
+    api();
+
+    await open();
+
+    expect(await screen.findByText(OUT)).toBeOnTheScreen();
+    expect(pin('origin-pin')).toBeUndefined();
+  });
+
+  it.each([
+    ['en un Traslado', async () => transfer()],
+    ['en Destino', async () => point('Destino')],
+  ])('«Usar mi ubicación» sin GPS avisa %s', async (_name, go) => {
+    api();
+    await open();
+    await screen.findByText(ORIGIN);
+    await go();
+    gps(false);
+
+    await userEvent.press(
+      screen.getByRole('button', { name: 'Usar mi ubicación' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'No tenemos la ubicación del teléfono. Marque el punto en el mapa o active la ubicación en Ajustes.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('sin token de Mapbox muestra el aviso y no deja solicitar', async () => {
     delete process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
     api();
