@@ -28,7 +28,11 @@ import { formatCop } from '../lib/format';
 import { displayMobile } from '../lib/phone';
 import { cn } from '../lib/utils';
 import type { ClientStackParamList } from '../navigation/ClientStack';
+import type { OperatorAccountStackParamList } from '../navigation/OperatorAccountStack';
 import { authStore } from '../stores/authStore';
+import { operatorStore } from '../stores/operatorStore';
+import { vehicleTypeLabels } from '../lib/vehicle';
+import { Toast } from '../components/ui/toast';
 
 const DELETE_FAILED = 'No pudimos eliminar la cuenta.';
 const ACTIVE_SERVICE =
@@ -47,12 +51,14 @@ function openLegal(slug: LegalDocSlug) {
 function Row({
   icon,
   label,
+  detail,
   trailing,
   disabled,
   onPress,
 }: {
   icon: LucideIcon;
   label: string;
+  detail?: string | null;
   trailing?: LucideIcon;
   disabled?: boolean;
   onPress: () => void;
@@ -60,15 +66,22 @@ function Row({
   return (
     <Pressable
       role="button"
+      accessibilityLabel={label}
+      accessibilityHint={detail ?? undefined}
       disabled={disabled}
       accessibilityState={{ disabled: Boolean(disabled) }}
       onPress={onPress}
       className="min-h-14 flex-row items-center gap-3 px-4 active:bg-muted"
     >
       <Icon as={icon} />
-      <Text className={cn('flex-1', disabled && 'text-disabled-foreground')}>
-        {label}
-      </Text>
+      <View className="flex-1 py-2">
+        <Text className={cn(disabled && 'text-disabled-foreground')}>
+          {label}
+        </Text>
+        {detail && (
+          <Text className="text-body-sm text-muted-foreground">{detail}</Text>
+        )}
+      </View>
       {trailing && (
         <Icon as={trailing} size={18} className="text-muted-foreground" />
       )}
@@ -83,7 +96,8 @@ function useVehicle(isOperator: boolean) {
     getMe()
       .then(({ operatorProfile }) => {
         if (!operatorProfile) return;
-        const { truckType, licensePlate } = operatorProfile;
+        const { truckType, licensePlate, vehicleTypes } = operatorProfile;
+        if (vehicleTypes) operatorStore.setState({ vehicleTypes });
         setVehicle([truckType, licensePlate].filter(Boolean).join(' · '));
       })
       .catch(() => {});
@@ -96,7 +110,13 @@ export default function AccountScreen() {
   const isOperator = authStore((s) => s.user?.role === UserRole.OPERATOR);
   const vehicle = useVehicle(isOperator);
   const navigation =
-    useNavigation<NativeStackNavigationProp<ClientStackParamList>>();
+    useNavigation<
+      NativeStackNavigationProp<
+        ClientStackParamList & OperatorAccountStackParamList
+      >
+    >();
+  const vehicleTypes = operatorStore((s) => s.vehicleTypes);
+  const notice = operatorStore((s) => s.notice);
   const [dialog, setDialog] = useState<
     'logout' | 'delete' | 'active' | 'refund' | null
   >(null);
@@ -170,6 +190,21 @@ export default function AccountScreen() {
           </View>
         </Card>
 
+        {isOperator && (
+          <View className="overflow-hidden rounded-lg border border-border bg-card">
+            <Row
+              icon={Truck}
+              label="Vehículos que carga"
+              detail={
+                vehicleTypes && vehicleTypeLabels(vehicleTypes).join(', ')
+              }
+              trailing={ChevronRight}
+              disabled={deleting}
+              onPress={() => navigation.navigate('VehicleTypes')}
+            />
+          </View>
+        )}
+
         <View className="overflow-hidden rounded-lg border border-border bg-card">
           {!isOperator && (
             <Row
@@ -236,6 +271,10 @@ export default function AccountScreen() {
         </Text>
       </ScrollView>
 
+      <Toast
+        message={notice}
+        onDismiss={() => operatorStore.setState({ notice: null })}
+      />
       <AlertDialog
         visible={dialog === 'logout'}
         title="¿Cerrar sesión?"

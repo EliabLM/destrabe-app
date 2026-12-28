@@ -20,7 +20,8 @@ import {
   parseAmount,
 } from '../lib/quoteAmount';
 import { serviceTypeLabel } from '../lib/status';
-import { nextStep } from '../lib/userMessage';
+import { vehicleOption } from '../lib/vehicle';
+import { errorCode, nextStep } from '../lib/userMessage';
 import type { ServiceItem } from '../stores/servicesStore';
 import { Alert } from './ui/alert';
 import { AlertDialog } from './ui/alert-dialog';
@@ -102,6 +103,7 @@ interface QuoteSheetProps {
   onClose: () => void;
   onSent: (replaced: boolean) => void;
   onGoToAvailability: () => void;
+  onGoToVehicles: () => void;
 }
 
 export function QuoteSheet({
@@ -109,6 +111,7 @@ export function QuoteSheet({
   onClose,
   onSent,
   onGoToAvailability,
+  onGoToVehicles,
 }: QuoteSheetProps) {
   const [amount, setAmount] = useState('');
   const [minutes, setMinutes] = useState('');
@@ -117,6 +120,7 @@ export function QuoteSheet({
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [notAvailable, setNotAvailable] = useState(false);
+  const [notCarried, setNotCarried] = useState(false);
   const sending = useRef(false);
 
   const value = parseAmount(amount);
@@ -144,7 +148,9 @@ export function QuoteSheet({
       onSent(replaced);
     } catch (err: unknown) {
       if (isOperatorNotAvailable(err)) setNotAvailable(true);
-      else setFailure(nextStep(err));
+      else if (errorCode(err) === 'VEHICLE_TYPE_NOT_CARRIED') {
+        setNotCarried(true);
+      } else setFailure(nextStep(err));
       sending.current = false;
       setSubmitting(false);
     }
@@ -153,7 +159,7 @@ export function QuoteSheet({
   return (
     <>
       <Sheet
-        visible={!notAvailable}
+        visible={!notAvailable && !notCarried}
         title="Cotizar servicio"
         onClose={onClose}
         dismissible={!submitting}
@@ -232,6 +238,25 @@ export function QuoteSheet({
         onConfirm={onGoToAvailability}
         cancelLabel="Ahora no"
         onCancel={() => setNotAvailable(false)}
+      />
+      <AlertDialog
+        visible={notCarried}
+        title="No carga este tipo de vehículo"
+        description={
+          <>
+            Esta solicitud es de{' '}
+            <Text className="font-semibold">
+              {vehicleOption(service.vehicleType)?.label ?? 'un tipo'}
+            </Text>{' '}
+            y no está en sus vehículos que carga. Si ya puede cargarlo, cámbielo
+            en Cuenta y vuelva a cotizar.
+          </>
+        }
+        confirmLabel="Ir a vehículos que carga"
+        confirmVariant="asfalto"
+        onConfirm={onGoToVehicles}
+        cancelLabel="Volver"
+        onCancel={() => setNotCarried(false)}
       />
     </>
   );

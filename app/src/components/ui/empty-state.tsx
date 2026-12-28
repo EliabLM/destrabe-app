@@ -18,7 +18,7 @@ interface EmptyStateProps {
   icon: LucideIcon;
   tone?: keyof typeof TONES;
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   actionLabel?: string;
   onAction?: () => void;
   actionVariant?: React.ComponentProps<typeof Button>['variant'];

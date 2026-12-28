@@ -1,8 +1,10 @@
+import type { VehicleType } from '@destrabe/shared';
 import { api } from './api';
 
 export interface CreateOperatorProfileInput {
   truckType: string;
   licensePlate: string;
+  vehicleTypes: VehicleType[];
   photoUrl?: string;
   available?: boolean;
   lastLatitude?: number;

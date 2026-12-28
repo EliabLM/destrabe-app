@@ -2,10 +2,12 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AccountScreen from '../screens/AccountScreen';
 import RefundsScreen from '../screens/RefundsScreen';
+import VehicleTypesScreen from '../screens/operator/VehicleTypesScreen';
 
 export type OperatorAccountStackParamList = {
   Account: undefined;
   Refunds: undefined;
+  VehicleTypes: undefined;
 };
 
 const Stack = createNativeStackNavigator<OperatorAccountStackParamList>();
@@ -22,6 +24,11 @@ export function OperatorAccountStack() {
         name="Refunds"
         component={RefundsScreen}
         options={{ title: 'Mis devoluciones' }}
+      />
+      <Stack.Screen
+        name="VehicleTypes"
+        component={VehicleTypesScreen}
+        options={{ title: 'Vehículos que carga' }}
       />
     </Stack.Navigator>
   );

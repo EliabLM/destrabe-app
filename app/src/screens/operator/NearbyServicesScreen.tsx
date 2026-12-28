@@ -18,7 +18,10 @@ import { EmptyState } from '../../components/ui/empty-state';
 import { SkeletonCard } from '../../components/ui/skeleton';
 import { Text } from '../../components/ui/text';
 import { Toast } from '../../components/ui/toast';
+import { getMe } from '../../lib/apiMe';
 import { getNearbyServices } from '../../lib/apiServices';
+import { vehicleTypeLabels } from '../../lib/vehicle';
+import { operatorStore } from '../../stores/operatorStore';
 import { formatAgo, formatDistance } from '../../lib/format';
 import { distanceKm } from '../../lib/location';
 import { quoteSuccessMessage, WITHDRAWN_MESSAGE } from '../../lib/quoteAmount';
@@ -26,6 +29,7 @@ import { quoteCountLabel } from '../../lib/quoteCount';
 import { nextStep, toUserMessage } from '../../lib/userMessage';
 import type { OperatorTabParamList } from '../../navigation/OperatorTabs';
 import type { ServiceItem } from '../../stores/servicesStore';
+import type { VehicleType } from '@destrabe/shared';
 
 const RADIUS_KM = 5;
 const POLL_MS = 10_000;
@@ -34,6 +38,27 @@ type Point = { lat: number; lng: number };
 type Nav = BottomTabNavigationProp<OperatorTabParamList, 'Cercanos'>;
 
 const pointKey = ({ lat, lng }: Point) => `${lat},${lng}`;
+
+function carriedDescription(types: VehicleType[] | null) {
+  const labels = types ? vehicleTypeLabels(types) : [];
+  if (labels.length === 0) {
+    return 'Le mostramos las solicitudes nuevas apenas aparezcan.';
+  }
+  const last = labels.at(-1)!;
+  const rest = labels.slice(0, -1);
+  return (
+    <>
+      Le llegan las de:{' '}
+      {rest.map((label, i) => (
+        <React.Fragment key={label}>
+          <Text className="font-semibold">{label}</Text>
+          {i < rest.length - 1 ? ', ' : ' y '}
+        </React.Fragment>
+      ))}
+      <Text className="font-semibold">{last}</Text>, a {RADIUS_KM} km o menos.
+    </>
+  );
+}
 
 export default function NearbyServicesScreen() {
   const nav = useNavigation<Nav>();
@@ -45,6 +70,7 @@ export default function NearbyServicesScreen() {
   const [sent, setSent] = useState<{ title: string; text: string } | null>(
     null,
   );
+  const vehicleTypes = operatorStore((s) => s.vehicleTypes);
   const chosen = useRef('');
   const running = useRef(new Map<string, Promise<void>>());
 
@@ -80,6 +106,22 @@ export default function NearbyServicesScreen() {
     if (!origin) return;
     const current = running.current.get(pointKey(origin)) ?? Promise.resolve();
     void current.then(fetchNearby);
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      getMe()
+        .then(({ operatorProfile }) => {
+          const types = operatorProfile?.vehicleTypes;
+          if (types) operatorStore.setState({ vehicleTypes: types });
+        })
+        .catch(() => {});
+    }, []),
+  );
+
+  const goToVehicles = () => {
+    setSelected(null);
+    nav.navigate('Cuenta', { screen: 'VehicleTypes' });
   };
 
   useFocusEffect(
@@ -143,8 +185,11 @@ export default function NearbyServicesScreen() {
       return (
         <EmptyState
           icon={Inbox}
-          title="No hay servicios cerca por ahora"
-          description="Le mostramos las solicitudes nuevas apenas aparezcan."
+          title="No hay solicitudes cerca"
+          description={carriedDescription(vehicleTypes)}
+          actionLabel="Cambiar vehículos que carga"
+          actionVariant="outline"
+          onAction={goToVehicles}
         />
       );
     }
@@ -216,6 +261,7 @@ export default function NearbyServicesScreen() {
             setSelected(null);
             nav.navigate('Disponible');
           }}
+          onGoToVehicles={goToVehicles}
         />
       )}
 

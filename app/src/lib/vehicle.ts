@@ -79,3 +79,23 @@ export function vehicleMissing(draft: VehicleDraft): VehicleMissing {
         : null;
   return { type, description, summary };
 }
+
+export function sortedVehicleTypes(
+  types: readonly VehicleType[],
+): VehicleType[] {
+  return VEHICLE_OPTIONS.map((option) => option.value).filter((value) =>
+    types.includes(value),
+  );
+}
+
+export function vehicleTypeLabels(types: readonly VehicleType[]): string[] {
+  return sortedVehicleTypes(types).map((type) => vehicleOption(type)!.label);
+}
+
+export const NO_VEHICLE_TYPES = 'Marque al menos un tipo de vehículo.';
+
+export function vehicleTypesSaved(count: number): string {
+  return count === 1
+    ? 'Listo. Recibirá solicitudes de 1 tipo de vehículo.'
+    : `Listo. Recibirá solicitudes de ${count} tipos de vehículo.`;
+}

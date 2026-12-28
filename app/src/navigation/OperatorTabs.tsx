@@ -1,17 +1,21 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import { List, Power, Truck, User } from 'lucide-react-native';
 import { TabBar } from '../components/TabBar';
 import AvailableToggleScreen from '../screens/operator/AvailableToggleScreen';
 import NearbyServicesScreen from '../screens/operator/NearbyServicesScreen';
 import ActiveServiceScreen from '../screens/operator/ActiveServiceScreen';
-import { OperatorAccountStack } from './OperatorAccountStack';
+import {
+  OperatorAccountStack,
+  type OperatorAccountStackParamList,
+} from './OperatorAccountStack';
 
 export type OperatorTabParamList = {
   Disponible: undefined;
   Cercanos: { withdrawn?: boolean } | undefined;
   Activo: undefined;
-  Cuenta: undefined;
+  Cuenta: NavigatorScreenParams<OperatorAccountStackParamList> | undefined;
 };
 
 const ICONS = {
