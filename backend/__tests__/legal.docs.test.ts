@@ -81,8 +81,8 @@ describe('textos legales (REQ-LEG-001, REQ-LEG-002)', () => {
     );
   });
 
-  it('la versión vigente es la de las reglas de cancelación (REQ-LEG-257)', () => {
-    expect(TERMS_VERSION).toBe('2026-12-26');
+  it('la versión vigente es la del aviso con fotos y vehículo (REQ-LEG-299)', () => {
+    expect(TERMS_VERSION).toBe('2026-12-28');
   });
 
   it.each(['privacidad', 'terminos'] as const)(
@@ -120,6 +120,45 @@ describe('textos legales (REQ-LEG-001, REQ-LEG-002)', () => {
       expect(doc(slug)).toContain('> Borrador para revisión de Eliab.');
     },
   );
+});
+
+describe('fotos y vehículo en el aviso de privacidad (REQ-LEG-298)', () => {
+  const text = () => doc('privacidad').replace(/\s+/g, ' ');
+
+  it('dice qué ven los operadores cercanos antes del pago', () => {
+    expect(text()).toContain(
+      'los operadores cercanos que cargan ese tipo de vehículo ven las fotos de la solicitud, el vehículo y los puntos de origen y destino aproximados, a unos 110 metros',
+    );
+    expect(text()).toContain('No ven direcciones, nombre ni teléfono');
+  });
+
+  it('dice el plazo de 90 días y el borrado con la cuenta', () => {
+    expect(text()).toContain(
+      'se borran 90 días después de que el servicio termina, se cancela o vence, y al eliminar su cuenta',
+    );
+  });
+
+  it('nombra los puntos de referencia', () => {
+    expect(text()).toContain('puntos de referencia');
+  });
+
+  it('explica la foto de la grúa', () => {
+    expect(text()).toContain('foto de su grúa');
+    expect(text()).toContain('cotización o un servicio de ese operador');
+  });
+
+  it('menciona el almacenamiento de archivos entre los proveedores', () => {
+    const [, section] = doc('privacidad').split(
+      /^## \d+\. Encargados y transferencias$/m,
+    );
+    expect((section ?? '').split(/^## /m)[0]).toContain(
+      'almacenamiento de archivos',
+    );
+  });
+
+  it('sigue de usted', () => {
+    expect(text()).not.toMatch(/\b(tu|tus|tienes|puedes|tú)\b/i);
+  });
 });
 
 describe('cancelaciones y devoluciones en los términos', () => {
