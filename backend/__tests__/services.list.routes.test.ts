@@ -27,6 +27,8 @@ const row = (id: string, createdAt = '2026-11-15T12:00:00.000Z') => ({
   destLng: null,
   description: null,
   photoUrl: null,
+  vehicleType: 'CAR',
+  vehicleDescription: 'Chevrolet Spark',
   expiresAt: new Date('2026-11-16'),
   createdAt: new Date(createdAt),
   payment: null,

@@ -34,6 +34,8 @@ describe('listOperatorServices', () => {
     destLng: null,
     destAddress: null,
     description: null,
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     createdAt: '2026-12-06T10:00:00.000Z',
     client: { name: 'Ana', phoneNumber: '+573001112233' },
     payment: { status: 'CONFIRMED', amount: 50000 },

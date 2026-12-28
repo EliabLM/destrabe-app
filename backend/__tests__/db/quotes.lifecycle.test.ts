@@ -102,6 +102,8 @@ async function authenticateOperatorWithProfile(phone: string) {
 async function createPendingService(phone: string) {
   const client = await authenticateAs(phone, UserRole.CLIENT);
   const res = await client.post('/services').send({
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     type: ServiceType.BREAKDOWN,
     originLat: 4.65,
     originLng: -74.1,

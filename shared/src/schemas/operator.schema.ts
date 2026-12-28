@@ -12,6 +12,7 @@ import {
   listServicesQuerySchema,
   serviceStatusSchema,
   serviceTypeSchema,
+  vehicleTypeSchema,
 } from './service.schema';
 
 export const licensePlateSchema = z
@@ -77,6 +78,8 @@ export const operatorServiceItemSchema = z
     destLng: z.number().nullable(),
     destAddress: z.string().nullable(),
     description: z.string().nullable(),
+    vehicleType: vehicleTypeSchema.nullable(),
+    vehicleDescription: z.string().nullable(),
     createdAt: z.string().datetime(),
     client: z
       .object({

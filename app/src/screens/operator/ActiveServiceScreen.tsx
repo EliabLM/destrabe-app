@@ -41,6 +41,7 @@ import { canCompleteService } from '../../lib/paymentFlow';
 import { formatMobile, mobileDigits } from '../../lib/phone';
 import { secureStorage } from '../../lib/secureStorage';
 import { serviceTypeLabel } from '../../lib/status';
+import { vehicleLabel } from '../../lib/vehicle';
 import { useCountdown } from '../../lib/useCountdown';
 import { usePolling } from '../../lib/usePolling';
 import {
@@ -135,10 +136,18 @@ function Countdown({ dueAt }: { dueAt: string }) {
 
 function Job({ service }: { service: Active['service'] }) {
   const type = serviceTypeLabel(service.type);
-  return service.description ? (
-    <Row label={type} values={[service.description]} />
-  ) : (
-    <Row label="Tipo" values={[type]} />
+  return (
+    <>
+      <Row
+        label="Vehículo"
+        values={[vehicleLabel(service.vehicleType, service.vehicleDescription)]}
+      />
+      {service.description ? (
+        <Row label={type} values={[service.description]} />
+      ) : (
+        <Row label="Tipo" values={[type]} />
+      )}
+    </>
   );
 }
 

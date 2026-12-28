@@ -156,6 +156,8 @@ operatorRouter.get(
           destLng: true,
           destAddress: true,
           description: true,
+          vehicleType: true,
+          vehicleDescription: true,
           createdAt: true,
           client: {
             select: { user: { select: { name: true, phoneNumber: true } } },

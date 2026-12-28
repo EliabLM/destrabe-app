@@ -17,6 +17,14 @@ enum ServiceType {
   TRANSFER
 }
 
+enum VehicleType {
+  MOTORCYCLE
+  CAR
+  PICKUP_SUV
+  VAN
+  TRUCK_BUS
+}
+
 enum ServiceStatus {
   PENDING
   QUOTED
@@ -107,6 +115,9 @@ model Service {
   status      ServiceStatus @default(PENDING)
   description String?
   photoUrl    String?
+
+  vehicleType        VehicleType?
+  vehicleDescription String?
 
   originLat     Float
   originLng     Float

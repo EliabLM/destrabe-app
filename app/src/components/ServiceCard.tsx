@@ -10,6 +10,11 @@ import {
 import type { ServiceItem } from '../stores/servicesStore';
 import { formatDate } from '../lib/format';
 import { serviceTypeLabel } from '../lib/status';
+import {
+  VEHICLE_UNSPECIFIED_ICON,
+  vehicleLabel,
+  vehicleOption,
+} from '../lib/vehicle';
 import { Card } from './ui/card';
 import { Icon } from './ui/icon';
 import { StatusBadge } from './ui/status-badge';
@@ -18,7 +23,14 @@ import { Text } from './ui/text';
 interface ServiceCardProps {
   service: Pick<
     ServiceItem,
-    'type' | 'status' | 'originLat' | 'originLng' | 'description' | 'createdAt'
+    | 'type'
+    | 'status'
+    | 'originLat'
+    | 'originLng'
+    | 'description'
+    | 'createdAt'
+    | 'vehicleType'
+    | 'vehicleDescription'
   >;
   onPress?: () => void;
   showLocation?: boolean;
@@ -53,6 +65,12 @@ export function ServiceCard({
         </Text>
         <StatusBadge status={service.status} />
       </View>
+      <Meta
+        icon={
+          vehicleOption(service.vehicleType)?.icon ?? VEHICLE_UNSPECIFIED_ICON
+        }
+        text={vehicleLabel(service.vehicleType, service.vehicleDescription)}
+      />
       {service.description ? (
         <Text
           numberOfLines={full ? undefined : 2}

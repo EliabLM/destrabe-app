@@ -15,6 +15,8 @@ describe('app — validación con los esquemas compartidos', () => {
     originLng: -74.1,
     destLat: 4.7,
     destLng: -74.05,
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
   };
 
   it('null si el payload es válido', () => {

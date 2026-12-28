@@ -133,6 +133,8 @@ async function operator() {
 
 async function createService(client: Agent): Promise<string> {
   const res = await client.post('/services').send({
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     type: ServiceType.BREAKDOWN,
     originLat: 10.391049,
     originLng: -75.479426,

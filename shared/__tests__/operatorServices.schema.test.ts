@@ -39,6 +39,8 @@ describe('GET /api/operator/services contract', () => {
       destLng: null,
       destAddress: null,
       description: null,
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       createdAt: '2026-11-14T00:00:00.000Z',
       client: { name: 'Ana', phoneNumber: '+573000000001' },
       payment: { status: 'PENDING', amount: 120000 },

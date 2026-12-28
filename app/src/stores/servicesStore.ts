@@ -11,6 +11,8 @@ export interface ServiceItem {
   destLng?: number | null;
   description?: string | null;
   photoUrl?: string | null;
+  vehicleType?: string | null;
+  vehicleDescription?: string | null;
   expiresAt?: string;
   acceptedQuoteId?: string | null;
   quoteCount?: number | null;

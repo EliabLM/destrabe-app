@@ -60,6 +60,8 @@ function svc(overrides: Record<string, unknown> = {}) {
     status: 'PENDING',
     description: 'Llanta pinchada',
     photoUrl: 'https://example.com/foto.jpg',
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     originLat: 10.391049,
     originLng: -75.479426,
     originAddress: 'Calle 1',
@@ -132,6 +134,8 @@ describe('serviceAccess helpers', () => {
         'status',
         'type',
         'updatedAt',
+        'vehicleDescription',
+        'vehicleType',
       ].sort(),
     );
     expect(preview.photos).toEqual([{ id: 'foto-1' }]);

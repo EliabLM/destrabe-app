@@ -112,6 +112,8 @@ async function createAcceptedService(
   const operator = await authenticateOperatorWithProfile(operatorPhone);
 
   const createRes = await client.post('/services').send({
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     type: ServiceType.BREAKDOWN,
     originLat: 4.65,
     originLng: -74.1,

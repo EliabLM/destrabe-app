@@ -104,6 +104,8 @@ const PHOTO = 'https://example.com/foto.jpg';
 
 async function createService(client: Agent) {
   const res = await client.post('/services').send({
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     type: ServiceType.BREAKDOWN,
     originLat: ORIGIN.lat,
     originLng: ORIGIN.lng,

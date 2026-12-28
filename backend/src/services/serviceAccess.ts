@@ -56,6 +56,8 @@ export interface ServicePreviewSource {
   type: string;
   status: string;
   description: string | null;
+  vehicleType: string | null;
+  vehicleDescription: string | null;
   originLat: number;
   originLng: number;
   destLat: number | null;
@@ -74,6 +76,8 @@ export function toOperatorPreview(
     type: service.type,
     status: service.status,
     description: service.description,
+    vehicleType: service.vehicleType,
+    vehicleDescription: service.vehicleDescription,
     originLat: roundCoord(service.originLat),
     originLng: roundCoord(service.originLng),
     destLat: roundCoord(service.destLat),
@@ -115,6 +119,8 @@ export function toOperatorCancelledView(
 
 export interface OperatorListSource {
   status: string;
+  vehicleType: string | null;
+  vehicleDescription: string | null;
   originLat: number;
   originLng: number;
   originAddress: string | null;

@@ -23,6 +23,8 @@ describe('POST /services — Colombia (DCC-21)', () => {
       originLng: -75.479,
       destLat: 10.4,
       destLng: -75.5,
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
     });
     expect(next).toHaveBeenCalled();
     expect(res.status).not.toHaveBeenCalled();

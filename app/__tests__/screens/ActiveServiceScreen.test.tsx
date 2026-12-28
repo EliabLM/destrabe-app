@@ -36,6 +36,8 @@ const active = (status: string): Reply => [
         destLng: -75.48,
         destAddress: 'Taller El Bosque',
         description: 'No prende',
+        vehicleType: 'MOTORCYCLE',
+        vehicleDescription: 'Yamaha NMAX',
         createdAt: '2026-12-07T10:00:00.000Z',
         client: { name: 'Ana Ruiz', phoneNumber: '+573001112233' },
         payment: { status, amount: 95000 },
@@ -70,6 +72,8 @@ const waitingItem = {
   destLng: null,
   destAddress: null,
   description: 'Carro varado',
+  vehicleType: 'CAR',
+  vehicleDescription: 'Chevrolet Spark',
   createdAt: '2026-12-25T20:40:00.000Z',
   client: { name: null, phoneNumber: null },
   payment: { status: 'PENDING', amount: 95000 },
@@ -103,9 +107,22 @@ describe('Servicio activo', () => {
     featuresStore.setState({ features: ['serviciosOperador'] });
   });
 
+  it('muestra el vehículo antes y después del pago', async () => {
+    api('PENDING', {
+      [LIST]: [200, { items: [waitingItem], nextCursor: null }],
+      'GET /services/s2': [200, { id: 's2', status: 'AWAITING_PAYMENT' }],
+    });
+    await open();
+
+    expect(
+      await screen.findByText('Automóvil · Chevrolet Spark'),
+    ).toBeVisible();
+  });
+
   it('muestra cliente, lugar, pago y lo que recibe', async () => {
     api();
     await open();
+    expect(await screen.findByText('Moto · Yamaha NMAX')).toBeVisible();
 
     expect(await screen.findByText('Ana Ruiz')).toBeVisible();
     expect(screen.getByText('300 111 2233')).toBeVisible();

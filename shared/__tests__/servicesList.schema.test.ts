@@ -42,6 +42,8 @@ describe('GET /services contract', () => {
       destLng: null,
       description: null,
       photoUrl: null,
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       expiresAt: '2026-11-15T00:00:00.000Z',
       createdAt: '2026-11-14T00:00:00.000Z',
       paymentDueAt: null,

@@ -46,6 +46,8 @@ const ACTIVE = {
       destLng: null,
       destAddress: null,
       description: 'Servicio s1',
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       createdAt: '2026-12-07T10:00:00.000Z',
       client: { name: 'Ana Ruiz', phoneNumber: '+573001112233' },
       payment: { status: 'CONFIRMED', amount: 95000 },
