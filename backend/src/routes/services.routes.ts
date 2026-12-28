@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ServiceStatus, ServiceType, UserRole } from '@destrabe/shared';
+import { ServiceStatus, ServiceType, UserRole, VehicleType } from '@destrabe/shared';
 import type { ServiceStatus as ServiceStatusEnum } from '@destrabe/shared';
 import { requireAuth, requireRole, AuthedRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
@@ -86,6 +86,8 @@ servicesRouter.post(
         destLng: number;
         description?: string;
         photoUrl?: string;
+        vehicleType: VehicleType;
+        vehicleDescription: string;
       };
 
       const service = await prisma.$transaction(async (tx) => {
@@ -110,6 +112,8 @@ servicesRouter.post(
             destLng: data.destLng,
             description: data.description ?? null,
             photoUrl: data.photoUrl ?? null,
+            vehicleType: data.vehicleType,
+            vehicleDescription: data.vehicleDescription,
             status: ServiceStatus.PENDING,
             expiresAt,
           },
@@ -123,6 +127,8 @@ servicesRouter.post(
         type: service.type,
         originLat: service.originLat,
         originLng: service.originLng,
+        vehicleType: service.vehicleType,
+        vehicleDescription: service.vehicleDescription,
       });
     } catch (err) {
       next(err);
@@ -170,6 +176,8 @@ servicesRouter.get(
           destLng: true,
           description: true,
           photoUrl: true,
+          vehicleType: true,
+          vehicleDescription: true,
           expiresAt: true,
           createdAt: true,
           payment: { select: { dueAt: true } },
@@ -225,6 +233,8 @@ servicesRouter.get(
           destLng: number | null;
           description: string | null;
           photoUrl: string | null;
+          vehicleType: string | null;
+          vehicleDescription: string | null;
           expiresAt: Date;
           createdAt: Date;
           updatedAt: Date;
@@ -235,6 +245,7 @@ servicesRouter.get(
         SELECT
           s.id, s.type, s.status, s."originLat", s."originLng",
           s."destLat", s."destLng", s.description, s."photoUrl",
+          s."vehicleType", s."vehicleDescription",
           s."expiresAt", s."createdAt", s."updatedAt",
           (SELECT COUNT(*)::int FROM "Quote" q WHERE q."serviceId" = s.id)
             AS "quoteCount",

@@ -142,6 +142,8 @@ async function actors(): Promise<Actors> {
 
 async function createService(client: Agent): Promise<string> {
   const res = await client.post('/services').send({
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     type: ServiceType.BREAKDOWN,
     originLat: 4.65,
     originLng: -74.1,

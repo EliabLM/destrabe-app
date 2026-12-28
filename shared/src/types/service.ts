@@ -12,6 +12,14 @@ export enum ServiceType {
   TRANSFER = 'TRANSFER',
 }
 
+export enum VehicleType {
+  MOTORCYCLE = 'MOTORCYCLE',
+  CAR = 'CAR',
+  PICKUP_SUV = 'PICKUP_SUV',
+  VAN = 'VAN',
+  TRUCK_BUS = 'TRUCK_BUS',
+}
+
 export type {
   CreateServiceInput,
   NearbyServicesQuery,

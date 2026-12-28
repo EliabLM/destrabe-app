@@ -57,17 +57,23 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  setFeatureFlagStore(configFlagStore({ serviciosOperador: { mode: 'all' } }));
   await truncateAll();
   capturedSendOtps.length = 0;
   sendOtpMock.mockClear();
 });
 
 afterAll(async () => {
+  setFeatureFlagStore(configFlagStore({}));
   await truncateAll();
   await prisma.$disconnect();
 });
 
 import { createApp } from '../../src/app';
+import {
+  configFlagStore,
+  setFeatureFlagStore,
+} from '../../src/lib/featureFlags';
 import { settleSimulatedPayment } from '../../src/services/paymentSettlement';
 
 type Agent = ReturnType<typeof request.agent>;
@@ -138,11 +144,12 @@ describe('POST /services — vehículo', () => {
 
   it('guarda el tipo y la marca y línea recortada', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
-    const res = await client
-      .post('/services')
-      .send(
-        body({ vehicleType: 'MOTORCYCLE', vehicleDescription: ' Yamaha NMAX ' }),
-      );
+    const res = await client.post('/services').send(
+      body({
+        vehicleType: 'MOTORCYCLE',
+        vehicleDescription: ' Yamaha NMAX ',
+      }),
+    );
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       vehicleType: 'MOTORCYCLE',

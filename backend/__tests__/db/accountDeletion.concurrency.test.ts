@@ -185,6 +185,8 @@ const createRequest = () =>
       destLat: 4.7,
       destLng: -74.05,
       description: 'Llanta pinchada',
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
     })
     .then((res) => res);
 

@@ -17,6 +17,8 @@ const service = (p: { lat: number; lng: number }) => ({
   originLng: p.lng,
   destLat: 10.4,
   destLng: -75.5,
+  vehicleType: 'CAR',
+  vehicleDescription: 'Chevrolet Spark',
 });
 
 describe('REQ-CO-001: rectángulo de Colombia', () => {

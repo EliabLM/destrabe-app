@@ -236,6 +236,8 @@ describe('DCC-07 — /services/nearby con varias ofertas', () => {
     const a = await operatorWithProfile(OPERATOR_A_PHONE);
     const b = await operatorWithProfile(OPERATOR_B_PHONE);
     const created = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: ORIGIN.lat,
       originLng: ORIGIN.lng,

@@ -113,6 +113,8 @@ async function createAcceptedService(
   const operator = await authenticateOperatorWithProfile(operatorPhone);
 
   const createRes = await client.post('/services').send({
+    vehicleType: 'CAR',
+    vehicleDescription: 'Chevrolet Spark',
     type: ServiceType.BREAKDOWN,
     originLat: 4.65,
     originLng: -74.1,
@@ -427,6 +429,8 @@ describe('PATCH /services/:id/status — payment guard (service-lifecycle REQ-00
   it('CLIENT cancela PENDING sin payment guard (no afectado)', async () => {
     const clientAgent = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const createRes = await clientAgent.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: 4.65,
       originLng: -74.1,

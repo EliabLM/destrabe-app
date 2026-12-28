@@ -189,6 +189,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
 
     const res = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -215,6 +217,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
 
   it('401 sin autenticación', async () => {
     const res = await request(createApp()).post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -227,6 +231,8 @@ describe('POST /services (REQ-002) — CLIENT crea servicio PENDING', () => {
   it('403 si el rol no es CLIENT', async () => {
     const operator = await authenticateAs(OPERATOR_PHONE, UserRole.OPERATOR);
     const res = await operator.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -241,6 +247,8 @@ describe('GET /services/:id (REQ-004) — visibilidad por rol', () => {
   it('dueño (CLIENT) ve datos completos incluido client', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const postRes = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -260,6 +268,8 @@ describe('GET /services/:id (REQ-004) — visibilidad por rol', () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const operator = await authenticateAs(OPERATOR_PHONE, UserRole.OPERATOR);
     const postRes = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -279,6 +289,8 @@ describe('GET /services/:id (REQ-004) — visibilidad por rol', () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const client2 = await authenticateAs(CLIENT2_PHONE, UserRole.CLIENT);
     const postRes = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -302,6 +314,8 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
   it('dueño (CLIENT) PENDING → CANCELLED → 200', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const postRes = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -324,6 +338,8 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
   it('transición ilegal (PENDING → COMPLETED por CLIENT) → 409 INVALID_TRANSITION', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const postRes = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
@@ -343,6 +359,8 @@ describe('PATCH /services/:id/status (REQ-005) — FSM transitions', () => {
   it('dueño no activa por PATCH su servicio QUOTED → 409 y nada cambia', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const postRes = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,

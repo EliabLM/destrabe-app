@@ -105,6 +105,8 @@ describe('POST /services — coordenadas', () => {
   it('400 VALIDATION_ERROR con originLat fuera de rango y no persiste nada', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const res = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: 1000,
       originLng: QUERY.lng,
@@ -121,6 +123,8 @@ describe('POST /services — coordenadas', () => {
   it('400 con photoUrl http', async () => {
     const client = await authenticateAs(CLIENT_PHONE, UserRole.CLIENT);
     const res = await client.post('/services').send({
+      vehicleType: 'CAR',
+      vehicleDescription: 'Chevrolet Spark',
       type: ServiceType.BREAKDOWN,
       originLat: QUERY.lat,
       originLng: QUERY.lng,
