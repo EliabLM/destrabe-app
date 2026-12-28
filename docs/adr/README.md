@@ -55,6 +55,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | `app`: contacto                 | [ADR-059](./ADR-059-contacto-por-whatsapp.md)           | "Escribir a Destrabe" abre WhatsApp con un número configurado       |
 | Servicios: vista previa         | [ADR-063](./ADR-063-fotos-antes-de-cotizar.md)          | Fotos, vehículo y kilómetros antes de cotizar (#284)                |
 | Fotos                           | [ADR-064](./ADR-064-fotos-en-bucket-privado.md)         | Bucket privado, entregadas por la API y borradas a los 90 días      |
+| Fotos de la grúa                | [ADR-064](./ADR-064-fotos-en-bucket-privado.md)         | Carpeta propia, `photoKey` y quién la ve (#296)                     |
 | `app`: fotos                    | [ADR-064](./ADR-064-fotos-en-bucket-privado.md)         | Se reducen en el teléfono y suben después de crear la solicitud     |
 | Servicios: cercanos             | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | El filtro por distancia usa la ubicación que se muestra             |
 | Servicios: vehículos que carga  | [ADR-021](./ADR-021-datos-que-ve-el-operador.md)        | Cercanos, vista previa y fotos solo de los tipos marcados (#291)    |
