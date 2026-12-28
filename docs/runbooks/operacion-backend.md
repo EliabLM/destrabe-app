@@ -65,7 +65,7 @@ Las fotos de las solicitudes van en un bucket privado de OCI compatible con S3 (
 
 Con algunas, el contenedor no arranca y el log nombra las que faltan. Sin ninguna, `GET /api/photos` responde `available: false`, subir responde 503 `PHOTOS_UNAVAILABLE` y las fotos no se muestran; lo demás funciona. `PHOTO_UPLOADS_PER_HOUR` (20 por defecto) limita las subidas de cada usuario.
 
-Si el bucket no responde, subir y ver una foto responden 503 `PHOTO_STORAGE_UNAVAILABLE`. Una línea `photo object left in bucket` es un archivo que no se pudo borrar: no se muestra y lo limpia #294.
+Si el bucket no responde, subir y ver una foto responden 503 `PHOTO_STORAGE_UNAVAILABLE`, a más tardar a los 20 s. Una línea `photo object left in bucket` es un archivo que no se pudo borrar: no se muestra y lo limpia #294.
 
 ## Errores
 

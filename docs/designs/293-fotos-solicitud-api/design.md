@@ -10,14 +10,14 @@
 
 ## D2 — Bucket
 
-- `lib/photoStorage.ts`: `photoStorageFromEnv(env)` devuelve `null` sin bucket o un `S3PhotoStorage` con `put`, `get` y `delete`. Usa `@aws-sdk/client-s3` con estilo de ruta (OCI lo exige), como POS. Un error de red o un 5xx se vuelve `PhotoStorageError` (503 `PHOTO_STORAGE_UNAVAILABLE`).
+- `lib/photoStorage.ts`: `photoStorageFromEnv(env)` devuelve `null` sin bucket o un `S3PhotoStorage` con `put`, `get` y `delete`. Usa `@aws-sdk/client-s3` con estilo de ruta (OCI lo exige), como POS. Un error de red o un 5xx se vuelve `PhotoStorageError` (503 `PHOTO_STORAGE_UNAVAILABLE`). Cada operación corta a los 20 s con `abortSignal`, conectar a los 3 s y una pausa en la respuesta, a los 20 s (`requestTimeout` con `throwOnRequestTimeout`).
 - `env.ts` valida las cinco variables `S3_*`: todas o ninguna.
 - `createApp({ photoStorage })` la recibe; por defecto la construye desde `env`. Las rutas la leen de `app.locals`. Las pruebas pasan un `S3PhotoStorage` real que apunta a un bucket falso en `node:http`: solo se reemplaza la red.
 - Clave: `service-photos/<serviceId>/<photoId>.jpg`.
 
 ## D3 — Imagen
 
-`lib/photoImage.ts` con `sharp` (binarios para `linux-arm64`, la imagen Docker): detecta el tipo por los primeros bytes, limita a 24 megapíxeles, gira según EXIF, reduce a 1600 px y codifica JPEG calidad 80. `sharp` no copia los metadatos salvo que se le pida.
+`lib/photoImage.ts` con `sharp` (binarios para `linux-arm64`, la imagen Docker): detecta el tipo por los primeros bytes, lee solo el encabezado y rechaza más de 64 megapíxeles (413), que admite las cámaras de 48 y 50 MP con `concurrency(1)`, gira según EXIF, reduce a 1600 px y codifica JPEG calidad 80. `sharp` no copia los metadatos salvo que se le pida.
 
 ## D4 — Subir (orden)
 

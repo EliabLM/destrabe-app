@@ -29,6 +29,8 @@ Escenario: dos subidas a la vez con dos fotos guardadas
 
 - Se aceptan JPEG, PNG y WebP, según su contenido y no según el encabezado. Otro archivo, o una imagen dañada: 400 `INVALID_IMAGE`.
 - Más de `maxBytes` (5 MB): 413 `PHOTO_TOO_LARGE`.
+- Más de 64 megapíxeles: 413 `PHOTO_TOO_MANY_PIXELS`. Una foto de cámara de celular de 48 o 50 MP se acepta.
+- Un fallo al procesar que no es del archivo (memoria, librería) responde 500 y queda en el log.
 - Se guarda una copia nueva en JPEG, girada según su orientación y de 1600 px como máximo por lado, sin EXIF ni GPS.
 
 ```gherkin
@@ -68,4 +70,5 @@ Cada intento de subida cuenta. Pasado `PHOTO_UPLOADS_PER_HOUR` (20 por defecto) 
 
 - Si el bucket falla al subir, responde 503 `PHOTO_STORAGE_UNAVAILABLE` y no queda registro de la foto.
 - Si falla al entregar, responde 503 con el mismo código.
+- Un bucket que acepta la conexión y no contesta se corta a los 20 s (3 s para conectar) y responde el mismo 503.
 - Si la base rechaza la foto después de subirla (límite o estado), se borra del bucket.
