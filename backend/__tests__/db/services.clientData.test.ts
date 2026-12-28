@@ -156,6 +156,7 @@ describe('#232 — el operador creado por OTP antes del pago', () => {
       id: expect.any(String),
       truckType: 'Grua',
       hasPhoto: false,
+      photoVersion: null,
     });
     expect(JSON.stringify(detail.body)).not.toMatch(
       new RegExp(`${OPERATOR_DIGITS}|ABC123`),

@@ -269,7 +269,12 @@ describe('GET /services/:id/quotes', () => {
         amount: 95000,
         commission: 9500,
         operatorAmount: 85500,
-        operator: { truckType: 'Grúa', rating: 4, hasPhoto: false },
+        operator: {
+          truckType: 'Grúa',
+          rating: 4,
+          hasPhoto: false,
+          photoVersion: null,
+        },
       },
     ]);
 

@@ -244,6 +244,7 @@ describe('GET /services/:id del cliente (#232)', () => {
       id: 'op-a',
       truckType: 'Plataforma',
       hasPhoto: false,
+      photoVersion: null,
     });
     expect(res.body).not.toHaveProperty('assignedOperator');
     expect(JSON.stringify(res.body)).not.toMatch(/Luis|3001230000|ABC123/);
@@ -259,6 +260,7 @@ describe('GET /services/:id del cliente (#232)', () => {
     expect(res.body.operator).toEqual({
       id: 'op-a',
       hasPhoto: false,
+      photoVersion: null,
       name: 'Luis Mora',
       truckType: 'Plataforma',
       phoneNumber: '+573001230000',

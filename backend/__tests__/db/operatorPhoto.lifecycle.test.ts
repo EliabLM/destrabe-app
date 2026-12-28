@@ -210,7 +210,10 @@ describe('subir, cambiar y quitar', () => {
     const op = await operator();
     const res = await putPhoto(op, await jpeg('#3060c0', true));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ hasPhoto: true });
+    expect(res.body).toEqual({
+      hasPhoto: true,
+      photoVersion: expect.any(String),
+    });
 
     expect(objectKeys()).toHaveLength(1);
     expect(objectKeys()[0]).toMatch(/^operator-photos\//);
