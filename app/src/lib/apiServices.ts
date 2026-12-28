@@ -6,8 +6,8 @@ export interface CreateServiceInput {
   type: 'BREAKDOWN' | 'TRANSFER';
   originLat: number;
   originLng: number;
-  destLat?: number;
-  destLng?: number;
+  destLat: number;
+  destLng: number;
   description?: string;
   photoUrl?: string;
 }
