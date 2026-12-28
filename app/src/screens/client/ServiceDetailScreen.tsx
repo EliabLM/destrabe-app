@@ -29,6 +29,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { ClientStackParamList } from '../../navigation/ClientStack';
 import { getService, updateServiceStatus } from '../../lib/apiServices';
+import { deleteServicePhoto } from '../../lib/apiPhotos';
+import { usePhotoConfig } from '../../lib/usePhotoConfig';
+import {
+  pendingPhotosStore,
+  type PendingPhoto,
+} from '../../stores/pendingPhotosStore';
+import { ServicePhotosCard } from '../../components/photos/ServicePhotosCard';
 import {
   listQuotes,
   acceptQuote,
@@ -42,6 +49,10 @@ type Nav = NativeStackNavigationProp<ClientStackParamList, 'ServiceDetail'>;
 type Route = RouteProp<ClientStackParamList, 'ServiceDetail'>;
 
 const POLL_MS = 5_000;
+const NO_PENDING: PendingPhoto[] = [];
+
+const uploadingMessage = (count: number) =>
+  `Solicitud enviada. Subiendo ${count} ${count === 1 ? 'foto' : 'fotos'}…`;
 
 type LoadError = { missing: true } | { missing: false; message: string };
 
@@ -64,7 +75,18 @@ export default function ServiceDetailScreen() {
   const [asking, setAsking] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [cancel, setCancel] = useState<'idle' | 'asking' | 'sending'>('idle');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(() => {
+    const uploading = (
+      pendingPhotosStore.getState().byService[serviceId] ?? NO_PENDING
+    ).filter((photo) => photo.status === 'uploading').length;
+    return uploading > 0 ? uploadingMessage(uploading) : null;
+  });
+  const photoConfig = usePhotoConfig();
+  const pending = pendingPhotosStore(
+    (s) => s.byService[serviceId] ?? NO_PENDING,
+  );
+  const uploaded = pendingPhotosStore((s) => s.uploaded);
+  const [removingPhoto, setRemovingPhoto] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const sent = useRef(0);
   const applied = useRef(0);
@@ -117,6 +139,13 @@ export default function ServiceDetailScreen() {
     return () => clearInterval(id);
   }, [polling, fetchServiceAndQuotes]);
 
+  const firstUpload = useRef(uploaded);
+  useEffect(() => {
+    if (uploaded === firstUpload.current) return;
+    firstUpload.current = uploaded;
+    void fetchServiceAndQuotes();
+  }, [uploaded, fetchServiceAndQuotes]);
+
   const retry = () => {
     setLoadError(null);
     void fetchServiceAndQuotes();
@@ -152,6 +181,23 @@ export default function ServiceDetailScreen() {
       return;
     }
     nav.replace('Payment', { serviceId });
+  };
+
+  const handleRemovePhoto = async () => {
+    const photoId = removingPhoto;
+    setRemovingPhoto(null);
+    if (!photoId) return;
+    setActionError(null);
+    try {
+      await deleteServicePhoto(serviceId, photoId);
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } }).response
+        ?.status;
+      if (status !== 409) {
+        setActionError(toUserMessage(err, 'No pudimos quitar la foto.'));
+      }
+    }
+    await fetchServiceAndQuotes();
   };
 
   const handleCancel = async () => {
@@ -211,6 +257,7 @@ export default function ServiceDetailScreen() {
   const accepted = quotes.find((q) => q.id === service.acceptedQuoteId);
   const listed = accepted ? [accepted] : quotes;
   const reserving = status === 'AWAITING_PAYMENT';
+  const photos = service.photos ?? [];
   const cancellable = open || reserving;
   const unpaid = reserving && payment?.status === 'PENDING';
   const rejected = reserving && payment?.status === 'FAILED';
@@ -280,6 +327,24 @@ export default function ServiceDetailScreen() {
     >
       <ScrollView contentContainerClassName="gap-3.5 p-4">
         <ServiceCard service={service} full />
+
+        {photoConfig && (open || photos.length + pending.length > 0) && (
+          <ServicePhotosCard
+            serviceId={serviceId}
+            photos={photos}
+            pending={pending}
+            editable={open}
+            showFixedNote={reserving}
+            onAdd={(uris) =>
+              pendingPhotosStore.getState().enqueue(serviceId, uris)
+            }
+            onRemove={setRemovingPhoto}
+            onDiscard={(id) =>
+              pendingPhotosStore.getState().discard(serviceId, id)
+            }
+            onRetry={() => pendingPhotosStore.getState().retry(serviceId)}
+          />
+        )}
 
         {refunds}
         {open && payment && !refund && (
@@ -408,6 +473,16 @@ export default function ServiceDetailScreen() {
         loading={cancel === 'sending'}
         onConfirm={handleCancel}
         onCancel={() => setCancel('idle')}
+      />
+      <AlertDialog
+        visible={open && removingPhoto !== null}
+        title="¿Quitar esta foto?"
+        description="Los operadores ya no la verán. Puede agregar otra mientras reciba cotizaciones."
+        confirmLabel="Quitar foto"
+        confirmVariant="destructive-outline"
+        cancelLabel="Volver"
+        onConfirm={() => void handleRemovePhoto()}
+        onCancel={() => setRemovingPhoto(null)}
       />
       <AlertDialog
         visible={status === 'QUOTED' && asking}
