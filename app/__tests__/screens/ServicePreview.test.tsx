@@ -23,6 +23,8 @@ const ROAD = {
   distanceMeters: 4_249,
   distanceKind: 'ROAD',
   description: 'El carro no prende',
+  vehicleType: 'CAR',
+  vehicleDescription: 'Chevrolet Spark',
   createdAt: new Date(Date.now() - 2 * 60_000).toISOString(),
   quoteCount: 0,
 };
@@ -141,7 +143,9 @@ describe('Vista previa antes de cotizar (#292)', () => {
     await openPreview();
 
     await userEvent.press(button('Cotizar'));
-    expect(screen.getByText(/· 4,2 km$/)).toBeVisible();
+    expect(
+      screen.getByText('Avería · Automóvil · Chevrolet Spark · 4,2 km'),
+    ).toBeVisible();
 
     await userEvent.type(screen.getByLabelText('Importe *'), '95000');
     await userEvent.type(
