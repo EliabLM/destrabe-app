@@ -1,0 +1,5 @@
+GET /services/cmy6jcj6s0004wuwgv1ntiotk/photos/9bc428a6-0cd0-422b-b4da-b34c5df2b516 (cliente)
+Estado: 404
+etag: W/"28-fduPBVjM4nLPKefAZ1GsHCRdyH4"
+Enviado: null
+Recibido: {"error":"Not Found","code":"NOT_FOUND"}
