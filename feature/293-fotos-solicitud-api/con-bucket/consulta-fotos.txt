@@ -1,0 +1,7 @@
+select "serviceId", key, "createdAt" from "ServicePhoto" order by "createdAt";
+
+         serviceId         |                                        key                                        |        createdAt        
+---------------------------+-----------------------------------------------------------------------------------+-------------------------
+ cmy6jcj6s0004wuwgv1ntiotk | service-photos/cmy6jcj6s0004wuwgv1ntiotk/0f0fd42e-d5b3-4ee3-a132-1baa6badc08a.jpg | 2026-12-28 00:25:30.328
+ cmy6jcj6s0004wuwgv1ntiotk | service-photos/cmy6jcj6s0004wuwgv1ntiotk/a905ecaa-4c4d-454f-b7c6-af2252da13f7.jpg | 2026-12-28 00:25:30.364
+(2 rows)
