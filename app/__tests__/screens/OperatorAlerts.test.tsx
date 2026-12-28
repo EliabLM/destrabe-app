@@ -193,6 +193,9 @@ describe('Hoja de cotizar', () => {
   async function openSheet() {
     await open('Cercanos');
     await screen.findByText('Servicio s1');
+    await fireEvent.press(
+      screen.getAllByRole('button', { name: 'Cotizar' })[0]!,
+    );
     await press('Cotizar');
     await fireEvent.changeText(screen.getByLabelText('Importe *'), '95000');
     await fireEvent.changeText(

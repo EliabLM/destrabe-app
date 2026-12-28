@@ -107,6 +107,7 @@ async function openSheet() {
   await open();
   await screen.findByText('Servicio s1');
   await userEvent.press(screen.getAllByRole('button', { name: 'Cotizar' })[0]!);
+  await userEvent.press(screen.getByRole('button', { name: 'Cotizar' }));
 }
 
 describe('Servicios cercanos', () => {
@@ -305,6 +306,7 @@ describe('Servicios cercanos con la red lenta', () => {
     await fireEvent.press(
       screen.getAllByRole('button', { name: 'Cotizar' })[0]!,
     );
+    await fireEvent.press(screen.getByRole('button', { name: 'Cotizar' }));
     await fillQuote();
     await wait(0);
     await fireEvent.press(send());
