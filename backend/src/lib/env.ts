@@ -88,6 +88,17 @@ const envSchema = z.object({
     ),
   FEATURE_FLAGS: z.string().optional(),
   PHOTO_UPLOADS_PER_HOUR: z.coerce.number().int().positive().default(20),
+  MAPBOX_ACCESS_TOKEN: z.preprocess(
+    blankAsAbsent,
+    z
+      .string()
+      .trim()
+      .regex(
+        /^(pk|sk)\.\S+$/,
+        'MAPBOX_ACCESS_TOKEN must be a Mapbox token (pk. or sk.)',
+      )
+      .optional(),
+  ),
 });
 
 export const S3_VARIABLES = [
