@@ -183,6 +183,38 @@ describe('Servicios cercanos', () => {
     expect(await screen.findByText('Servicio s1')).toBeVisible();
   });
 
+  it('cambiar los vehículos desde Cercanos vuelve a Cuenta al guardar', async () => {
+    api({
+      'GET /api/me': [
+        200,
+        { operatorProfile: { available: false, vehicleTypes: CARRIED } },
+      ],
+      'GET /services/nearby': [200, []],
+      'PATCH /api/operator/profile': [
+        200,
+        { vehicleTypes: ['CAR', 'PICKUP_SUV', 'VAN'] },
+      ],
+    });
+    await open();
+    await userEvent.press(
+      await screen.findByText('Cambiar vehículos que carga'),
+    );
+    await screen.findByText(EDIT_HINT);
+
+    await userEvent.press(
+      await screen.findByRole('checkbox', { name: 'Van o microbús' }),
+    );
+    await userEvent.press(button('Guardar'));
+
+    expect(
+      await screen.findByText(
+        'Listo. Recibirá solicitudes de 3 tipos de vehículo.',
+      ),
+    ).toBeVisible();
+    expect(button('Cerrar sesión')).toBeVisible();
+    expect(screen.queryByText(EDIT_HINT)).not.toBeOnTheScreen();
+  });
+
   it('si falla una actualización, conserva la lista y avisa', async () => {
     jest.useFakeTimers();
     api();

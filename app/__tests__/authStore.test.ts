@@ -31,7 +31,8 @@ vi.mock('../src/stores/featuresStore', () => ({
   },
 }));
 import { authStore } from '../src/stores/authStore';
-import { UserRole } from '@destrabe/shared';
+import { operatorStore } from '../src/stores/operatorStore';
+import { UserRole, VehicleType } from '@destrabe/shared';
 
 beforeEach(() => {
   storage.token = null;
@@ -152,6 +153,23 @@ describe('ciclo de sesión móvil', () => {
     await expect(authStore.getState().logout()).resolves.toBeUndefined();
     expect(authStore.getState().token).toBeNull();
     expect(storage.token).toBeNull();
+  });
+
+  it('cerrar sesión olvida los vehículos que carga el operador', async () => {
+    await authStore.getState().login('signed-token', {
+      id: 'u1',
+      phone: '+573001112233',
+      role: UserRole.OPERATOR,
+    });
+    operatorStore.setState({ vehicleTypes: [VehicleType.CAR], notice: 'x' });
+    signOutMock.mockResolvedValue(undefined);
+
+    await authStore.getState().logout();
+
+    expect(operatorStore.getState()).toMatchObject({
+      vehicleTypes: null,
+      notice: null,
+    });
   });
 
   it('un error de red no borra la sesión: queda para reintentar', async () => {

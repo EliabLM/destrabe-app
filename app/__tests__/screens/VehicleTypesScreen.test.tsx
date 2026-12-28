@@ -1,10 +1,11 @@
 import React from 'react';
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { UserRole } from '@destrabe/shared';
 import { OperatorTabs } from '../../src/navigation/OperatorTabs';
 import { authStore } from '../../src/stores/authStore';
+import { operatorStore } from '../../src/stores/operatorStore';
 import { fakeApi, type Reply } from '../helpers/fakeApi';
 
 jest.mock('expo-location', () => ({
@@ -117,5 +118,33 @@ describe('Vehículos que carga en Cuenta', () => {
     expect(await screen.findByText(/Revise su internet/)).toBeVisible();
     expect(box('Moto')).toBeChecked();
     expect(box('Automóvil')).toBeChecked();
+  });
+
+  it('el editor toma la lista del servidor, no la que quedó guardada', async () => {
+    operatorStore.setState({ vehicleTypes: ['MOTORCYCLE'] as never });
+    let answer!: () => void;
+    const slow = new Promise<[number, unknown]>((resolve) => {
+      answer = () => resolve(me(['CAR']) as [number, unknown]);
+    });
+    fakeApi({ 'GET /api/me': slow });
+    await render(
+      <NavigationContainer>
+        <OperatorTabs />
+      </NavigationContainer>,
+    );
+    await userEvent.press(screen.getByRole('tab', { name: 'Cuenta' }));
+    await userEvent.press(
+      await screen.findByRole('button', { name: 'Vehículos que carga' }),
+    );
+
+    expect(
+      screen.queryByRole('checkbox', { name: 'Moto' }),
+    ).not.toBeOnTheScreen();
+    await act(async () => answer());
+
+    expect(
+      await screen.findByRole('checkbox', { name: 'Automóvil' }),
+    ).toBeChecked();
+    expect(box('Moto')).not.toBeChecked();
   });
 });
