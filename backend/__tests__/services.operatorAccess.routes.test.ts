@@ -259,6 +259,7 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
     await request(createApp()).get('/services/svc-1');
     expect(m.serviceFindUnique).toHaveBeenCalledWith({
       where: { id: 'svc-1' },
+      omit: { photoUrl: true },
       include: {
         client: true,
         assignedOperator: {

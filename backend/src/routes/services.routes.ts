@@ -92,7 +92,6 @@ servicesRouter.post(
         originReference?: string;
         destReference?: string;
         description?: string;
-        photoUrl?: string;
         vehicleType: VehicleType;
         vehicleDescription: string;
       };
@@ -120,7 +119,6 @@ servicesRouter.post(
             originReference: data.originReference ?? null,
             destReference: data.destReference ?? null,
             description: data.description ?? null,
-            photoUrl: data.photoUrl ?? null,
             vehicleType: data.vehicleType,
             vehicleDescription: data.vehicleDescription,
             status: ServiceStatus.PENDING,
@@ -184,7 +182,6 @@ servicesRouter.get(
           destLat: true,
           destLng: true,
           description: true,
-          photoUrl: true,
           vehicleType: true,
           vehicleDescription: true,
           expiresAt: true,
@@ -241,7 +238,6 @@ servicesRouter.get(
           destLat: number | null;
           destLng: number | null;
           description: string | null;
-          photoUrl: string | null;
           vehicleType: string | null;
           vehicleDescription: string | null;
           expiresAt: Date;
@@ -253,7 +249,7 @@ servicesRouter.get(
       >`
         SELECT
           s.id, s.type, s.status, s."originLat", s."originLng",
-          s."destLat", s."destLng", s.description, s."photoUrl",
+          s."destLat", s."destLng", s.description,
           s."vehicleType", s."vehicleDescription",
           s."expiresAt", s."createdAt", s."updatedAt",
           (SELECT COUNT(*)::int FROM "Quote" q WHERE q."serviceId" = s.id)
@@ -297,6 +293,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
 
     const service = await prisma.service.findUnique({
       where: { id: serviceId },
+      omit: { photoUrl: true },
       include: {
         client: true,
         assignedOperator: {
@@ -585,7 +582,10 @@ servicesRouter.patch(
           }
         });
         return res.json(
-          await prisma.service.findUniqueOrThrow({ where: { id: serviceId } }),
+          await prisma.service.findUniqueOrThrow({
+            where: { id: serviceId },
+            omit: { photoUrl: true },
+          }),
         );
       }
 
@@ -613,7 +613,10 @@ servicesRouter.patch(
       }
 
       res.json(
-        await prisma.service.findUniqueOrThrow({ where: { id: serviceId } }),
+        await prisma.service.findUniqueOrThrow({
+          where: { id: serviceId },
+          omit: { photoUrl: true },
+        }),
       );
     } catch (err) {
       next(err);
