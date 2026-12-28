@@ -229,6 +229,7 @@ servicesRouter.get(
           createdAt: Date;
           updatedAt: Date;
           quoteCount: number;
+          photos: { id: string }[];
         }>
       >`
         SELECT
@@ -236,7 +237,12 @@ servicesRouter.get(
           s."destLat", s."destLng", s.description, s."photoUrl",
           s."expiresAt", s."createdAt", s."updatedAt",
           (SELECT COUNT(*)::int FROM "Quote" q WHERE q."serviceId" = s.id)
-            AS "quoteCount"
+            AS "quoteCount",
+          COALESCE(
+            (SELECT json_agg(json_build_object('id', p.id) ORDER BY p."createdAt", p.id)
+             FROM "ServicePhoto" p WHERE p."serviceId" = s.id),
+            '[]'::json
+          ) AS photos
         FROM "Service" s
         WHERE
           ${shownOriginWithin({ lat, lng }, radiusMeters)}
@@ -251,9 +257,10 @@ servicesRouter.get(
         LIMIT ${NEARBY_MAX_RESULTS}
       `;
 
+      const showPhotos = photoStorageOf(req) !== null;
       res.json(
         services.map((s) => ({
-          ...toOperatorPreview(s),
+          ...toOperatorPreview(s, showPhotos ? s.photos : []),
           quoteCount: s.quoteCount,
         })),
       );
@@ -290,7 +297,10 @@ servicesRouter.get('/:id', async (req, res, next) => {
           },
         },
         noShowReport: { select: { createdAt: true } },
-        photos: { select: { id: true }, orderBy: { createdAt: 'asc' } },
+        photos: {
+          select: { id: true },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        },
       },
     });
 
@@ -337,7 +347,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
         }
         if (!seesClientData(service)) {
           return res.json({
-            ...toOperatorPreview(service),
+            ...toOperatorPreview(service, photos),
             payment: service.payment,
           });
         }
@@ -347,10 +357,10 @@ servicesRouter.get('/:id', async (req, res, next) => {
           assignedOperator: _operator,
           ...assignedData
         } = service;
-        return res.json(assignedData);
+        return res.json({ ...assignedData, photos });
       }
       if (isOpenForQuotes(service)) {
-        return res.json(toOperatorPreview(service));
+        return res.json(toOperatorPreview(service, photos));
       }
     }
 

@@ -117,7 +117,7 @@ describe('serviceAccess helpers', () => {
     );
   });
   it('toOperatorPreview solo expone la lista blanca', () => {
-    const preview = toOperatorPreview(svc());
+    const preview = toOperatorPreview(svc(), [{ id: 'foto-1' }]);
     expect(Object.keys(preview).sort()).toEqual(
       [
         'createdAt',
@@ -128,13 +128,15 @@ describe('serviceAccess helpers', () => {
         'id',
         'originLat',
         'originLng',
+        'photos',
         'status',
         'type',
         'updatedAt',
       ].sort(),
     );
+    expect(preview.photos).toEqual([{ id: 'foto-1' }]);
     expect(
-      toOperatorPreview(svc({ destLat: null, destLng: null })).destLat,
+      toOperatorPreview(svc({ destLat: null, destLng: null }), []).destLat,
     ).toBeNull();
   });
 });
@@ -271,6 +273,10 @@ describe('GET /services/:id — pago en el detalle (#16)', () => {
           },
         },
         noShowReport: { select: { createdAt: true } },
+        photos: {
+          select: { id: true },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        },
       },
     });
   });

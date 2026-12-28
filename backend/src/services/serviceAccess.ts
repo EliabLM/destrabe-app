@@ -1,4 +1,9 @@
-import { PaymentStatus, ServiceStatus, UserRole } from '@destrabe/shared';
+import {
+  PaymentStatus,
+  ServiceStatus,
+  UserRole,
+  type ServicePhotoRef,
+} from '@destrabe/shared';
 import { isPastDeadline } from './serviceRelease';
 
 const COORD_DECIMALS = 3;
@@ -60,7 +65,10 @@ export interface ServicePreviewSource {
   updatedAt: Date;
 }
 
-export function toOperatorPreview(service: ServicePreviewSource) {
+export function toOperatorPreview(
+  service: ServicePreviewSource,
+  photos: ServicePhotoRef[],
+) {
   return {
     id: service.id,
     type: service.type,
@@ -73,6 +81,7 @@ export function toOperatorPreview(service: ServicePreviewSource) {
     expiresAt: service.expiresAt,
     createdAt: service.createdAt,
     updatedAt: service.updatedAt,
+    photos,
   };
 }
 
@@ -98,7 +107,7 @@ export function toOperatorCancelledView(
   },
 ) {
   return {
-    ...toOperatorPreview(service),
+    ...toOperatorPreview(service, []),
     cancelledAt: service.cancelledAt,
     cancelledBy: service.cancelledBy,
   };
