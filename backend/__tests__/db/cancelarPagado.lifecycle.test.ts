@@ -97,11 +97,14 @@ async function seedPeople() {
   }
 }
 
+let acceptedBody: Record<string, unknown> = {};
+
 async function awaitingService() {
   await seedPeople();
   await prisma.service.create({
     data: {
       id: 'svc-1',
+      photoUrl: 'https://example.com/foto-vieja.jpg',
       clientProfileId: 'client-profile-1',
       type: 'BREAKDOWN',
       status: 'QUOTED',
@@ -124,6 +127,7 @@ async function awaitingService() {
     .set(as('client-1'))
     .send({ expectedAmount: 200000 });
   expect(accepted.status).toBe(200);
+  acceptedBody = accepted.body;
   return prisma.payment.findUniqueOrThrow({ where: { serviceId: 'svc-1' } });
 }
 
@@ -629,5 +633,21 @@ describe('concurrencia (#243)', () => {
       }
       vi.useRealTimers();
     }
+  });
+});
+
+describe('las respuestas ya no devuelven el enlace de foto (#295)', () => {
+  it('aceptar una cotización no devuelve photoUrl', async () => {
+    await awaitingService();
+    expect(acceptedBody).toMatchObject({ id: 'svc-1' });
+    expect(acceptedBody).not.toHaveProperty('photoUrl');
+  });
+
+  it('cancelar un servicio pagado no devuelve photoUrl al cliente', async () => {
+    await paidService();
+    const res = await cancel('client-1', 'FULL');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('CANCELLED');
+    expect(res.body).not.toHaveProperty('photoUrl');
   });
 });
