@@ -83,32 +83,18 @@ describe('createServiceSchema — textos y URL', () => {
     ).toBe(false);
   });
 
-  it('photoUrl acepta el esquema https en mayúsculas', () => {
+  it('ignora photoUrl: la solicitud ya no recibe enlaces', () => {
     for (const photoUrl of [
-      'HTTPS://cdn.example.com/f.jpg',
-      'Https://cdn.example.com/f.jpg',
-    ]) {
-      expect(
-        createServiceSchema.safeParse({ ...validService, photoUrl }).success,
-      ).toBe(true);
-    }
-  });
-
-  it('photoUrl exige https y como máximo 2048 caracteres', () => {
-    const ok = 'https://cdn.example.com/f.jpg';
-    expect(
-      createServiceSchema.safeParse({ ...validService, photoUrl: ok }).success,
-    ).toBe(true);
-    for (const photoUrl of [
+      'https://cdn.example.com/f.jpg',
       'http://cdn.example.com/f.jpg',
-      'javascript:alert(1)',
-      'ftp://cdn.example.com/f.jpg',
       'no es una url',
-      `https://cdn.example.com/${'a'.repeat(2048)}`,
     ]) {
-      expect(
-        createServiceSchema.safeParse({ ...validService, photoUrl }).success,
-      ).toBe(false);
+      const parsed = createServiceSchema.safeParse({
+        ...validService,
+        photoUrl,
+      });
+      expect(parsed.success).toBe(true);
+      expect(parsed.data).not.toHaveProperty('photoUrl');
     }
   });
 });
@@ -226,9 +212,6 @@ describe('httpsUrlSchema sin `URL` funcional (React Native 0.74)', () => {
         'HTTPS://cdn.example.com/f.jpg',
       ]) {
         expect(httpsUrlSchema.safeParse(photoUrl).success).toBe(true);
-        expect(
-          createServiceSchema.safeParse({ ...validService, photoUrl }).success,
-        ).toBe(true);
         expect(
           createOperatorProfileSchema.safeParse({
             truckType: 'grúa',

@@ -23,13 +23,11 @@ describe('app — validación con los esquemas compartidos', () => {
     expect(validationMessage(createServiceSchema, service)).toBeNull();
   });
 
-  it('explica en español la photoUrl http y la latitud fuera de rango', () => {
+  it('explica en español la latitud fuera de rango', () => {
     const msg = validationMessage(createServiceSchema, {
       ...service,
       originLat: 1000,
-      photoUrl: 'http://cdn.example.com/f.jpg',
     });
-    expect(msg).toContain('https://');
     expect(msg).toContain('Latitud de origen');
   });
 
