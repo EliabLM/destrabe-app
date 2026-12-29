@@ -60,3 +60,15 @@ describe('mysql2 sin el aviso GHSA-f763-mv98-7rv9 (#315)', () => {
     expect(versiones('mysql2').filter((v) => !v.startsWith('3.'))).toEqual([]);
   });
 });
+
+describe('domutils y css-what sin avisos (#316)', () => {
+  it('toda copia de domutils es 4.1.0 o posterior', () => {
+    expect(versiones('domutils')).not.toEqual([]);
+    expect(anteriores('domutils', '4.1.0')).toEqual([]);
+  });
+
+  it('toda copia de css-what es 8.1.0 o posterior', () => {
+    expect(versiones('css-what')).not.toEqual([]);
+    expect(anteriores('css-what', '8.1.0')).toEqual([]);
+  });
+});

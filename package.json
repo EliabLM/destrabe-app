@@ -45,6 +45,7 @@
     "@prisma/config": {
       "effect": "^3.22.1"
     },
+    "css-select": "7.0.0",
     "mysql2": "3.25.0"
   }
 }
