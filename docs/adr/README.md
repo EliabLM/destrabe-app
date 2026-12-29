@@ -6,6 +6,7 @@ Antes de cambiar código, busque su zona y lea los ADR que le aplican. El códig
 | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------- |
 | Todo el repo                    | [ADR-007](../architecture/spec-tecnica-destrabe-app.md) | Monorepo con npm workspaces                                         |
 | Dependencias: Prisma            | [ADR-043](./ADR-043-effect-forzado-para-prisma.md)      | `effect` se fuerza por encima de la versión que pide Prisma         |
+| Dependencias: Prisma            | [ADR-065](./ADR-065-mysql2-forzado-para-prisma.md)      | `mysql2` se fuerza a 3.25.0, por encima de lo que pide Prisma       |
 | Verificación local              | [ADR-044](./ADR-044-verificacion-local-aislada.md)      | Entorno propio, base local y apagado por PID                        |
 | Verificación: evidencia         | [ADR-045](./ADR-045-ayudante-de-evidencia.md)           | Lo sensible se tapa y la consulta es de solo lectura                |
 | Verificación: evidencia del PR  | [ADR-046](./ADR-046-evidencia-en-el-cuerpo-del-pr.md)   | El check lee el PR por env y no tiene permisos de escritura         |
