@@ -49,3 +49,14 @@ describe('semver sin el aviso GHSA-rfgr-cjwv-66j6 (#210)', () => {
     ).toEqual([]);
   });
 });
+
+describe('mysql2 sin el aviso GHSA-f763-mv98-7rv9 (#315)', () => {
+  it('toda copia es 3.25.0 o posterior', () => {
+    expect(versiones('mysql2')).not.toEqual([]);
+    expect(anteriores('mysql2', '3.25.0')).toEqual([]);
+  });
+
+  it('toda copia es de la serie 3', () => {
+    expect(versiones('mysql2').filter((v) => !v.startsWith('3.'))).toEqual([]);
+  });
+});
